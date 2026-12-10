@@ -179,7 +179,10 @@ class _ChatPageState extends State<ChatPage> {
       _Status.downloading => _Notice(
         icon: Icons.downloading_outlined,
         title: 'Downloading… $_progress%',
-        body: 'You can keep using the rest of the app meanwhile.',
+        body:
+            'You can use other apps or turn off the screen meanwhile; '
+            'the download keeps going and shows its progress in a '
+            'notification.',
         action: LinearProgressIndicator(value: _progress / 100),
       ),
       _Status.loading => const _Notice(

@@ -36,10 +36,15 @@ class GemmaService {
 
   /// Downloads the model if needed and makes it the active model.
   /// When the file is already on the device this returns quickly.
+  ///
+  /// On Android the download runs as a foreground service with a progress
+  /// notification, so it keeps going when the screen turns off or the user
+  /// leaves the app (see the service entries in AndroidManifest.xml).
   Future<void> install({void Function(int percent)? onProgress}) async {
     await _ensureInitialized();
     await FlutterEdgeAi.installModelFromCatalog(
       _variant,
+      foreground: true,
     ).withProgress(onProgress ?? (_) {}).install();
   }
 
