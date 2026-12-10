@@ -35,8 +35,15 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
+  /// Pages the user has opened. They stay alive when switching sections,
+  /// so e.g. the chat keeps its history; unopened pages aren't built yet.
+  final Set<int> _visited = {0};
+
   void _selectItem(int index) {
-    setState(() => _selectedIndex = index);
+    setState(() {
+      _selectedIndex = index;
+      _visited.add(index);
+    });
     Navigator.of(context).pop(); // close the menu
   }
 
@@ -64,7 +71,13 @@ class _MainShellState extends State<MainShell> {
             ),
         ],
       ),
-      body: item.page,
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          for (var i = 0; i < menuItems.length; i++)
+            _visited.contains(i) ? menuItems[i].page : const SizedBox.shrink(),
+        ],
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
+import 'pages/chat_page.dart';
 import 'pages/home_page.dart';
 import 'pages/placeholder_page.dart';
 
@@ -16,6 +17,11 @@ class MenuItem {
 /// To add a section: create a page in lib/pages/ and add an entry here.
 const List<MenuItem> menuItems = [
   MenuItem(title: 'Home', icon: Icons.home_outlined, page: HomePage()),
+  MenuItem(
+    title: 'AI Chat',
+    icon: Icons.chat_bubble_outline,
+    page: ChatPage(),
+  ),
   MenuItem(
     title: 'Section 1',
     icon: Icons.folder_outlined,

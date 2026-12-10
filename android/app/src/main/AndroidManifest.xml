@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed to download the AI model (debug builds get it automatically). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Shelter"
         android:name="${applicationName}"
