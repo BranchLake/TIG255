@@ -1,5 +1,6 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
+import 'pages/camera_page.dart';
 import 'pages/chat_page.dart';
 import 'pages/home_page.dart';
 import 'pages/placeholder_page.dart';
@@ -21,6 +22,11 @@ const List<MenuItem> menuItems = [
     title: 'AI Chat',
     icon: Icons.chat_bubble_outline,
     page: ChatPage(),
+  ),
+  MenuItem(
+    title: 'Camera',
+    icon: Icons.camera_alt_outlined,
+    page: CameraPage(),
   ),
   MenuItem(
     title: 'Section 1',

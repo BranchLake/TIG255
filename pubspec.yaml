@@ -37,6 +37,8 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_edge_ai: ^2.8.0
   flutter_edge_ai_litertlm: ^1.23.1
+  image_picker: ^1.2.4
+  video_player: ^2.14.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
