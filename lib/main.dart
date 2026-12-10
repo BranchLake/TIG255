@@ -1,0 +1,70 @@
+﻿import 'package:material_ui/material_ui.dart';
+
+import 'menu_items.dart';
+
+void main() {
+  runApp(const BasicApp());
+}
+
+class BasicApp extends StatelessWidget {
+  const BasicApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Basic App',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+      ),
+      home: const MainShell(),
+    );
+  }
+}
+
+/// The app's main frame: a top bar, a collapsible menu on the left
+/// (opened with the ☰ button or by swiping from the left edge),
+/// and the currently selected page.
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
+
+  @override
+  State<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends State<MainShell> {
+  int _selectedIndex = 0;
+
+  void _selectItem(int index) {
+    setState(() => _selectedIndex = index);
+    Navigator.of(context).pop(); // close the menu
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = menuItems[_selectedIndex];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(item.title)),
+      drawer: NavigationDrawer(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: _selectItem,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(28, 24, 16, 16),
+            child: Text(
+              'Menu',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+          ),
+          for (final menuItem in menuItems)
+            NavigationDrawerDestination(
+              icon: Icon(menuItem.icon),
+              label: Text(menuItem.title),
+            ),
+        ],
+      ),
+      body: item.page,
+    );
+  }
+}
