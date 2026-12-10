@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:basic_app/main.dart';
+import 'package:shelter/main.dart';
 
 void main() {
   testWidgets('Opens the side menu and switches page', (tester) async {
-    await tester.pumpWidget(const BasicApp());
+    await tester.pumpWidget(const ShelterApp());
 
     // Starts on the home screen.
     expect(find.text('Welcome'), findsOneWidget);

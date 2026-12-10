@@ -1,4 +1,4 @@
-package com.example.basic_app
+package com.example.shelter
 
 import io.flutter.embedding.android.FlutterActivity
 

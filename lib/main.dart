@@ -3,16 +3,16 @@
 import 'menu_items.dart';
 
 void main() {
-  runApp(const BasicApp());
+  runApp(const ShelterApp());
 }
 
-class BasicApp extends StatelessWidget {
-  const BasicApp({super.key});
+class ShelterApp extends StatelessWidget {
+  const ShelterApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Basic App',
+      title: 'Shelter',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
