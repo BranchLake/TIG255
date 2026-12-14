@@ -1,0 +1,197 @@
+/// Plain data classes for the local storage layer.
+///
+/// All timestamps are UTC. In the database they are stored as epoch
+/// milliseconds (INTEGER), see [toEpochMs] and [fromEpochMs].
+library;
+
+/// Converts [time] to UTC epoch milliseconds for storage.
+int toEpochMs(DateTime time) => time.toUtc().millisecondsSinceEpoch;
+
+/// Reads a stored epoch-milliseconds value back as a UTC [DateTime].
+DateTime fromEpochMs(int ms) =>
+    DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+
+const Object _unset = Object();
+
+/// The single shelter this phone is set up for (one shelter per phone).
+class ShelterProfile {
+  const ShelterProfile({
+    this.name,
+    this.places,
+    this.constructionYear,
+    this.editionId,
+    this.setupCompleted = false,
+    this.updatedAt,
+  });
+
+  /// The profile before anything has been saved.
+  static const empty = ShelterProfile();
+
+  /// "Namn eller adress": one free-text field for the shelter's name or
+  /// address, as on the Figma screen "Om ert skyddsrum".
+  final String? name;
+
+  /// "Antal platser": number of places in the shelter.
+  final int? places;
+
+  /// "Byggår": construction year.
+  final int? constructionYear;
+
+  /// The library edition the guide follows, e.g. `SR15`.
+  final String? editionId;
+
+  /// True once the first-launch screen "Gör appen redo" is done.
+  final bool setupCompleted;
+
+  /// When the profile was last saved (UTC). Null if it was never saved.
+  final DateTime? updatedAt;
+
+  /// Returns a copy with the given fields replaced. Pass `null` to clear
+  /// a nullable field.
+  ShelterProfile copyWith({
+    Object? name = _unset,
+    Object? places = _unset,
+    Object? constructionYear = _unset,
+    Object? editionId = _unset,
+    bool? setupCompleted,
+  }) {
+    return ShelterProfile(
+      name: identical(name, _unset) ? this.name : name as String?,
+      places: identical(places, _unset) ? this.places : places as int?,
+      constructionYear: identical(constructionYear, _unset)
+          ? this.constructionYear
+          : constructionYear as int?,
+      editionId:
+          identical(editionId, _unset) ? this.editionId : editionId as String?,
+      setupCompleted: setupCompleted ?? this.setupCompleted,
+      updatedAt: updatedAt,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShelterProfile &&
+      other.name == name &&
+      other.places == places &&
+      other.constructionYear == constructionYear &&
+      other.editionId == editionId &&
+      other.setupCompleted == setupCompleted &&
+      other.updatedAt == updatedAt;
+
+  @override
+  int get hashCode => Object.hash(name, places, constructionYear,
+      editionId, setupCompleted, updatedAt);
+
+  @override
+  String toString() => 'ShelterProfile(name: $name, places: $places, '
+      'year: $constructionYear, edition: $editionId, '
+      'setupCompleted: $setupCompleted, updatedAt: $updatedAt)';
+}
+
+/// One ticked library step. AI detail steps are never stored as progress.
+class ProgressEntry {
+  ProgressEntry({required this.stepId, required DateTime doneAt})
+      : doneAt = doneAt.toUtc();
+
+  /// Library step id, e.g. `SR15:7:41`.
+  final String stepId;
+
+  /// When the step was ticked (UTC).
+  final DateTime doneAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProgressEntry &&
+      other.stepId == stepId &&
+      other.doneAt == doneAt;
+
+  @override
+  int get hashCode => Object.hash(stepId, doneAt);
+
+  @override
+  String toString() => 'ProgressEntry($stepId, $doneAt)';
+}
+
+/// Kind of a user-captured media file.
+enum MediaKind {
+  photo,
+  video;
+
+  /// Value stored in the database.
+  String get dbValue => name;
+
+  static MediaKind fromDb(String value) => MediaKind.values.firstWhere(
+        (k) => k.name == value,
+        orElse: () => throw FormatException('Unknown media kind: $value'),
+      );
+}
+
+/// A reference to a photo or video the user captured. The file itself
+/// lives on disk; only the reference is stored in the database.
+class MediaRef {
+  MediaRef({
+    required this.id,
+    required this.filePath,
+    required this.kind,
+    this.stepId,
+    this.label,
+    required DateTime createdAt,
+  }) : createdAt = createdAt.toUtc();
+
+  final int id;
+  final String filePath;
+  final MediaKind kind;
+
+  /// Library step the media belongs to, if any.
+  final String? stepId;
+  final String? label;
+  final DateTime createdAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MediaRef &&
+      other.id == id &&
+      other.filePath == filePath &&
+      other.kind == kind &&
+      other.stepId == stepId &&
+      other.label == label &&
+      other.createdAt == createdAt;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, filePath, kind, stepId, label, createdAt);
+
+  @override
+  String toString() =>
+      'MediaRef($id, $kind, $filePath, step: $stepId, label: $label)';
+}
+
+/// A document the user added. User content: data only, never part of the
+/// checked library.
+class UserDocument {
+  UserDocument({
+    required this.id,
+    required this.filePath,
+    required this.title,
+    required DateTime createdAt,
+  }) : createdAt = createdAt.toUtc();
+
+  final int id;
+  final String filePath;
+  final String title;
+  final DateTime createdAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is UserDocument &&
+      other.id == id &&
+      other.filePath == filePath &&
+      other.title == title &&
+      other.createdAt == createdAt;
+
+  @override
+  int get hashCode => Object.hash(id, filePath, title, createdAt);
+
+  @override
+  String toString() => 'UserDocument($id, $title, $filePath)';
+}
