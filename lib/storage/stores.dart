@@ -164,14 +164,21 @@ class MediaStore {
 
   /// All references, oldest first. If [stepId] is given, only the
   /// references for that step.
-  List<MediaRef> list({String? stepId}) {
-    final rows = stepId == null
-        ? _db.select('SELECT * FROM media_refs ORDER BY created_at, id')
-        : _db.select(
-            'SELECT * FROM media_refs WHERE step_id = ? '
-            'ORDER BY created_at, id',
-            [stepId]);
-    return rows
+  List<MediaRef> list({String? stepId}) => stepId == null
+      ? _query('SELECT * FROM media_refs ORDER BY created_at, id')
+      : _query(
+          'SELECT * FROM media_refs WHERE step_id = ? '
+          'ORDER BY created_at, id',
+          [stepId]);
+
+  /// References not linked to any step, oldest first.
+  List<MediaRef> listUnassigned() => _query(
+      'SELECT * FROM media_refs WHERE step_id IS NULL '
+      'ORDER BY created_at, id');
+
+  List<MediaRef> _query(String sql, [List<Object?> params = const []]) {
+    return _db
+        .select(sql, params)
         .map((r) => MediaRef(
               id: r['id'] as int,
               filePath: r['file_path'] as String,

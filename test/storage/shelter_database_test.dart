@@ -37,6 +37,28 @@ void main() {
       expect(second.profile.read().name, 'Källaren');
     });
 
+    test('waits for a lock held by another connection (busy_timeout)', () {
+      final dir = Directory.systemTemp.createTempSync('shelter_db_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final path = '${dir.path}/${ShelterDatabase.fileName}';
+      final app = ShelterDatabase.openFile(path, clock: () => now);
+      addTearDown(app.close);
+      final other = sqlite3.open(path);
+      addTearDown(other.close);
+
+      other.execute('BEGIN IMMEDIATE');
+      final watch = Stopwatch()..start();
+      // The lock is never released here, so the write gives up after the
+      // timeout instead of failing at once.
+      expect(() => app.progress.markDone('x'),
+          throwsA(isA<SqliteException>()));
+      expect(watch.elapsedMilliseconds, greaterThanOrEqualTo(4500));
+      other.execute('ROLLBACK');
+
+      app.progress.markDone('x');
+      expect(app.progress.isDone('x'), isTrue);
+    });
+
     test('refuses a database from a newer app version', () {
       final dir = Directory.systemTemp.createTempSync('shelter_db_test');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -200,6 +222,20 @@ void main() {
       expect(db.media.delete(a.id), isTrue);
       expect(db.media.delete(a.id), isFalse);
       expect(db.media.list(), [b]);
+    });
+
+    test('listUnassigned returns only media without a step', () {
+      final a = db.media.add(
+          filePath: '/data/a.jpg', kind: MediaKind.photo, stepId: 'SR15:1');
+      now = now.add(const Duration(seconds: 1));
+      final b = db.media.add(filePath: '/data/b.jpg', kind: MediaKind.photo);
+      now = now.add(const Duration(seconds: 1));
+      final c = db.media.add(filePath: '/data/c.mp4', kind: MediaKind.video);
+
+      expect(db.media.listUnassigned(), [b, c]);
+      db.media.delete(b.id);
+      expect(db.media.listUnassigned(), [c]);
+      expect(db.media.list(stepId: 'SR15:1'), [a]);
     });
   });
 

@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded PR runs; never cancel runs on main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -50,6 +51,16 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      # Override the project's -Xmx8G (sized for a dev machine) so Gradle
+      # fits the runner. User-home properties take precedence.
+      - name: Limit Gradle memory
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g
+          kotlin.daemon.jvmargs=-Xmx2g
+          EOF
 
       - name: Build debug APK
         run: flutter build apk --debug

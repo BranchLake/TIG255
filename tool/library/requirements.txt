@@ -1,0 +1,7 @@
+# Pinned build dependencies (all binary wheels; nothing to install system-wide).
+# pypdfium2: Apache-2.0 OR BSD-3-Clause (bundles PDFium, BSD-3-Clause/Apache-2.0)
+# pillow: MIT-CMU (HPND)
+# pytest: MIT (tests only)
+pypdfium2==5.15.2
+pillow==13.0.0
+pytest==9.2.0

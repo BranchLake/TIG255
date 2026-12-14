@@ -1,11 +1,13 @@
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
+import 'model_installer.dart';
+
 /// Runs Gemma 4 E2B (instruction-tuned) on the device with LiteRT-LM.
 ///
 /// The model file (~2.6 GB) is downloaded from Hugging Face the first time
 /// and then stays on the phone, so chatting works offline.
-class GemmaService {
+class GemmaService implements ModelInstaller {
   GemmaService._();
 
   static final GemmaService instance = GemmaService._();
@@ -22,14 +24,17 @@ class GemmaService {
 
   /// False on devices the engine has no native code for, such as
   /// x86_64 Android emulators (only arm64 phones are supported).
+  @override
   bool get isSupportedHere => _variant.backendsHere.isNotEmpty;
 
   /// Download size in gigabytes, for showing to the user.
+  @override
   double get downloadSizeGb => _variant.file.sizeBytes / 1e9;
 
   Future<void> _ensureInitialized() => _initialized ??=
       FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()]);
 
+  @override
   Future<bool> isDownloaded() async {
     await _ensureInitialized();
     return FlutterEdgeAi.isModelInstalled(_variant.file.installFilename);
@@ -41,6 +46,7 @@ class GemmaService {
   /// On Android the download runs as a foreground service with a progress
   /// notification, so it keeps going when the screen turns off or the user
   /// leaves the app (see the service entries in AndroidManifest.xml).
+  @override
   Future<void> install({void Function(int percent)? onProgress}) async {
     await _ensureInitialized();
     await FlutterEdgeAi.installModelFromCatalog(

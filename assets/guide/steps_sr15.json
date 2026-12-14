@@ -1,0 +1,214 @@
+{
+  "edition": "SR15",
+  "version": 1,
+  "libraryVersion": "2026.12.0",
+  "phases": [
+    { "id": "sr15.fas.rensa", "order": 1, "title": "Rensa och tillträde" },
+    { "id": "sr15.fas.dorrar", "order": 2, "title": "Dörrar, luftsluss och reservutgång" },
+    { "id": "sr15.fas.ventilation", "order": 3, "title": "Ventilation och filter" },
+    { "id": "sr15.fas.ovrigt", "order": 4, "title": "Övrig utrustning och el" },
+    { "id": "sr15.fas.vatten", "order": 5, "title": "Vatten och toalett" }
+  ],
+  "steps": [
+    {
+      "id": "sr15.tomning",
+      "phaseId": "sr15.fas.rensa",
+      "order": 1,
+      "title": "Töm skyddsrummet på det som hör till fredsanvändningen",
+      "sourceIds": ["MCF0197:iordningstallande:tomning", "SK16:4:14:01", "SR15:9:11"],
+      "dependsOn": []
+    },
+    {
+      "id": "sr15.fredsinredning",
+      "phaseId": "sr15.fas.rensa",
+      "order": 2,
+      "title": "Ta bort fredsinredningen med skyddsrummets verktyg",
+      "sourceIds": ["MCF0197:iordningstallande:fredsinredning", "SR15:7:41", "SR15:7:31"],
+      "dependsOn": []
+    },
+    {
+      "id": "sr15.in-och-utrymningsvagar",
+      "phaseId": "sr15.fas.rensa",
+      "order": 3,
+      "title": "Se till att in- och utrymningsvägarna är fria",
+      "sourceIds": ["MCF0197:iordningstallande:in-och-utrymningsvagar", "SR15:9:11", "SR15:2:34"],
+      "dependsOn": []
+    },
+    {
+      "id": "sr15.dorrar.ta-fram",
+      "phaseId": "sr15.fas.dorrar",
+      "order": 1,
+      "title": "Ta fram inbyggda skyddsrumsdörrar",
+      "sourceIds": ["MCF0197:iordningstallande:skyddsrumsdorrar", "SK16:4:14:03"],
+      "dependsOn": []
+    },
+    {
+      "id": "sr15.dorrar.losa-delar",
+      "phaseId": "sr15.fas.dorrar",
+      "order": 2,
+      "title": "Montera tätningslister, tröskel och mittpost på skyddsrumsdörrarna",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:03", "SK16:4:14:25", "SR15:7:41"],
+      "dependsOn": ["sr15.dorrar.ta-fram"]
+    },
+    {
+      "id": "sr15.dorrar.splitterskydd",
+      "phaseId": "sr15.fas.dorrar",
+      "order": 3,
+      "title": "Montera splitterskyddsplåtarna på skyddsrumsdörren",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:03"],
+      "dependsOn": ["sr15.dorrar.ta-fram"],
+      "appliesTo": {
+        "text": "Gäller när skyddsrumsdörren leder ut i det fria.",
+        "sourceIds": ["MCF0197:utrustning:vissa"]
+      }
+    },
+    {
+      "id": "sr15.luftsluss",
+      "phaseId": "sr15.fas.dorrar",
+      "order": 4,
+      "title": "Montera luftslussen",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:02", "SR15:7:14"],
+      "dependsOn": ["sr15.dorrar.ta-fram"],
+      "appliesTo": {
+        "text": "Gäller när luftslussen är monterbar.",
+        "sourceIds": ["MCF0197:utrustning:alla"]
+      }
+    },
+    {
+      "id": "sr15.reservutgang",
+      "phaseId": "sr15.fas.dorrar",
+      "order": 5,
+      "title": "Montera betongelementen i reservutgången",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:08", "SR15:7:41"],
+      "dependsOn": [],
+      "appliesTo": {
+        "text": "Gäller när reservutgången är utförd med betongelement.",
+        "sourceIds": ["MCF0197:utrustning:alla"]
+      }
+    },
+    {
+      "id": "sr15.ventilation.aggregat",
+      "phaseId": "sr15.fas.ventilation",
+      "order": 1,
+      "title": "Montera ventilationsaggregatet och skyddsfiltret",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:13", "SK16:4:14:25"],
+      "dependsOn": ["sr15.tomning"]
+    },
+    {
+      "id": "sr15.ventilation.tilluftskanal",
+      "phaseId": "sr15.fas.ventilation",
+      "order": 2,
+      "title": "Montera tilluftskanalen",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:14", "SK16:4:14:25"],
+      "dependsOn": ["sr15.ventilation.aggregat"]
+    },
+    {
+      "id": "sr15.ventilation.overtrycksmatare",
+      "phaseId": "sr15.fas.ventilation",
+      "order": 3,
+      "title": "Montera övertrycksmätaren",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:15"],
+      "dependsOn": [],
+      "appliesTo": {
+        "text": "Gäller främst skyddsrum med FAG-filter.",
+        "sourceIds": ["MCF0197:utrustning:vissa"]
+      }
+    },
+    {
+      "id": "sr15.ventilation.skyddsplatar",
+      "phaseId": "sr15.fas.ventilation",
+      "order": 4,
+      "title": "Sätt igen fredsventilationen med skyddsplåtarna",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:09", "SK16:4:14:25"],
+      "dependsOn": [],
+      "appliesTo": {
+        "text": "Gäller när skyddsrummet har skyddsplåtar.",
+        "sourceIds": ["MCF0197:utrustning:vissa"]
+      }
+    },
+    {
+      "id": "sr15.pelare",
+      "phaseId": "sr15.fas.ovrigt",
+      "order": 1,
+      "title": "Montera de monterbara pelarna",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:11"],
+      "dependsOn": ["sr15.tomning"],
+      "appliesTo": {
+        "text": "Gäller när det finns infästningspunkter för pelare i taket.",
+        "sourceIds": ["MCF0197:utrustning:vissa"]
+      }
+    },
+    {
+      "id": "sr15.ovrig-utrustning",
+      "phaseId": "sr15.fas.ovrigt",
+      "order": 2,
+      "title": "Montera övrig utrustning enligt dess instruktioner",
+      "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:25"],
+      "dependsOn": [],
+      "appliesTo": {
+        "text": "Vilken utrustning som finns skiljer sig mellan skyddsrum.",
+        "sourceIds": ["MCF0197:utrustning:alla", "MCF0197:utrustning:vissa"]
+      }
+    },
+    {
+      "id": "sr15.elcentral",
+      "phaseId": "sr15.fas.ovrigt",
+      "order": 3,
+      "title": "Koppla bort elcentralen för fredsbruk",
+      "sourceIds": ["MCF0197:iordningstallande:elcentral", "SR15:7:31", "SK16:4:14:21"],
+      "dependsOn": [],
+      "appliesTo": {
+        "text": "Gäller när det finns en elcentral för fredsbruk.",
+        "sourceIds": ["MCF0197:iordningstallande:elcentral"]
+      }
+    },
+    {
+      "id": "sr15.vattenkarl",
+      "phaseId": "sr15.fas.vatten",
+      "order": 1,
+      "title": "Fyll vattenkärlen",
+      "sourceIds": ["MCF0197:iordningstallande:vattenkarl", "SR15:7:41", "SK16:4:14:19"],
+      "dependsOn": []
+    },
+    {
+      "id": "sr15.golvbrunn",
+      "phaseId": "sr15.fas.vatten",
+      "order": 2,
+      "title": "Stäng ventilen i golvbrunnen eller ventilgropen",
+      "sourceIds": ["MCF0197:iordningstallande:golvbrunn", "SR15:7:22", "SK16:4:14:19", "SK16:4:14:18"],
+      "dependsOn": []
+    },
+    {
+      "id": "sr15.toalettutrymmen",
+      "phaseId": "sr15.fas.vatten",
+      "order": 3,
+      "title": "Montera toalettutrymmena och ställ in toalettkärlen",
+      "sourceIds": ["MCF0197:iordningstallande:toalettutrymmen", "SR15:7:14", "SR15:7:41", "SK16:4:14:16"],
+      "dependsOn": ["sr15.tomning"]
+    }
+  ],
+  "notes": [
+    {
+      "id": "sr15.not.ritning",
+      "title": "Följ skyddsrummets iordningställanderitning om den finns.",
+      "sourceIds": ["MCF0197:iordningstallande:ritning", "SR15:7:42", "SK16:4:14:01"]
+    },
+    {
+      "id": "sr15.not.tips",
+      "title": "Skriv ut instruktionerna för iordningställandet så att de finns lätt tillgängliga.",
+      "sourceIds": ["MCF0197:iordningstallande:tips"]
+    },
+    {
+      "id": "sr15.not.tathet",
+      "phaseId": "sr15.fas.ventilation",
+      "title": "Skyddsrummet behöver bli tätt för att övertryck ska uppnås.",
+      "sourceIds": ["MCF0197:iordningstallande:tathet"]
+    },
+    {
+      "id": "sr15.not.avbrott",
+      "phaseId": "sr15.fas.vatten",
+      "title": "Var beredd på avbrott i vatten, el och värme.",
+      "sourceIds": ["MCF0197:iordningstallande:avbrott"]
+    }
+  ]
+}

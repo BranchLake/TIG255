@@ -52,3 +52,9 @@ CLAUDE.local.md
 
 # Kotlin build cache
 android/.kotlin/
+
+# Library build tool (tool/library): download cache, venv, Python caches
+tool/library/.cache/
+tool/library/.venv/
+tool/library/**/__pycache__/
+tool/library/.pytest_cache/

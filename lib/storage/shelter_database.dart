@@ -52,6 +52,9 @@ class ShelterDatabase {
   static ShelterDatabase _init(Database db, Clock? clock) {
     try {
       db.execute('PRAGMA foreign_keys = ON');
+      // Wait up to 5 s for a lock held by another connection (e.g. a later
+      // background isolate) instead of failing at once with SQLITE_BUSY.
+      db.execute('PRAGMA busy_timeout = 5000');
       migrate(db);
     } catch (_) {
       db.close();

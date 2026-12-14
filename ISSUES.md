@@ -12,7 +12,6 @@ Ordered by the build order in the README. Each issue is a demonstrable slice.
 - CI: build and run tests on every PR
 
 **Done when:** the app builds in CI, installs on a test phone and shows the empty tabs.
-
 ---
 
 ## 2. Library package format + first edition
