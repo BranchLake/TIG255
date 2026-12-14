@@ -7,17 +7,17 @@ void main() {
     await tester.pumpWidget(const ShelterApp());
 
     // Starts on the home screen.
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Välkommen'), findsOneWidget);
 
     // Open the menu with the ☰ button.
-    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.tap(find.byTooltip('Öppna navigeringsmenyn'));
     await tester.pumpAndSettle();
-    expect(find.text('Section 1'), findsOneWidget);
+    expect(find.text('Avsnitt 1'), findsOneWidget);
 
     // Pick a section: the menu closes and the page changes.
-    await tester.tap(find.text('Section 1'));
+    await tester.tap(find.text('Avsnitt 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Section 1\n(content coming soon)'), findsOneWidget);
-    expect(find.text('Welcome'), findsNothing);
+    expect(find.text('Avsnitt 1\n(innehåll kommer snart)'), findsOneWidget);
+    expect(find.text('Välkommen'), findsNothing);
   });
 }

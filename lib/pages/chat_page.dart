@@ -132,7 +132,7 @@ class _ChatPageState extends State<ChatPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => reply.text += '\n[Error: $e]');
+      setState(() => reply.text += '\n[Fel: $e]');
     } finally {
       if (mounted) setState(() => _generating = false);
     }
@@ -156,46 +156,46 @@ class _ChatPageState extends State<ChatPage> {
       _Status.checking => const Center(child: CircularProgressIndicator()),
       _Status.unsupported => const _Notice(
         icon: Icons.phonelink_erase_outlined,
-        title: 'Not supported on this device',
+        title: 'Stöds inte på den här enheten',
         body:
-            'The AI chat runs on the phone itself and needs an Android phone '
-            'with an ARM64 processor. It does not run in an x86_64 emulator '
-            'on a PC.',
+            'AI-chatten körs på själva telefonen och kräver en Android-telefon '
+            'med ARM64-processor. Den fungerar inte i en x86_64-emulator '
+            'på en dator.',
       ),
       _Status.needsDownload => _Notice(
         icon: Icons.download_outlined,
-        title: 'Download the AI model',
+        title: 'Ladda ner AI-modellen',
         body:
-            'The chat uses Gemma 4 E2B, which runs entirely on your phone. '
-            'It needs a one-time download of '
-            '${_service.downloadSizeGb.toStringAsFixed(1)} GB. '
-            'Use Wi-Fi if you can.',
+            'Chatten använder Gemma 4 E2B, som körs helt på din telefon. '
+            'Modellen laddas ner en gång och är '
+            "${_service.downloadSizeGb.toStringAsFixed(1).replaceAll('.', ',')} GB. "
+            'Använd wifi om du kan.',
         action: FilledButton.icon(
           onPressed: _download,
           icon: const Icon(Icons.download),
-          label: const Text('Download'),
+          label: const Text('Ladda ner'),
         ),
       ),
       _Status.downloading => _Notice(
         icon: Icons.downloading_outlined,
-        title: 'Downloading… $_progress%',
+        title: 'Laddar ner… $_progress %',
         body:
-            'You can use other apps or turn off the screen meanwhile; '
-            'the download keeps going and shows its progress in a '
-            'notification.',
+            'Du kan använda andra appar eller stänga av skärmen under tiden. '
+            'Nedladdningen fortsätter och visar förloppet i en '
+            'avisering.',
         action: LinearProgressIndicator(value: _progress / 100),
       ),
       _Status.loading => const _Notice(
         icon: Icons.memory_outlined,
-        title: 'Loading the model…',
-        body: 'This can take a little while the first time.',
+        title: 'Läser in modellen…',
+        body: 'Det kan ta en stund första gången.',
         action: CircularProgressIndicator(),
       ),
       _Status.error => _Notice(
         icon: Icons.error_outline,
-        title: 'Something went wrong',
+        title: 'Något gick fel',
         body: _error ?? '',
-        action: FilledButton(onPressed: _check, child: const Text('Try again')),
+        action: FilledButton(onPressed: _check, child: const Text('Försök igen')),
       ),
       _Status.ready => _buildChat(context),
     };
@@ -208,7 +208,7 @@ class _ChatPageState extends State<ChatPage> {
       children: [
         Expanded(
           child: _messages.isEmpty
-              ? const Center(child: Text('Ask me anything.'))
+              ? const Center(child: Text('Ställ en fråga.'))
               : ListView.builder(
                   controller: _scroll,
                   padding: const EdgeInsets.all(12),
@@ -262,7 +262,7 @@ class _ChatPageState extends State<ChatPage> {
                     textInputAction: TextInputAction.send,
                     onSubmitted: (_) => _send(),
                     decoration: const InputDecoration(
-                      hintText: 'Message',
+                      hintText: 'Meddelande',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -271,12 +271,12 @@ class _ChatPageState extends State<ChatPage> {
                 _generating
                     ? IconButton.filledTonal(
                         onPressed: _stop,
-                        tooltip: 'Stop',
+                        tooltip: 'Stoppa',
                         icon: const Icon(Icons.stop),
                       )
                     : IconButton.filled(
                         onPressed: _send,
-                        tooltip: 'Send',
+                        tooltip: 'Skicka',
                         icon: const Icon(Icons.send),
                       ),
               ],

@@ -13,8 +13,9 @@ class GemmaService {
   static final _variant = LiteRtLmModels.gemma4E2bIt.generic;
 
   static const _systemInstruction =
-      'You are a helpful assistant in the Shelter app. '
-      'Answer clearly and keep replies short unless asked for detail.';
+      'Du är en hjälpsam assistent i appen Shelter. '
+      'Svara alltid på svenska. Svara tydligt och kort, '
+      'om användaren inte ber om mer detaljer.';
 
   Future<void>? _initialized;
   InferenceModel? _model;

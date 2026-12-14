@@ -14,6 +14,11 @@ class ShelterApp extends StatelessWidget {
     return MaterialApp(
       title: 'Shelter',
       debugShowCheckedModeBanner: false,
+      // The app is Swedish only: this also makes Flutter's own texts
+      // (tooltips, dialogs, date pickers) Swedish.
+      locale: const Locale('sv', 'SE'),
+      supportedLocales: const [Locale('sv', 'SE')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
       ),
@@ -60,7 +65,7 @@ class _MainShellState extends State<MainShell> {
           const Padding(
             padding: EdgeInsets.fromLTRB(28, 24, 16, 16),
             child: Text(
-              'Menu',
+              'Meny',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
           ),

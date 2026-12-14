@@ -17,30 +17,30 @@ class MenuItem {
 /// The contents of the side menu, top to bottom.
 /// To add a section: create a page in lib/pages/ and add an entry here.
 const List<MenuItem> menuItems = [
-  MenuItem(title: 'Home', icon: Icons.home_outlined, page: HomePage()),
+  MenuItem(title: 'Hem', icon: Icons.home_outlined, page: HomePage()),
   MenuItem(
-    title: 'AI Chat',
+    title: 'AI-chatt',
     icon: Icons.chat_bubble_outline,
     page: ChatPage(),
   ),
   MenuItem(
-    title: 'Camera',
+    title: 'Kamera',
     icon: Icons.camera_alt_outlined,
     page: CameraPage(),
   ),
   MenuItem(
-    title: 'Section 1',
+    title: 'Avsnitt 1',
     icon: Icons.folder_outlined,
-    page: PlaceholderPage(title: 'Section 1'),
+    page: PlaceholderPage(title: 'Avsnitt 1'),
   ),
   MenuItem(
-    title: 'Section 2',
+    title: 'Avsnitt 2',
     icon: Icons.folder_outlined,
-    page: PlaceholderPage(title: 'Section 2'),
+    page: PlaceholderPage(title: 'Avsnitt 2'),
   ),
   MenuItem(
-    title: 'Settings',
+    title: 'Inställningar',
     icon: Icons.settings_outlined,
-    page: PlaceholderPage(title: 'Settings'),
+    page: PlaceholderPage(title: 'Inställningar'),
   ),
 ];

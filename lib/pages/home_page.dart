@@ -19,10 +19,10 @@ class HomePage extends StatelessWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 16),
-            Text('Welcome', style: textTheme.headlineMedium),
+            Text('Välkommen', style: textTheme.headlineMedium),
             const SizedBox(height: 8),
             Text(
-              'Open the menu with the ☰ button to get started.',
+              'Öppna menyn med ☰-knappen för att komma igång.',
               style: textTheme.bodyLarge,
               textAlign: TextAlign.center,
             ),

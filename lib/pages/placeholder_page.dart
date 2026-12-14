@@ -10,7 +10,7 @@ class PlaceholderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Text(
-        '$title\n(content coming soon)',
+        '$title\n(innehåll kommer snart)',
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.titleLarge,
       ),

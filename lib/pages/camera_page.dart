@@ -98,7 +98,7 @@ class _CameraPageState extends State<CameraPage> {
 
   void _fail(Object e) {
     if (!mounted) return;
-    setState(() => _error = 'Could not use the camera: $e');
+    setState(() => _error = 'Kunde inte använda kameran: $e');
   }
 
   void _togglePlay() {
@@ -129,7 +129,7 @@ class _CameraPageState extends State<CameraPage> {
                   child: FilledButton.icon(
                     onPressed: _takePhoto,
                     icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('Take photo'),
+                    label: const Text('Ta foto'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -137,7 +137,7 @@ class _CameraPageState extends State<CameraPage> {
                   child: FilledButton.tonalIcon(
                     onPressed: _recordVideo,
                     icon: const Icon(Icons.videocam_outlined),
-                    label: const Text('Record video'),
+                    label: const Text('Spela in video'),
                   ),
                 ),
               ],
@@ -201,10 +201,10 @@ class _CameraPageState extends State<CameraPage> {
           color: Theme.of(context).colorScheme.primary,
         ),
         const SizedBox(height: 16),
-        Text('Camera', style: textTheme.headlineSmall),
+        Text('Kamera', style: textTheme.headlineSmall),
         const SizedBox(height: 8),
         Text(
-          'Take a photo or record a video. It will show up here.',
+          'Ta ett foto eller spela in en video. Det visas här.',
           style: textTheme.bodyLarge,
           textAlign: TextAlign.center,
         ),
