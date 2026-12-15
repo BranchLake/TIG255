@@ -1,6 +1,6 @@
 {
   "edition": "SR15",
-  "version": 1,
+  "version": 2,
   "libraryVersion": "2026.12.0",
   "phases": [
     { "id": "sr15.fas.rensa", "order": 1, "title": "Rensa och tillträde" },
@@ -48,7 +48,11 @@
       "order": 2,
       "title": "Montera tätningslister, tröskel och mittpost på skyddsrumsdörrarna",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:03", "SK16:4:14:25", "SR15:7:41"],
-      "dependsOn": ["sr15.dorrar.ta-fram"]
+      "dependsOn": ["sr15.dorrar.ta-fram"],
+      "appliesTo": {
+        "text": "Mittposten gäller bara pardörrar, och tröskeln bara när den är monterbar.",
+        "sourceIds": ["SK16:4:14:03", "MCF0197:utrustning:alla"]
+      }
     },
     {
       "id": "sr15.dorrar.splitterskydd",
@@ -108,11 +112,7 @@
       "order": 3,
       "title": "Montera övertrycksmätaren",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:15"],
-      "dependsOn": [],
-      "appliesTo": {
-        "text": "Gäller främst skyddsrum med FAG-filter.",
-        "sourceIds": ["MCF0197:utrustning:vissa"]
-      }
+      "dependsOn": []
     },
     {
       "id": "sr15.ventilation.skyddsplatar",

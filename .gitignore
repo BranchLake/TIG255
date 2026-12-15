@@ -58,3 +58,6 @@ tool/library/.cache/
 tool/library/.venv/
 tool/library/**/__pycache__/
 tool/library/.pytest_cache/
+
+# Local secrets (Gemini API key), never commit
+config/secrets.json

@@ -3,9 +3,10 @@
 Granskad av: ____________________  datum: ____________
 
 - Steglista: `assets/guide/steps_sr15.json`
-- Steglistans version: 1
+- Steglistans version: 2
 - Biblioteksversion: 2026.12.0 (bibliotekets manifest: 2026.12.0)
 - Antal faser: 5, steg: 18, noteringar: 4
+- Kontrollsumma för steglistan: d12db505
 
 Genererad av `tool/guide/make_review.py`. Redigera inte för hand: ändra steglistan och kör
 `python3 -I tool/guide/make_review.py` igen.
@@ -431,6 +432,7 @@ Källor:
 - [ ] Granskad
 - Id: `sr15.dorrar.losa-delar`
 - Gör först: Ta fram inbyggda skyddsrumsdörrar (`sr15.dorrar.ta-fram`)
+- Villkor: Mittposten gäller bara pardörrar, och tröskeln bara när den är monterbar. (källa: SK16:4:14:03, MCF0197:utrustning:alla)
 
 Källor:
 
@@ -668,6 +670,114 @@ Källor:
   > Anpassas
   > 1) Krävs om utrymmet inte har fast installerad och inne i skyddsrummet manuellt
   > reglerbar uppvärmningsanordning. Infästning enligt avsnitt 6:26.
+
+Källa för villkoret:
+
+- **SK16:4:14:03** – Skyddsdörr  
+  Skyddsrumskontroll SK 16 – Handbok, PDF-sidor 34–55 (tryckta sidor 32–53)
+
+  Utdrag, kontrollpunkt 03ai, 03al, 03j (ordagrant):
+
+  > 03ai Löstagbar tröskel finns. -|2|3 Ja
+  > Nej
+  > A|- U Ej aktuell
+  > 03ai-1 Fel: Löstagbar tröskel saknas.
+  > Åtgärd: Löstagbar tröskel enligt typlösning T03-101 ska
+  > anskaffas.
+  > Mängd:
+  > 03ai-2 Fel: Infästning av löstagbar tröskel fungerar ej.
+  > Åtgärd: Ny infästning utförs enligt typlösning T03-203. Mängd:
+  > Typlösning: T03-101 beskriver hur skyddsdörr till skyddsrum utförts
+  > under olika tidsperioder samt hur underhåll av komponenter på dörr
+  > ska ske. T03-203 beskriver hur byte till monterbar tröskel vid skyddsdörr ska ske.
+  > Kontroll: Dokumenterad egenkontroll (T03-101). Kvalificerad skyddsrumssakkunnig (T03-203).
+  > Illustration: -
+  > Kommentar: Löstagbar tröskel ska alltid förvaras i skyddsrumsförrådet.
+
+  > 03al Tätningslist är demonterad, oskadad och
+  > förvarad utan talk i förrådet.
+  > -|-|3 Ja
+  > Nej
+  > A|- U Ej aktuell
+  > 03al-1 Fel: Tätningslist är monterad.
+  > Åtgärd: Tätningslist ska demonteras och förvaras i tät
+  > förpackning samt placeras i skyddsrumsförrådet. Förpackningen märks med innehåll (antal och typ).
+  > Se typlösning T03-101.
+  > Mängd:
+  > 03al-2 Fel: Tätningslist är defekt eller saknas.
+  > Åtgärd: Ny tätningslist ska anskaffas och förvaras i tät
+  > förpackning samt placeras i skyddsrumsförrådet. Förpackningen märks med innehåll (antal och typ).
+  > Se typlösning T03-101.
+  > Mängd:
+  > 03al-3 Fel: Tätningslist är förvarad i talk.
+  > Åtgärd: Tätningslist ska förvaras i tät förpackning utan
+  > talk. Förpackningen märks med innehåll (antal och typ).
+  > Se typlösning T03-101.
+  > Mängd:
+  > Typlösning: T03-101 beskriver hur skyddsdörr till skyddsrum utförts
+  > under olika tidsperioder samt hur underhåll av komponenter på dörr
+  > ska ske.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: -
+  > Kommentar: Uppsatt tätningslist ska demonteras och läggas i lufttät
+  > förpackning i skyddsrumsförrådet. Förvaring av tätningslist ska ske i
+  > förpackning utan talk.
+
+  > 03j Mittpost till pardörr finns och fungerar. 1|2|3 Ja
+  > Nej
+  > A|B U Ej aktuell
+  > 03j-1 Fel: Mittpost till pardörr saknas.
+  > Åtgärd: Ny mittpost ska anskaffas och provmonteras.
+  > Se typlösning T03-101. Efter kontroll demonteras
+  > mittpost och placeras i skyddsrumsförrådet.
+  > Mängd:
+  > 03j-2 Fel: Mittpost till pardörr har fel längd.
+  > Åtgärd: Mittpost ska anpassas och provmonteras.
+  > Se typlösning T03-101.
+  > Mängd:
+  > Typlösning: T03-101 beskriver hur skyddsdörr till skyddsrum utförts
+  > under olika tidsperioder samt hur underhåll av komponenter på dörr
+  > ska ske.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: -
+  > Kommentar: Normalt räcker det med noggrann mätning för att konstatera om mittposten passar. Endast i undantagsfall ska montering
+  > göras. Modifiering av mittpost ska alltid åtgärdas av certifierad tillverkare. Saknad mittpost är en U-åtgärd. Övrig åtgärd är en E-åtgärd.
+
+- **MCF0197:utrustning:alla** – Exempel på utrustning och installationer som ska finnas i alla skyddsrum:  
+  Till dig som äger och ska underhålla ett skyddsrum, PDF-sida 9
+
+  > • Luftsluss – fast eller monterbar.
+  > • Skyddsrumsdörrar, eventuellt skjutbara väggelement, och gasdörrar.
+  > • Tröskel – fast eller monterbar.
+  > • Reservutgång, utförd antingen med
+  > betongelement eller med stållucka.
+  > • Ventilationsaggregat med tillbehör.
+  > • Skyddsfilter – gas- och dimfilter,
+  > sandfilter eller FAG-filter.
+  > • Automatisk övertrycksventil
+  > – i skyddsrum med fast
+  > luftsluss finns även fast
+  > övertrycksventil.
+  > • Stötvågsventil – en per
+  > ventilationsaggregat, gäller
+  > endast skyddsrum med gas- och dimfilter eller FAG-filter.
+  > • Tilluftskanaler.
+  > • Uppvärmningsanordning.
+  > • Belysning.
+  > • Tätningslister till dörrar,
+  > eventuella luckor och
+  > skyddsplåtar.
+  > • Tappställe för vatten,
+  > golvbrunn och eventuell
+  > ventilgrop samt nyckel till
+  > avstängningsbar golvbrunn
+  > – finns inte i alla skyddsrum
+  > byggda före 1961.
+  > • Toalettutrymmen, toalett- och vattenkärl.
+  > • Verktyg för demontering av
+  > fredsinredning, iordningställande och evakuering.
+  > • Monteringsanvisningar samt
+  > drifts- och skötselinstruktioner.
 
 ### Steg 6. Montera splitterskyddsplåtarna på skyddsrumsdörren
 
@@ -1563,7 +1673,6 @@ Källor:
 - [ ] Granskad
 - Id: `sr15.ventilation.overtrycksmatare`
 - Gör först: –
-- Villkor: Gäller främst skyddsrum med FAG-filter. (källa: MCF0197:utrustning:vissa)
 
 Källor:
 
@@ -1669,57 +1778,6 @@ Källor:
   > Illustration: -
   > Kommentar: Flaskan med påfyllningsvätska får inte vara öppnad. Om
   > så är fallet ska ny flaska anskaffas. Beträffande förvaring, se kontrollpunkt 15c.
-
-Källa för villkoret:
-
-- **MCF0197:utrustning:vissa** – Exempel på utrustning och installationer som ska finnas i vissa skyddsrum:  
-  Till dig som äger och ska underhålla ett skyddsrum, PDF-sida 10
-
-  > • Skyddsplåtar – för att sätta
-  > igen ventilation som används
-  > i fredstid.
-  > • Monterbara pelare med fotplåtar
-  > och fast nyckel – används om
-  > infästningspunkter i tak finns.
-  > • Frånluftskanal – finns om
-  > toalettutrymme inte har gemensam vägg med fast luftsluss.
-  > • Uteluftskanal – finns i olika
-  > utföranden, inte alltid en kanal
-  > som monteras utan kan vara
-  > ingjuten.
-  > • Splitterskyddsplåt till automatisk
-  > övertrycksventil – gäller skyddsrum byggda från 1974 och framåt.
-  > • Splitterskyddsplåt till skyddsrumsdörr – gäller skyddsrum
-  > byggda från 1992 och framåt
-  > och där skyddsrumsdörren
-  > leder ut i det fria.
-  > • Övertrycksmätare och genomföring för övertrycksmätare
-  > – gäller främst skyddsrum
-  > utrustade med FAG-filter.
-  > • Antenn- och telegenomföring
-  > – gäller skyddsrum byggda
-  > från 1961 och framåt.
-  > • Avstängningsventiler ska
-  > finnas på rörledningar
-  > som går genom eller till
-  > skyddsrummet.
-  > • Slang med strålrör – gäller
-  > skyddsrum byggda från 1974
-  > och framåt.
-  > • Elinstallation, gruppcentral
-  > och kabelgenomföringar –
-  > krav på egen gruppcentral
-  > gäller skyddsrum byggda
-  > från 1961 och framåt.
-  > • Fånganordningar till
-  > belysningsarmaturer och
-  > värmeelement – gäller
-  > skyddsrum byggda från
-  > 1961 och framåt samt om
-  > modernisering skett.
-  > • Ritning över hur skyddsrummet ska ställas i ordning
-  > – gäller skyddsrum byggda
-  > från 1978 och framåt.
 
 ### Steg 12. Sätt igen fredsventilationen med skyddsplåtarna
 
@@ -2748,6 +2806,334 @@ Källor:
   > Kommentar: Om toalettkärl eller plastsäckar saknas ska toalettkärl av
   > ny typ anskaffas. För varje defekt toalettkärl/plastsäckar ska tre nya
   > anskaffas. Om lock saknas ska nya lock anskaffas.
+
+## Medvetna beslut
+
+### Inget steg för att montera övertrycksventiler
+
+- [ ] Granskad
+- Id: `beslut.overtrycksventiler`
+
+Punkten "Montera utrustning …" delas upp i flera steg, men inte i ett steg för övertrycksventilerna. SK 16 räknar "monterade övertrycksventiler" till den utrustning som ska vara monterad (25a), i skyddsrum typ 3 sitter de i luftslussen (05o) och är fastskruvade i sin genomföring (05f), och enligt SR 15 7:14 sitter de i genomföringar i luftslussens yttervägg. Ingen källa säger att de monteras vid iordningställandet, så ett sådant steg skulle lägga till ett krav. Noteringen om täthet (sr15.not.tathet) nämner att ventilerna öppnas vid övertryck.
+
+Källor:
+
+- **SK16:4:14:25** – Utrustning i skyddsrumsförrådet  
+  Skyddsrumskontroll SK 16 – Handbok, PDF-sidor 168–170 (tryckta sidor 166–168)
+
+  Utdrag, kontrollpunkt 25a (ordagrant):
+
+  > 25a All lös utrustning är förvarad i skyddsrumsförrådet.
+  > 1|2|3 Ja
+  > Nej
+  > A|- U Ej aktuell
+  > 25a-1 Fel: All lös utrustning är inte förvarad i skyddsrumsförrådet.
+  > Åtgärd: Följande utrustning, befintlig eller anskaffad,
+  > ska placeras i skyddsrumsförrådet. Se typlösning
+  > T25-101.
+  > Typlösning: T025-101 beskriver vilken utrustning som ska förvaras i
+  > skydds-rumsförrådet.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: -
+  > Kommentar:
+  > 1. Allmänt: All skyddsrumsutrustning som inte är monterad ska
+  > alltid ligga i skyddsrumsförrådet. I skyddsrumsförrådet ska
+  > även pelarna förvaras. I undantagsfall får ett underförråd till
+  > skyddsrummet anordnas, i vilket endast pelare inklusive fotplåtar samt mittstolpe till pardörr/dubbeldörr förvaras. Anordnas underförråd ska skylt om detta uppsättas i skyddsrumsförrådet. Även underförrådet ska vara skyltat.
+  > Med lös utrustning menas all utrustning som inte ska vara
+  > monterad. Med monterad utrustning avses skyddsdörrar, som
+  > alltid ska vara monterade, tätningslister till skyddsdörrar t.o.m.
+  > 1992, gastäta dörrar, skyddsluckor, gastät lucka exklusive
+  > handtag, fogade betongelement på in- och utsida samt motfyllda betongelement i skyddsrum typ 2, skjutbara väggelement, monterade fasta fläktar i skyddsrum typ 1 och 2, monterade stötvågsventiler, monterade övertrycksventiler samt
+  > monterade uteluftskanaler. Allt övrigt ska förvaras i skyddsrumsförrådet. Här avses även t.ex. handtag och tätningslist till
+  > gastät lucka, alla typer av intäckningar till skyddsplåt inklusive
+  > gummilister och skruvar/muttrar, fläktar till skyddsrum typ 3,
+  > tilluftskanaler, skyddsfilter, pelare samt skärmväggar till toaletter. Notera att alla skyddsplåtar inklusive skruvar och muttrar ska förvaras i skyddsrumsförrådet.
+  > Beträffande filter gäller att i skyddsrum typ S7 och Askr rena-
+  > des luften med hjälp av speciella gas- och dimfilter. Till varje
+  > fläkt skulle minst två styck av varje filter finnas. Denna typ av
+  > luftrening är inte längre godkänd. Detta innebär att finns gas- och dimfilter ska dessa bytas till kolfilter typ FAG. De gamla
+  > filtren får inte sparas utan ska destrueras. Med FAG-filter menas ett filter bestående av ett förfilter, ett areosolfilter samt ett
+  > gasfilter. Skyddsrum typ Nskr samt delvis TB74 hade sandfilter. Med sandfilter menas att frisk luft tas in utifrån, får passera genom ett utrymme med sand, beläget utvändigt eller invändigt, det s.k. sandfiltret, varefter luften tas in i skyddsrummet till tilluftsaggregatet varefter den fördelas i skyddsrummet.
+  > Även dessa filter ska bytas till kolfilter typ FAG.
+  > För skyddsrum typ 1 finns utrustningen ofta samlad i ett eller
+  > flera fasta toalettutrymmen i skyddsrummet. Det förekommer
+  > ofta att lös utrustning är staplad i varandra eller lagras i
+  > varandra. Ofta ligger t.ex. övertrycksmätare, plastsäckar och
+  > verktyg instoppade i TC eller vattenkärl. Alternativt ligger ofta
+  > TC i vattenkärl. Tätningslister ligger ofta staplade i en hink
+  > eller dylikt. Vattenkärl av papp ligger ofta staplade tre och tre.
+  > I äldre skyddsrum finns ibland bårar, klädkrokar eller ficklampor. Dessa behövs inte längre utan ska kastas.
+  > 2. Toalettutrymmen: Är antalet toalettutrymmen beräknat per påbörjat 25-tal platser ska detta inte betraktas som fel. Andra beräkningsgrunder har tidigare förekommit. Toalettutrymmen
+  > kan bestå av fasta utrymmen, oftast byggda i trä, demonterbara utrymmen oftast byggda av träfiberskivor samt demonterbara toalettutrymmen bestående av stålkonsoler och plastduk. Skärmar av träfiberskivor kan ofta återfinnas i andra utrymmen än skyddsrummet. Dessa ska alltid vara placerade i
+  > skyddsrumsförrådet. Om toalettkärl är defekta eller plastsäckar saknas, ska alltid nya kärl enligt SR anskaffas som ersättning. Observera att toalettkärl ibland ligger staplade inuti
+  > vattenkärlen tillsammans med andra vattenkärl.
+  > 3. Vattenkärl: Om vattenkärl är defekta eller plastsäckar saknas,
+  > ska alltid nya kärl enligt SR anskaffas som ersättning.
+  > Vattentunnor är ofta staplade inuti varandra. Vattentunnor av
+  > papp staplade i varandra har oftast storleken 135, 100 respektive 65 liter. Observera att vattenkärl av papp ofta ligger
+  > staplade i varandra. Ofta finns även toalettkärl staplade i
+  > vattentunnorna.
+  > 4. Verktyg: Saknas grundutrustning ska ny utrustning enligt SR
+  > anskaffas. Förutom grundutrustning ska sådan utrustning
+  > finnas som särskilt behövs för iordningställande av aktuellt
+  > skyddsrum. Plomberad verktygslåda med certifieringsnummer
+  > och utanpåsittande innehållsförteckning behöver ej brytas för
+  > kontroll. I övrigt ska verktygslådor öppnas och kontrolleras.
+  > Saknas fogmassa ska ny fogmassa inklusive fogsprutor enligt
+  > SR anskaffas. Fogmassa ska vara i patroner. SR:s krav innebär mindre mängd fogmassa än tidigare regler och det godtas
+  > att detta tillämpas generellt. Även skyddsrum av typ 1 ska
+  > vara försedda med utrustning, trots att detta inte framgår av
+  > de ursprungliga bestämmelserna. Dessa skyddsrum utrustades i efterhand genom en bestämmelse 1961 om att dessa
+  > skyddsrum skulle förses med den utrustning som gällde för
+  > Nskr-skyddsrum. För skyddsrum typ 3 ska förutom grundutrustningen dessutom finnas ytterligare en fogspruta (totalt 2
+  > st), polygriptång, skiftnyckel med längd 375 mm (totalt 2 st),
+  > ytterligare en hink (totalt 5 st), nyckel till skyddsrumsdörren
+  > samt vid behov nyckel till dörrmittpost. Kravet på monteringsstång till monterbar pelare har varierat, så att det ibland krävts
+  > en och ibland två stänger. Vid kontroll godtas det generellt att
+  > det finns minst en monteringsstång då det förekommer
+  > monterbara pelare.
+
+- **SK16:4:14:05** – Genomföring med övertrycksventil  
+  Skyddsrumskontroll SK 16 – Handbok, PDF-sidor 66–74 (tryckta sidor 64–72)
+
+  Utdrag, kontrollpunkt 05o, 05f (ordagrant):
+
+  > 05o Samtliga genomföringar för automatiska
+  > övertrycksventiler finns i luftslussen.
+  > -|-|3 Ja
+  > Nej
+  > A|B E Ej aktuell
+  > 05o-1 Fel: Ingen övertrycksventil finns i luftslussen.
+  > Åtgärd: En ny automatisk övertrycksventil ska anordnas i luftslussen enligt typlösning T05-102.
+  > Mängd:
+  > Typlösning: T05-102 beskriver hur ny övertrycksventil ska anordnas
+  > vid saknad eller dåligt ingjuten övertrycksventil.
+  > Kontroll: Kvalificerad skyddsrumssakkunnig.
+  > Illustration: -
+  > Kommentar: Vid monterbar luftsluss i skyddsrum typ 3 ska samtliga
+  > övertrycksventiler vara placerade i luftslussen. Saknas övertrycksventil
+  > i luftslussen ska en ny anordnas. Beträffande antalet övertrycksventiler, se checkpunkt 5a.
+
+  > 05f Skruv och packning finns mellan genomföring och automatisk övertrycksventil.
+  > 1|2|3 Ja
+  > Nej
+  > A|- U Ej aktuell
+  > 05f-1 Fel: Skruv saknas mellan genomföring och ventil.
+  > Åtgärd: Ny skruv ska monteras. Se typlösning
+  > T05-101.
+  > Mängd:
+  > 05f-2 Fel: Packning saknas mellan genomföring och ventil.
+  > Åtgärd: Ny packning ska monteras. Se typlösning T05-
+  > 101.
+  > Mängd:
+  > Typlösning: T05-101 beskriver hur genomföring med övertrycksventil
+  > till skyddsrum utförts under olika tidsperioder samt vilka underhållsåtgärder som krävs.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: Figur 05.1-2
+  > Kommentar: Kontrollen avser tätningen mellan tallriksventilen och
+  > ingjutningsgods. Dessa delar kan vara demonterade och finnas i
+  > förrådet. Demonterad del ska provmonteras för kontroll av att skruvhål
+  > passar och att tätningen är godtagbar. Förvaringen av packningen ska
+  > ske lufttätt, t.ex. i en plastförpackning. I ventiler enligt angiven illustration är packningen ibland utförd så att den inte går att observera.
+  > Detta utförande godtas utan att övertrycksventilen demonteras, dvs.
+  > det får antas att packningen finns där.
+
+- **SR15:7:14** – Frånluft  
+  Skyddsrum SR 15 – Handbok, PDF-sidor 98–100
+
+  > Enligt författningskraven i kapitel 2 ska det finnas toaletter i skyddsrummet. Frånluften ska borttransporteras från skyddsrummet via toalettutrymmena och via en
+  > luftsluss. Detta uppfylls med följande utförande.
+  > Delsystemet för frånluft utgörs av
+  > • torrklosetter
+  > • luftsluss
+  > • frånluftskanal
+  > • genomföring genom stommen
+  > • övertrycksventil
+  > • splitterskydd
+  > Skyddsrummet ska förses med ett utrymme för torrklosett för varje
+  > påbörjat 30-tal skyddsplatser, dock minst två utrymmen. Varje
+  > utrymme ska anordnas separat genom en för utrymmet samman
+  > hållande stomme, där avskärmning är utförd åt alla håll och utgör
+  > en sammanhållen del av utrymmets stomme. Insläpp för luft ska
+  > anordnas vid golvet. Vid flera utrymmen ska dessa kunna anslutas
+  > till varandra. Utförande enligt typlösning utgiven av MSB godtas.
+  > Infästning ska utföras enligt 6:26.
+  > Skyddsrummet ska förses med en luftsluss med en inre area om
+  > minst 1,2 m2
+  > . Den ska anslutas mot dörr som räknas som
+  > inrymningsväg. Luftslussen ska vara utformad så att normal
+  > passering inte hindras då slussning inte krävs. Om den maximala
+  > arean enligt 5:22 inte överskrids ska luftslussen vara monterbar
+  > och utförd i plåt eller liknande styvt material. I övriga fall ska den
+  > vara fast och utförd i armerad betong. Monterbar luftsluss får inte
+  > anslutas mot pardörr.
+  > Mellan toalettutrymmenas överdel och luftslussen ska det anordnas en frånluftskanal. Denna ska anslutas så att det finns en
+  > frånluftsöppning till varje toalettutrymme. Frånluftskanalen ska ha
+  > en diameter på 160 mm. Den ska genom ett anslutningsdon
+  > anslutas till luftslussen vid slussens ena sida. Luftinsläpp ska även
+  > vara möjligt genom den motstående sidan i luftslussen. Utförande
+  > enligt typlösning utgiven av MSB godtas.
+  > Vid placering av monterbar luftsluss ska avståndet från vägghörn
+  > vara tillräckligt stort för att medge montering. Anslutningsytorna
+  > mellan luftslussen och väggen ska vara släta och fria från elkablar,
+  > rör och dylikt.
+  > I luftslussens yttervägg, dvs. skyddsrummets omslutande stomme,
+  > ska det finnas genomföringar för frånluft motsvarande varje ventilationsaggregats kapacitet. Varje genomföring ska vara försedd
+  > med en övertrycksventil, vilken ska placeras på motstående sida
+  > till frånluftskanal så att diagonalt luftflöde genom slussen möjliggörs. Ventilens nominella luftflöde ska vara minst 300 m3
+  > /h vid ett
+  > högsta tryckfall av 200 Pa. Ventilerna ska placeras i nedre delen
+  > av luftslussen med ett minsta inbördes centrumavstånd av 300 mm
+  > och med centrum minst 600 mm över golv. Genomföringen ska
+  > vara försedd med ett splitterskydd på utsidan av stommen.
+  > Luftslussen, övertrycksventilen, genomföringen och splitterskyddet ska vara certifierade för ändamålet enligt 8:12. Infästning ska
+  > utföras enligt 6:26.
+
+## Öppna frågor till granskaren
+
+### Ska "Ta bort fredsinredningen" få "Gör först: Koppla bort elcentralen för fredsbruk"?
+
+- [ ] Granskad
+- Id: `fraga.fredsinredning-el`
+
+MCF0197 har ingen ordning mellan punkterna, och elcentralen kommer efter fredsinredningen i listan. SK 16 21c säger att installationer som ska demonteras ska ha en säkerhetsbrytare och en anvisning om hur den låses i frånslaget läge, och SR 15 7:31 att fasta elinstallationer på delar som tas bort ska kunna demonteras av personer utan fackkunskap. Säkerhetsbrytaren är inte samma sak som elcentralen för fredsbruk, så hänvisningen är inte tillagd. Granskaren avgör.
+
+Källor:
+
+- **SK16:4:14:21** – Elinstallationer  
+  Skyddsrumskontroll SK 16 – Handbok, PDF-sidor 147–153 (tryckta sidor 145–151)
+
+  Utdrag, kontrollpunkt 21c (ordagrant):
+
+  > 21c Säkerhetsbrytare finns för installation
+  > som ska demonteras.
+  > -|2|3 Ja
+  > Nej
+  > A|- U Ej aktuell
+  > 21c-1 Fel: Säkerhetsbrytare saknas för installation som ska
+  > demonteras.
+  > Åtgärd: Installation som ska demonteras ska kompletteras med säkerhetsbrytare enligt typlösning T21-102.
+  > Typlösning: T21-102 beskriver hur saknad säkerhetsbrytare för
+  > fredsinstallation ska anordnas.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: -
+  > Kommentar: Vid säkerhetsbrytaren ska det finnas anvisning om hur
+  > denna låses i frånslaget läge. Installationer som ska demonteras kan
+  > t.ex. utgöras av maskiner eller installationer i lätta mellanväggar. För
+  > att dessa ska kunna tas bort på ett säkert sätt krävs säkerhetsbrytare.
+  > Detta ska framgå av iordningställanderitningen.
+
+- **SR15:7:31** – Ledningar och centraler  
+  Skyddsrum SR 15 – Handbok, PDF-sidor 102–103
+
+  > Enligt författningskraven i kapitel 2 ska det i skyddsrummet finnas ett antal funktioner
+  > som försörjs med elektricitet. Elinstallationerna ska via en gruppcentral vara anslutna
+  > direkt till byggnadens huvudcentral. Genomföring i skyddsrummets stomme ska
+  > uppfylla kraven på tålighet. Skyddsrummet ska skyltas på ett sådant sätt att tydlig
+  > information för iordningställandet och driften erhålls. Detta uppfylls med följande
+  > utförande.
+  > Det ska finnas en gruppcentral utrustad med skydd mot jordfel
+  > inne i skyddsrummet. Denna ska endast betjäna funktioner som
+  > hör till skyddsrummet och får inte placeras i luftslussen. Elinstallationer ska fördelas på skilda gruppsäkringar eller personsäkerhetsbrytare så att jordfel inte kan slå ut alla förbrukare i skyddsrummet.
+  > Detta innebär att eluttagen fördelas i minst två grupper, det samma
+  > gäller för skyddsrumsbelysningen. Om skyddsrummet är utrustat
+  > med två fläktaggregat så ska dessa inte ligga i samma grupp.
+  > Samling av olika förbrukartyper i samma grupp är tillåtet.
+  > Huvudledningen till skyddsrummet ska vara ansluten till särskilda
+  > säkringar i byggnadens eller byggnadsdelens huvudcentral. Vid
+  > passage genom skyddsrummets stomme ska täta genomföringar
+  > och ledningar som kan förslutas i sådana användas. Genomföringarna ska vara certifierade för ändamålet enligt 8:12.
+  > Vid den huvudcentral som betjänar skyddsrummet ska det anges
+  > på gruppschema eller skylt vilket skyddsrum som avses. Skyddsrummets gruppcentral ska vara försedd med ett gruppschema, där
+  > det i klartext anges var huvudcentralen är placerad.
+  > Elinstallationer får vara utförda såväl utanpåliggande som infällda.
+  > Dock godtas inte utanpåliggande ledningar på anslutningsytor
+  > mellan monterbar luftsluss och stomme. Rör för elledning får
+  > gjutas in i skyddsrummets stomme om de förläggs mellan
+  > konstruktionens ytter- och innerarmering. Ingjutning ska utföras
+  > enligt 6:44 och infästning av elinstallationer enligt 6:26.
+  > Fasta elinstallationer får inte finnas på konstruktioner som ska tas
+  > bort vid skyddsrummets iordningställande. Undantag från detta får
+  > göras för redan utförda installationer i befintliga skyddsrum under
+  > förutsättning att demontering kan ske på ett säkert sätt av personer
+  > utan fackkunskap.
+
+- **MCF0197:iordningstallande:elcentral** – Koppla bort elcentral för fredsbruk om sådan finns.  
+  Till dig som äger och ska underhålla ett skyddsrum, PDF-sida 14
+
+  > • Koppla bort elcentral för fredsbruk om sådan finns.
+
+### Ska iordningställanderitningen vara ett steg i stället för en notering?
+
+- [ ] Granskad
+- Id: `fraga.ritning`
+
+Stycket om ritningen står efter listan på s. 15, liksom styckena om täthet, avbrott och tips, och är därför en notering som visas överst i guiden. Som steg skulle det bryta dokumentordningen.
+
+Källor:
+
+- **MCF0197:iordningstallande:ritning** – Om skyddsrummet har en ritning över hur det ska ställas iordning ska den följas.  
+  Till dig som äger och ska underhålla ett skyddsrum, PDF-sida 15
+
+  > Om skyddsrummet har en ritning över hur det ska ställas iordning
+  > ska den följas. Skulle ritning eller instruktioner saknas finns principer
+  > för hur man går till väga i olika moment beskrivna på Myndigheten
+  > för civilt försvars webbplats.
+
+### Är "Montera de monterbara pelarna" och "Montera betongelementen i reservutgången" iordningställande och inte byggnadsändringar?
+
+- [ ] Granskad
+- Id: `fraga.pelare-reservutgang`
+
+Båda bygger på att delarna förvaras demonterade i skyddsrumsförrådet (SK 16 11a och 08g) och monteras enligt sina instruktioner. Skyddsregel 3 förbjuder instruktioner om byggnadsändringar.
+
+Källor:
+
+- **SK16:4:14:11** – Monterbar pelare  
+  Skyddsrumskontroll SK 16 – Handbok, PDF-sidor 113–117 (tryckta sidor 111–115)
+
+  Utdrag, kontrollpunkt 11a (ordagrant):
+
+  > 11a Antal pelare och fotplåtar är rätt. -|2|3 Ja
+  > Nej
+  > A|B U Ej aktuell
+  > 11a-1 Fel: Pelare saknas.
+  > Åtgärd: Pelare enligt typlösning T11-101 ska anskaffas. Mängd:
+  > 11a-2 Fel: Fotplåt saknas.
+  > Åtgärd: Fotplåt enligt typlösning T11-101 ska anskaffas.
+  > Mängd:
+  > Typlösning: T11-101 beskriver hur monterbar pelare utförts samt hur
+  > underhåll av ingående komponenter ska ske.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: Figur 11.1
+  > Kommentar: Det ska finnas en fotplåt till varje pelare. Samtliga monterbara pelare ska förvaras i skyddsrumsförrådet. Om pelarna inte kan
+  > förvaras i det befintliga skyddsrumsförrådet godtas det att pelarna inklusive fotplåtar förvaras i ett separat varmt, torrt och låst utrymme i
+  > samma byggnad. Särskild skyltning om detta ska vara utfört i skyddsrumsförrådet. Även det separata utrymmet för pelarna ska vara skyltat. Pelare ska vara cirkulära med styrdubb i topp och montageskruv i
+  > botten. Nya pelare ska vara certifierade.
+
+- **SK16:4:14:08** – Igensättning för reservutgång  
+  Skyddsrumskontroll SK 16 – Handbok, PDF-sidor 89–98 (tryckta sidor 87–96)
+
+  Utdrag, kontrollpunkt 08g (ordagrant):
+
+  > 08g Betongelement med tillbehör är demonterade och förvarade i skyddsrumsförrådet.
+  > -|2|3 Ja
+  > Nej
+  > A|- U Ej aktuell
+  > 08g-1 Fel: Betongelement, fördelningsbalk, skruvar, muttrar
+  > och träkilar är ej demonterade.
+  > Åtgärd: Betongelement, fördelningsbalk, skruvar, muttrar och träkilar ska demonteras och placeras i skyddsrumsförrådet. Se typlösning T08-101.
+  > Typlösning: T08-101 beskriver hur öppning för reservutgång till
+  > skyddsrum utförts samt hur underhåll av ingående komponenter ska
+  > ske.
+  > Kontroll: Dokumenterad egenkontroll.
+  > Illustration: -
+  > Kommentar: Fogade element på in- och utsida skyddsrum typ 2 samt
+  > motfyllda betongelement i skyddsrum typ 2 får vara kvar. Övriga,
+  > inklusive betongelement i skyddsrum typ 3, får ej vara monterade utan
+  > ska demonteras. Betongelementen inklusive övriga tillbehör ska
+  > förvaras i skyddsrumsförrådet.
 
 ## Avsnitt i MCF0197 som inte är steg
 

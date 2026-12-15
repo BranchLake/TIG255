@@ -53,7 +53,60 @@ EXCERPTS: dict[tuple[str, str], list[str]] = {
     ("sr15.golvbrunn", "SK16:4:14:18"): ["18f"],
     ("sr15.toalettutrymmen", "SK16:4:14:16"): ["16b", "16c"],
     ("sr15.not.ritning", "SK16:4:14:01"): ["01c"],
+    ("beslut.overtrycksventiler", "SK16:4:14:25"): ["25a"],
+    ("beslut.overtrycksventiler", "SK16:4:14:05"): ["05o", "05f"],
+    ("fraga.fredsinredning-el", "SK16:4:14:21"): ["21c"],
+    ("fraga.pelare-reservutgang", "SK16:4:14:11"): ["11a"],
+    ("fraga.pelare-reservutgang", "SK16:4:14:08"): ["08g"],
 }
+
+# Deliberate decisions the reviewer should check: (id, heading, text, sources).
+DECISIONS: list[tuple[str, str, str, list[str]]] = [
+    (
+        "beslut.overtrycksventiler",
+        "Inget steg för att montera övertrycksventiler",
+        "Punkten \"Montera utrustning …\" delas upp i flera steg, men inte i ett steg för "
+        "övertrycksventilerna. SK 16 räknar \"monterade övertrycksventiler\" till den utrustning "
+        "som ska vara monterad (25a), i skyddsrum typ 3 sitter de i luftslussen (05o) och är "
+        "fastskruvade i sin genomföring (05f), och enligt SR 15 7:14 sitter de i genomföringar "
+        "i luftslussens yttervägg. Ingen källa säger att de monteras vid iordningställandet, så ett "
+        "sådant steg skulle lägga till ett krav. Noteringen om täthet (sr15.not.tathet) "
+        "nämner att ventilerna öppnas vid övertryck.",
+        ["SK16:4:14:25", "SK16:4:14:05", "SR15:7:14"],
+    ),
+]
+
+# Open questions for the reviewer: (id, heading, text, sources).
+OPEN_QUESTIONS: list[tuple[str, str, str, list[str]]] = [
+    (
+        "fraga.fredsinredning-el",
+        "Ska \"Ta bort fredsinredningen\" få \"Gör först: Koppla bort elcentralen för fredsbruk\"?",
+        "MCF0197 har ingen ordning mellan punkterna, och elcentralen kommer efter fredsinredningen "
+        "i listan. SK 16 21c säger att installationer som ska demonteras ska ha en säkerhetsbrytare "
+        "och en anvisning om hur den låses i frånslaget läge, och SR 15 7:31 att fasta "
+        "elinstallationer på delar som tas bort ska kunna demonteras av personer utan fackkunskap. "
+        "Säkerhetsbrytaren är inte samma sak som elcentralen för fredsbruk, så hänvisningen är "
+        "inte tillagd. Granskaren avgör.",
+        ["SK16:4:14:21", "SR15:7:31", "MCF0197:iordningstallande:elcentral"],
+    ),
+    (
+        "fraga.ritning",
+        "Ska iordningställanderitningen vara ett steg i stället för en notering?",
+        "Stycket om ritningen står efter listan på s. 15, liksom styckena om täthet, avbrott och "
+        "tips, och är därför en notering som visas överst i guiden. Som steg skulle det bryta "
+        "dokumentordningen.",
+        ["MCF0197:iordningstallande:ritning"],
+    ),
+    (
+        "fraga.pelare-reservutgang",
+        "Är \"Montera de monterbara pelarna\" och \"Montera betongelementen i reservutgången\" "
+        "iordningställande och inte byggnadsändringar?",
+        "Båda bygger på att delarna förvaras demonterade i skyddsrumsförrådet (SK 16 11a och 08g) "
+        "och monteras enligt sina instruktioner. Skyddsregel 3 förbjuder instruktioner om "
+        "byggnadsändringar.",
+        ["SK16:4:14:11", "SK16:4:14:08"],
+    ),
+]
 
 # Sections longer than this must have an entry in EXCERPTS.
 FULL_TEXT_LIMIT = 4000
@@ -78,6 +131,20 @@ NOT_STEPS: dict[str, str] = {
 }
 
 CODE_RE = re.compile(r"^\d\d[a-z]{1,2} ", re.M)
+
+
+def checksum(data: object) -> str:
+    """FNV-1a (32 bit) over the canonical JSON of the step list.
+
+    Canonical: keys sorted, no whitespace, non-ASCII kept, UTF-8. The Dart
+    test computes the same value, so a content change without a new review
+    document fails the test, while a pure reformatting does not.
+    """
+    canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    h = 0x811C9DC5
+    for b in canonical.encode("utf-8"):
+        h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+    return f"{h:08x}"
 
 
 def checkpoint(text: str, code: str) -> str:
@@ -181,6 +248,7 @@ def build(steps_path: Path, library_path: Path) -> str:
         f"- Steglistans version: {data['version']}",
         f"- Biblioteksversion: {data['libraryVersion']} (bibliotekets manifest: {lib.manifest_version()})",
         f"- Antal faser: {len(phases)}, steg: {len(steps)}, noteringar: {len(notes)}",
+        f"- Kontrollsumma för steglistan: {checksum(data)}",
         "",
         "Genererad av `tool/guide/make_review.py`. Redigera inte för hand: ändra steglistan och kör",
         "`python3 -I tool/guide/make_review.py` igen.",
@@ -257,8 +325,25 @@ def build(steps_path: Path, library_path: Path) -> str:
                 for sid in cond["sourceIds"]:
                     out.extend(source_block(lib, s["id"], sid, False))
 
-    if unused_excerpts:
-        raise SystemExit(f"EXCERPTS har poster som inte används: {sorted(unused_excerpts)}")
+    def topic_blocks(heading: str, items: list[tuple[str, str, str, list[str]]]) -> None:
+        out.append(f"## {heading}")
+        out.append("")
+        for tid, title, text, sources in items:
+            out.append(f"### {title}")
+            out.append("")
+            out.append("- [ ] Granskad")
+            out.append(f"- Id: `{tid}`")
+            out.append("")
+            out.append(text)
+            out.append("")
+            out.append("Källor:")
+            out.append("")
+            for sid in sources:
+                out.extend(source_block(lib, tid, sid, False))
+                unused_excerpts.discard((tid, sid))
+
+    topic_blocks("Medvetna beslut", DECISIONS)
+    topic_blocks("Öppna frågor till granskaren", OPEN_QUESTIONS)
 
     used = {sid for s in steps for sid in s["sourceIds"]}
     used |= {sid for s in steps if s.get("appliesTo") for sid in s["appliesTo"]["sourceIds"]}
@@ -274,6 +359,8 @@ def build(steps_path: Path, library_path: Path) -> str:
         title = row["title"].replace("|", "\\|")
         out.append(f"| `{row['id']}` | {title} | {reason} |")
     out.append("")
+    if unused_excerpts:
+        raise SystemExit(f"EXCERPTS har poster som inte används: {sorted(unused_excerpts)}")
     return "\n".join(out)
 
 

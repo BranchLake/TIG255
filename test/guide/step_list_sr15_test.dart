@@ -178,5 +178,40 @@ void main() {
     for (final s in list.steps) {
       expect(review, contains('`${s.id}`'), reason: s.id);
     }
+    // Any content change (title, source, dependsOn, …) changes the
+    // checksum, so the review document must be regenerated with it.
+    final json = jsonDecode(File(StepList.sr15AssetPath).readAsStringSync());
+    expect(
+      review,
+      contains('Kontrollsumma för steglistan: ${_checksum(json)}'),
+      reason:
+          'Steglistan har ändrats. Kör: python3 -I tool/guide/make_review.py',
+    );
+  });
+
+  test('the checksum matches the one in make_review.py', () {
+    // Reference values from Python: json.dumps(v, ensure_ascii=False,
+    // sort_keys=True, separators=(",", ":")) + FNV-1a 32.
+    expect(_checksum({'b': 1, 'a': 'å'}), '9c07d3ff');
+    expect(_checksum([]), '741638a5');
   });
 }
+
+/// FNV-1a (32 bit) over the canonical JSON of [value]: keys sorted, no
+/// whitespace, UTF-8. Must match `checksum` in tool/guide/make_review.py.
+String _checksum(Object? value) {
+  var h = 0x811c9dc5;
+  for (final b in utf8.encode(jsonEncode(_sorted(value)))) {
+    h = ((h ^ b) * 0x01000193) & 0xffffffff;
+  }
+  return h.toRadixString(16).padLeft(8, '0');
+}
+
+Object? _sorted(Object? value) => switch (value) {
+  Map() => {
+    for (final k in value.keys.map((k) => k as String).toList()..sort())
+      k: _sorted(value[k]),
+  },
+  List() => [for (final v in value) _sorted(v)],
+  _ => value,
+};

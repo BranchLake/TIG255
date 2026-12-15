@@ -108,7 +108,8 @@ MCF0197 readying steps (pp. 14–15), all children of `MCF0197:iordningstallande
 All text is Swedish, stored as extracted: verbatim, with the PDF's line breaks.
 Running headers, footers and page numbers are removed, hyphenation at line ends is
 joined ("befolk-/ningen" becomes "befolkningen"; "gas-/och" becomes "gas- och"), and
-Symbol-font glyphs are mapped (°, ≤, ≥, φ, …). Tables come out as text lines in PDF
+Symbol-font glyphs are mapped (°, ≤, ≥, φ, parentheses, …); other private-use glyphs
+(U+F000–U+F0FF, e.g. the Wingdings checkbox U+F06F) are dropped. Tables come out as text lines in PDF
 reading order, so table rows can be split.
 
 Pages: `page*` columns are the **PDF page index** (1-based), for opening the bundled
@@ -153,6 +154,18 @@ writes no EXIF. Tables (`kind = 'table'`) have no image, since their text is in 
 chunks. A figure whose graphic could not be found keeps its caption and page, with
 `image_path` NULL (currently SK16:fig18.2).
 
+Captions that wrap onto more lines are read from the page layout: the rows below the
+first caption line that start at the caption text's left edge (SR 15's hanging indent).
+The layout reading replaces the text reading only when both start the same; otherwise the
+build warns and keeps the text reading, which adds continuation lines that start with a
+lower-case letter or digit and stops at a heading or another caption.
+
+When the heuristics crop a figure wrongly, fix that one figure in `sources.json`:
+`figures.overrides: {"<key>": {"gap_pt": 70}}` lets the crop grow across a wider gap
+(SK16:fig09.4a-b), and `"bbox_pt": [left, bottom, right, top]` (PDF points, origin at
+the bottom left) sets the crop outright. `bbox_pt` also works on `explicit` figures
+(OKK:bild-s20).
+
 ## Version scheme
 
 `library.version` in `sources.json` is `YYYY.MM.N`: the year and month the content was
@@ -181,7 +194,7 @@ tables change. Every answer and QR handover is stamped with `library_version`.
      `title` (or `starts_with`), in document order.
    - `pages` (no config) to get the source in quickly, one section per page.
 5. Optional: `page_labels` (`offset`, `from`) when printed page numbers differ from the
-   PDF index, and `figures` (`captions` patterns or `explicit` images).
+   PDF index, and `figures` (`captions` patterns, `explicit` images, `stop_text`, `overrides`).
 6. Bump `library.version`, rebuild, run the tests, and add a test for a key section.
    Add the file's folder to the app's assets if it is new.
 
