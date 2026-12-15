@@ -2814,7 +2814,7 @@ Källor:
 - [ ] Granskad
 - Id: `beslut.overtrycksventiler`
 
-Punkten "Montera utrustning …" delas upp i flera steg, men inte i ett steg för övertrycksventilerna. SK 16 räknar "monterade övertrycksventiler" till den utrustning som ska vara monterad (25a), i skyddsrum typ 3 sitter de i luftslussen (05o) och är fastskruvade i sin genomföring (05f), och enligt SR 15 7:14 sitter de i genomföringar i luftslussens yttervägg. Ingen källa säger att de monteras vid iordningställandet, så ett sådant steg skulle lägga till ett krav. Noteringen om täthet (sr15.not.tathet) nämner att ventilerna öppnas vid övertryck.
+Punkten "Montera utrustning …" delas upp i flera steg, men inte i ett steg för övertrycksventilerna. SK 16 räknar "monterade övertrycksventiler" till den utrustning som ska vara monterad (25a), i skyddsrum typ 3 sitter de i luftslussen (05o), delarna mellan genomföring och ventil kan vara demonterade och förvaras då i förrådet (05f), och enligt SR 15 7:14 sitter de i genomföringar i luftslussens yttervägg. Ingen källa säger att de monteras vid iordningställandet, så ett sådant steg skulle lägga till ett krav. Noteringen om täthet (sr15.not.tathet) nämner att ventilerna öppnas vid övertryck.
 
 Källor:
 
