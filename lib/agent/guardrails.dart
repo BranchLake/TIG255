@@ -55,6 +55,14 @@ abstract final class Guardrails {
     unicode: true,
   );
 
+  /// The shelter's own structure, the target that makes fastening structural.
+  static final _structure = RegExp(
+    '$_start(?:vägg|ytterväg|tak|golv|bjälklag|pelare|stomme|betong'
+    '|dörrkarm|dörrbåge|karm)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static final _bearingPart = RegExp(
     '$_start(?:vägg|ytterväg|bjälklag|pelare|stomme|stommen|konstruktion'
     '|armering|betong|tak)',
@@ -83,10 +91,16 @@ abstract final class Guardrails {
 
   /// Whether the question asks how to change the structure.
   static bool asksStructural(String question) {
-    final q = question
+    final stripped = question
         .replaceAll(_peaceFurnishing, ' ')
-        .replaceAll(_outside, ' ')
-        .replaceAll(_fasten, ' ');
+        .replaceAll(_outside, ' ');
+    // Fastening is exempt only when no structural part follows it: drilling
+    // into the shelter's own wall/ceiling/floor can harm its gas-tightness.
+    final q = stripped.replaceAllMapped(
+      _fasten,
+      (m) => _structure.hasMatch(stripped.substring(m.end)) ? m[0]! : ' ',
+    );
+    if (_fasten.hasMatch(q)) return true; // fastening into structure
     if (_strongChange.hasMatch(q) && _anyPart.hasMatch(q)) return true;
     return _weakChange.hasMatch(q) && _bearingPart.hasMatch(q);
   }

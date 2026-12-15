@@ -87,6 +87,17 @@ class FtsQuery {
   String? get allTermsExpression =>
       isEmpty ? null : searchTokens.map((t) => t.expression).join(' AND ');
 
+  /// [allTermsExpression] with stemmed alternatives, used by the search.
+  String? get stemmedAllTermsExpression => isEmpty
+      ? null
+      : searchTokens.map((t) => t.stemmedExpression).join(' AND ');
+
+  /// [anyTermExpression] with stemmed alternatives.
+  String? get stemmedAnyTermExpression {
+    final s = searchTokens;
+    return s.length < 2 ? null : s.map((t) => t.stemmedExpression).join(' OR ');
+  }
+
   /// Any of [searchTokens] may match. Null if there are fewer than two,
   /// since it would then equal [allTermsExpression].
   String? get anyTermExpression {
@@ -110,11 +121,47 @@ class QueryToken {
   /// The FTS5 expression: always a quoted phrase; a prefix phrase for
   /// words of 3+ characters that aren't plain numbers.
   String get expression {
-    final quoted = '"${text.replaceAll('"', '""')}"';
     final prefix =
         !isReference &&
         text.runes.length >= 3 &&
         !FtsQuery._digits.hasMatch(text);
+    final quoted = '"${text.replaceAll('"', '""')}"';
     return prefix ? '$quoted*' : quoted;
+  }
+
+  /// Like [expression], but a word with an inflection ending also matches
+  /// its stem: `("golvbrunnen"* OR "golvbrunn"*)`.
+  String get stemmedExpression {
+    if (isReference || text.runes.length < 3) return expression;
+    if (FtsQuery._digits.hasMatch(text)) return expression;
+    final stem = trimInflection(text);
+    if (stem == text) return expression;
+    return '($expression OR "${stem.replaceAll('"', '""')}"*)';
+  }
+
+  static const _irregular = {
+    'vattnet': 'vatten',
+    'vattnen': 'vatten',
+    'vattnets': 'vatten',
+  };
+
+  static const _endings = [
+    'arna', 'erna', 'orna', 'heten', 'ande', 'ende', 'arne', 'ade', //
+    'en', 'et', 'na', 'ar', 'er', 'or', 'at', 'as', 's', 'n', 't',
+  ];
+
+  /// Trims one common Swedish inflection ending, so `golvbrunnen` finds
+  /// `golvbrunn`. Words under 5 characters are left alone, and the stem
+  /// keeps at least 4 characters. Longest ending wins.
+  static String trimInflection(String word) {
+    final irregular = _irregular[word];
+    if (irregular != null) return irregular;
+    if (word.runes.length < 5) return word;
+    for (final e in _endings) {
+      if (word.endsWith(e) && word.runes.length - e.runes.length >= 4) {
+        return word.substring(0, word.length - e.length);
+      }
+    }
+    return word;
   }
 }

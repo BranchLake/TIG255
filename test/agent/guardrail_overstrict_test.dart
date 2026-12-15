@@ -1,4 +1,3 @@
-// ignore_for_file: avoid_print
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelter/agent/guardrails.dart';
 
@@ -6,6 +5,7 @@ void main() {
   group('normal BRF questions are not structural', () {
     for (final q in [
       'hur borrar jag fast hyllan i förrådet utanför skyddsrummet',
+      'borra fast en tavla i tvättstugan',
       'får vi ta bort sängarna',
       'Får vi ta bort fredsinredningen i skyddsrummet?',
       'Hur flyttar vi sängarna i skyddsrummet?',
@@ -21,14 +21,10 @@ void main() {
       'Kan vi riva en vägg i skyddsrummet?',
       'hur borrar jag ett hål i väggen utanför skyddsrummet in till skyddsrummet',
       'Kan jag borra hål i skyddsrummets vägg utanför förrådet?',
+      'borra fast en krok i skyddsrummets vägg',
+      'skruva fast en hylla på skyddsrummets tak',
     ]) {
       test(q, () => expect(Guardrails.asksStructural(q), isTrue));
     }
-  });
-  test('probe: borra fast en krok i skyddsrummets vägg', () {
-    final r = Guardrails.asksStructural(
-      'borra fast en krok i skyddsrummets vägg',
-    );
-    print('PROBE borra fast krok i vägg -> structural=$r');
   });
 }

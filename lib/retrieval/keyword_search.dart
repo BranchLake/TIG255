@@ -60,7 +60,7 @@ class KeywordSearch implements Retriever {
 
     // 2. All terms, then 3. any term.
     final all = repository.matchChunks(
-      q.allTermsExpression!,
+      q.stemmedAllTermsExpression!,
       limit: max + direct.length,
       sourceIds: sourceIds,
     );
@@ -68,9 +68,9 @@ class KeywordSearch implements Retriever {
       for (final c in direct.keys) c.id,
       for (final m in all) m.chunk.id,
     };
-    final any = seen.length < max && q.anyTermExpression != null
+    final any = seen.length < max && q.stemmedAnyTermExpression != null
         ? repository.matchChunks(
-            q.anyTermExpression!,
+            q.stemmedAnyTermExpression!,
             limit: max + seen.length,
             sourceIds: sourceIds,
           )
