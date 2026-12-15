@@ -81,7 +81,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Nedladdningen misslyckades'), findsOneWidget);
+      expect(find.textContaining('Ingen internetanslutning'), findsOneWidget);
       expect(_enabled(tester, 'Försök igen'), isTrue);
       expect(find.text('Ingen AI'), findsOneWidget);
 
@@ -97,7 +97,8 @@ void main() {
           database: openTestDatabase(), installer: installer);
 
       expect(find.text('Stöds inte på den här enheten'), findsOneWidget);
-      expect(_enabled(tester, 'Ladda ner nu'), isFalse);
+      expect(find.text('Ladda ner nu'), findsNothing);
+      expect(find.text('Välj modellfil på telefonen'), findsNothing);
       expect(find.text('Ingen AI'), findsOneWidget);
 
       await tester.tap(_button('Hoppa över'));

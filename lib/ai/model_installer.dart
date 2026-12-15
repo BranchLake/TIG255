@@ -18,3 +18,35 @@ abstract interface class ModelInstaller {
   /// Throws if the download fails.
   Future<void> install({void Function(int percent)? onProgress});
 }
+
+/// Optional extra: installing the model from a file the user copied to the
+/// phone (the offline fallback). `GemmaService` implements it; fakes in
+/// tests may too. Kept separate so existing `ModelInstaller` fakes still work.
+abstract interface class ModelFileInstaller {
+  /// Exact size in bytes of the right model file.
+  int get expectedSizeBytes;
+
+  /// Checks and installs [path] as the active model, under the catalog's
+  /// file name. Throws [WrongModelFileException] for a wrong file.
+  Future<void> installFromFile(String path);
+}
+
+/// The picked file is not the model file (wrong type or size).
+class WrongModelFileException implements Exception {
+  const WrongModelFileException();
+  @override
+  String toString() => 'WrongModelFileException';
+}
+
+/// Throws [WrongModelFileException] unless [name] and [sizeBytes] fit the
+/// model file. The sha256 is not checked: hashing 2,6 GB on a phone takes
+/// minutes, and the install itself checks the size.
+void checkModelFile(
+    {required String name,
+    required int sizeBytes,
+    required int expectedSizeBytes}) {
+  if (!name.toLowerCase().endsWith('.litertlm') ||
+      sizeBytes != expectedSizeBytes) {
+    throw const WrongModelFileException();
+  }
+}

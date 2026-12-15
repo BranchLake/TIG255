@@ -6,6 +6,7 @@ import '../handover/handover_scope.dart';
 import '../handover/scan_qr_page.dart';
 import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
+import '../format.dart';
 import '../state/model_status.dart';
 import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
@@ -120,19 +121,20 @@ class MorePage extends StatelessWidget {
             title: 'Modellstatus',
             value: modelStatusText(scope.model.value.phase),
           ),
+          _ModelCard(model: scope.model),
           _Row(
             title: 'Biblioteksversion',
             value: scope.libraryVersion ?? '–',
           ),
         ];
-        return ListView(
+        return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
+          child: Column(children: [
             const StorageWarningBanner(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
             ),
             ...ListTile.divideTiles(context: context, tiles: rows),
-          ],
+          ]),
         );
       },
     );
@@ -165,6 +167,9 @@ class _Row extends StatelessWidget {
     final valueStyle = theme.textTheme.bodyMedium?.copyWith(
       color: enabled ? theme.colorScheme.onSurfaceVariant : theme.disabledColor,
     );
+    final Widget? chevron = onTap != null && enabled
+        ? Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant)
+        : null;
     final stacked = MediaQuery.textScalerOf(context).scale(1) > stackAbove;
     if (stacked) {
       return ListTile(
@@ -184,19 +189,133 @@ class _Row extends StatelessWidget {
       enabled: enabled,
       title: Text(title),
       subtitle: subtitle == null ? null : Text(subtitle!),
-      trailing: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.45,
-        ),
-        child: Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.end,
-          style: valueStyle,
-        ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+            ),
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: valueStyle,
+            ),
+          ),
+          ?chevron,
+        ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// The on-device model: status plus the actions that fit the state.
+class _ModelCard extends StatelessWidget {
+  const _ModelCard({required this.model});
+
+  final ModelStatusController model;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = model.value;
+    final phase = status.phase;
+    // The "Modellstatus" row above already says it; no actions to offer.
+    if (phase == ModelPhase.unsupported) return const SizedBox.shrink();
+    final size = formatGb(model.downloadSizeGb);
+    final canAct = phase == ModelPhase.notInstalled || phase == ModelPhase.failed;
+
+    final (String text, IconData icon) = switch (phase) {
+      ModelPhase.checking => ('Kontrollerar modellen …', Icons.hourglass_empty),
+      ModelPhase.unsupported =>
+        ('Stöds inte på den här enheten', Icons.block),
+      ModelPhase.notInstalled => (
+          'AI-modellen är inte nedladdad. Med den kan du fråga källorna '
+              'och använda kamerakoll även utan internet.',
+          Icons.download_outlined,
+        ),
+      ModelPhase.downloading => (
+          'Laddar ner AI-modellen',
+          Icons.downloading,
+        ),
+      ModelPhase.failed => (modelProblemText(status.problem), Icons.error_outline),
+      ModelPhase.installed => ('Modellen är installerad och klar', Icons.check_circle_outline),
+    };
+    final failed = phase == ModelPhase.failed;
+    final wrongFile = failed && status.problem == ModelProblem.wrongFile;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        color: scheme.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icon,
+                      color: failed ? scheme.error : scheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: failed ? scheme.error : null,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (phase == ModelPhase.downloading) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: status.progress / 100),
+                const SizedBox(height: 4),
+                Text(formatPercent(status.progress),
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelMedium),
+              ],
+              if (canAct) ...[
+                const SizedBox(height: 12),
+                if (wrongFile)
+                  FilledButton.icon(
+                    onPressed: model.installFromFile,
+                    icon: const Icon(Icons.folder_open),
+                    label: const Text('Välj fil igen'),
+                  )
+                else
+                  FilledButton.icon(
+                    onPressed: model.download,
+                    icon: Icon(failed ? Icons.refresh : Icons.download),
+                    label: Text(failed
+                        ? 'Försök igen'
+                        : 'Ladda ner AI-modellen ($size)'),
+                  ),
+                if (wrongFile) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: model.download,
+                    child: Text('Ladda ner AI-modellen ($size)'),
+                  ),
+                ] else if (model.canInstallFromFile) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: model.installFromFile,
+                    child: const Text('Välj modellfil på telefonen'),
+                  ),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

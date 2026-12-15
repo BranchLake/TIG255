@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+
+import 'package:path_provider/path_provider.dart';
 
 import 'model_installer.dart';
 
@@ -7,7 +11,7 @@ import 'model_installer.dart';
 ///
 /// The model file (~2.6 GB) is downloaded from Hugging Face the first time
 /// and then stays on the phone, so chatting works offline.
-class GemmaService implements ModelInstaller {
+class GemmaService implements ModelInstaller, ModelFileInstaller {
   GemmaService._();
 
   static final GemmaService instance = GemmaService._();
@@ -30,6 +34,45 @@ class GemmaService implements ModelInstaller {
   /// Download size in gigabytes, for showing to the user.
   @override
   double get downloadSizeGb => _variant.file.sizeBytes / 1e9;
+
+  @override
+  int get expectedSizeBytes => _variant.file.sizeBytes;
+
+  /// Installs a model file the user picked, under the catalog's file name so
+  /// [isDownloaded] and the active model work as after a download. The file
+  /// is moved into app storage first, because the package registers the
+  /// path instead of copying (a picker's cache copy could be cleared).
+  @override
+  Future<void> installFromFile(String path) async {
+    final source = File(path);
+    checkModelFile(
+      name: path.split(Platform.pathSeparator).last,
+      sizeBytes: await source.length(),
+      expectedSizeBytes: expectedSizeBytes,
+    );
+    await _ensureInitialized();
+    final dir = Directory(
+        '${(await getApplicationSupportDirectory()).path}/picked_models');
+    await dir.create(recursive: true);
+    final target = '${dir.path}/${_variant.file.installFilename}';
+    if (path != target) {
+      try {
+        await source.rename(target);
+      } on FileSystemException {
+        try {
+          await source.copy(target); // another volume
+        } catch (_) {
+          final partial = File(target);
+          if (await partial.exists()) await partial.delete();
+          rethrow;
+        }
+      }
+    }
+    await FlutterEdgeAi.installModel(
+            modelType: _variant.modelType, fileType: _variant.fileType)
+        .fromFile(target)
+        .install();
+  }
 
   Future<void> _ensureInitialized() => _initialized ??=
       FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()]);

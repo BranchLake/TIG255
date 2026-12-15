@@ -21,6 +21,8 @@ class ModelStep extends StatelessWidget {
       builder: (context, status, _) {
         final phase = status.phase;
         final size = formatGb(model.downloadSizeGb);
+        final wrongFile = phase == ModelPhase.failed &&
+            status.problem == ModelProblem.wrongFile;
         return StepLayout(
           stepLabel: 'Steg 1 av 3',
           heading: 'Ladda ner AI-modellen',
@@ -31,6 +33,14 @@ class ModelStep extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             _DownloadPanel(status: status),
+            if (model.canInstallFromFile && phase != ModelPhase.installed)
+              Text(
+                'Utan wifi: ladda ner filen gemma-4-E2B-it.litertlm på en '
+                'dator från Hugging Face (litert-community/'
+                'gemma-4-E2B-it-litert-lm), kopiera den till telefonen och '
+                'välj den här.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             const InfoBanner(
               'Guiden med steg, bockar och källor fungerar fullt ut även '
               'utan AI.',
@@ -39,18 +49,39 @@ class ModelStep extends StatelessWidget {
           actions: [
             if (phase == ModelPhase.installed)
               FilledButton(onPressed: onNext, child: const Text('Fortsätt'))
-            else ...[
-              FilledButton(
-                onPressed: phase == ModelPhase.notInstalled ||
-                        phase == ModelPhase.failed
-                    ? model.download
-                    : null,
-                child: Text(switch (phase) {
-                  ModelPhase.downloading => 'Laddar ner …',
-                  ModelPhase.failed => 'Försök igen',
-                  _ => 'Ladda ner nu',
-                }),
-              ),
+            else if (phase == ModelPhase.unsupported) ...[
+              TextButton(onPressed: onNext, child: const Text('Hoppa över')),
+            ] else ...[
+              if (wrongFile) ...[
+                FilledButton(
+                  onPressed: model.installFromFile,
+                  child: const Text('Välj fil igen'),
+                ),
+                OutlinedButton(
+                  onPressed: model.download,
+                  child: const Text('Ladda ner nu'),
+                ),
+              ] else ...[
+                FilledButton(
+                  onPressed: phase == ModelPhase.notInstalled ||
+                          phase == ModelPhase.failed
+                      ? model.download
+                      : null,
+                  child: Text(switch (phase) {
+                    ModelPhase.downloading => 'Laddar ner …',
+                    ModelPhase.failed => 'Försök igen',
+                    _ => 'Ladda ner nu',
+                  }),
+                ),
+                if (model.canInstallFromFile)
+                  OutlinedButton(
+                    onPressed: phase == ModelPhase.notInstalled ||
+                            phase == ModelPhase.failed
+                        ? model.installFromFile
+                        : null,
+                    child: const Text('Välj modellfil på telefonen'),
+                  ),
+              ],
               TextButton(onPressed: onNext, child: const Text('Hoppa över')),
             ],
           ],
@@ -75,15 +106,15 @@ class _DownloadPanel extends StatelessWidget {
       ModelPhase.checking => ('Kontrollerar modellen …', null, null),
       ModelPhase.unsupported =>
         ('Stöds inte på den här enheten', null, Icons.block),
-      ModelPhase.notInstalled => ('Nedladdning ${formatPercent(0)}', 0, null),
+      ModelPhase.notInstalled =>
+        ('AI-modellen är inte nedladdad ännu', null, null),
       ModelPhase.downloading => (
           'Nedladdning ${formatPercent(status.progress)}',
           status.progress / 100,
           null,
         ),
       ModelPhase.failed => (
-          'Nedladdningen misslyckades. Kontrollera internetanslutningen '
-              'och försök igen, eller hoppa över.',
+          modelProblemText(status.problem),
           null,
           Icons.error_outline,
         ),

@@ -291,7 +291,7 @@ void main() {
       installer.fail(StateError('SocketException: Failed host lookup'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Nedladdningen misslyckades'), findsOneWidget);
+      expect(find.textContaining('Ingen internetanslutning'), findsOneWidget);
       expect(find.textContaining('Socket'), findsNothing);
       expect(find.textContaining('Bad state'), findsNothing);
       expect(_chipLabel(tester), 'Ingen AI');
@@ -304,7 +304,7 @@ void main() {
       await pumpShelterApp(tester,
           database: openTestDatabase(),
           installer: _ThrowingCheckInstaller());
-      expect(find.text('Nedladdning 0 %'), findsOneWidget);
+      expect(find.text('AI-modellen är inte nedladdad ännu'), findsOneWidget);
       expect(find.text('Ladda ner nu'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
