@@ -138,6 +138,32 @@ void main() {
     await saveScreenshot(tester, '5_1_mer_stods_inte');
   });
 
+  // Mörkt läge (Mer → Utseende → Mörkt). Not in Figma. The Guide in dark
+  // mode is in guide_screens_test.dart, which loads the real guide.
+  testWidgets('3.1 Fråga källorna, mörkt läge', (tester) async {
+    useDarkMode();
+    await pumpPhone(tester, app(db(saved: profile)));
+    await tapText(tester, 'Fråga');
+    await saveScreenshot(tester, '3_1_fraga_mork');
+  });
+
+  testWidgets('5.1 Mer, mörkt läge', (tester) async {
+    useDarkMode();
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, '5_1_mer_mork');
+  });
+
+  testWidgets('5.1 Mer, välj utseende', (tester) async {
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await tester.ensureVisible(find.text('Utseende'));
+    await tapText(tester, 'Utseende');
+    await saveScreenshot(tester, '5_1_mer_utseende');
+  });
+
   // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)
   testWidgets('5.1 Mer, redigera profil', (tester) async {
     await pumpPhone(tester, app(db(saved: profile)));

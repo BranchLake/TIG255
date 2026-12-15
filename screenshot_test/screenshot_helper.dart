@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ui/state/theme_settings.dart';
 
 /// Renders screens to PNG files without an emulator.
 ///
@@ -15,6 +16,21 @@ import 'package:material_ui/material_ui.dart';
 /// Run: flutter test screenshot_test
 
 final _boundaryKey = GlobalKey();
+
+/// Makes the next app built in this test use "Utseende: Mörkt".
+void useDarkMode() {
+  ThemeSettings.instance = ThemeSettings(store: _SavedTheme('dark'));
+  addTearDown(() => ThemeSettings.instance = ThemeSettings());
+}
+
+class _SavedTheme implements ThemeModeStore {
+  _SavedTheme(this.saved);
+  final String saved;
+  @override
+  Future<String?> read() async => saved;
+  @override
+  Future<void> write(String mode) async {}
+}
 
 /// Pixel 6 size: 1080 × 2400 px at 2.625 dpr (411 × 914 logical px).
 const phoneSize = Size(1080, 2400);

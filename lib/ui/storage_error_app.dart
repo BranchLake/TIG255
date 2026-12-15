@@ -23,6 +23,7 @@ class StorageErrorApp extends StatelessWidget {
       supportedLocales: const [appLocale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildShelterTheme(),
+      darkTheme: buildShelterTheme(brightness: Brightness.dark),
       home: Builder(builder: (context) {
         final theme = Theme.of(context);
         return Scaffold(

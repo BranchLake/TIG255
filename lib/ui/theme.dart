@@ -5,10 +5,14 @@ import 'package:material_ui/material_ui.dart';
 const shelterBlue = Color(0xFF1D4E9E);
 const shelterOrange = Color(0xFFF39200);
 
-ThemeData buildShelterTheme() {
+/// The app theme. Light uses [shelterBlue] itself as primary; dark derives
+/// a lighter blue from it, since the dark blue is hard to read on a dark
+/// background.
+ThemeData buildShelterTheme({Brightness brightness = Brightness.light}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: shelterBlue,
-    primary: shelterBlue,
+    brightness: brightness,
+    primary: brightness == Brightness.light ? shelterBlue : null,
   );
   return ThemeData(
     colorScheme: scheme,

@@ -80,6 +80,22 @@ void main() {
     await saveScreenshot(tester, '2_2b_stegdetalj');
   });
 
+  // Mörkt läge (Mer → Utseende → Mörkt). Not in Figma.
+  testWidgets('2.1 Guide – Faser, mörkt läge', (tester) async {
+    useDarkMode();
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await saveScreenshot(tester, '2_1_guide_faser_mork');
+  });
+
+  testWidgets('2.2b Stegdetalj, mörkt läge', (tester) async {
+    useDarkMode();
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await openPhase(tester, 'sr15.fas.dorrar');
+    await openStep(tester, 'sr15.dorrar.losa-delar');
+    await loadImages(tester);
+    await saveScreenshot(tester, '2_2b_stegdetalj_mork');
+  });
+
   testWidgets('Källtext', (tester) async {
     await pumpPhone(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.rensa');

@@ -9,11 +9,13 @@ import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
 import '../format.dart';
 import '../state/model_status.dart';
+import '../state/theme_settings.dart';
 import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
 
 /// The Mer tab (Figma 5.1): profile, QR handover, AI mode, thinking
-/// level, model status and library version, in that order.
+/// level, model status and library version, in that order. "Utseende"
+/// (light/dark) is not in Figma; it sits just above the library version.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -107,6 +109,38 @@ class MorePage extends StatelessWidget {
     );
   }
 
+  Widget _themeRow(BuildContext context) {
+    final settings = ThemeSettings.instance;
+    return _Row(
+      title: 'Utseende',
+      value: ThemeSettings.label(settings.mode.value),
+      onTap: () async {
+        final chosen = await showDialog<ThemeMode>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('Utseende'),
+            children: [
+              RadioGroup<ThemeMode>(
+                groupValue: settings.mode.value,
+                onChanged: (v) => Navigator.of(context).pop(v),
+                child: Column(
+                  children: [
+                    for (final m in ThemeMode.values)
+                      RadioListTile<ThemeMode>(
+                        value: m,
+                        title: Text(ThemeSettings.label(m)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        if (chosen != null) await settings.select(chosen);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
@@ -117,6 +151,7 @@ class MorePage extends StatelessWidget {
         scope.model,
         ?scope.switching?.preference,
         GemmaSettings.instance.memory,
+        ThemeSettings.instance.mode,
       ]),
       builder: (context, _) {
         final ShelterProfile profile = scope.profile.value;
@@ -167,6 +202,7 @@ class MorePage extends StatelessWidget {
             value: modelStatusText(scope.model.value.phase),
           ),
           _ModelCard(model: scope.model),
+          _themeRow(context),
           _Row(title: 'Biblioteksversion', value: scope.libraryVersion ?? '–'),
         ];
         return SingleChildScrollView(
