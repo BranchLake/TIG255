@@ -1,0 +1,232 @@
+{
+  "library": {
+    "version": "2026.12.0"
+  },
+  "editions": [
+    {
+      "id": "SR15",
+      "title": "Skyddsrum SR 15",
+      "issue": "Handbok, revidering 2022-02-04",
+      "year": 2022,
+      "shelter_type": "Typ 3",
+      "construction_year_from": 1992,
+      "construction_year_to": null,
+      "basis": "SK 16 kap. 1 (regelverket SR gäller från 1992) och avsnitt 2:3 (typ 3: 1992–)"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SR15",
+      "title": "Skyddsrum SR 15 – Handbok",
+      "publisher": "Myndigheten för samhällsskydd och beredskap (MSB)",
+      "issue": "Revidering 2022-02-04",
+      "year": 2022,
+      "edition": "SR15",
+      "local_path": "officielladokument/typ-3-skyddsrum-sr-15-handbok.pdf",
+      "sha256": "e0f2425e49a87d36116e474682280f41e89c3c93d3c454e3e15a58009b728d42",
+      "id_scheme": "SR15:<nummer> enligt handbokens numrering, t.ex. SR15:7:41; bilagor SR15:A, SR15:C:1. Figurer SR15:fig<nr>, tabeller SR15:tab<nr>.",
+      "extract": {
+        "pages": [6, 143],
+        "margins_pt": {"top": 60, "bottom": 65}
+      },
+      "parser": {
+        "module": "numbered",
+        "toc": {"pages": [2, 5]},
+        "toc_patterns": [
+          {"pattern": "^(?P<number>(?:\\d+(?::\\d+[a-z]?)?|[A-Z]:\\d+))\\s+(?P<title>.+?)\\s*\\.{2,}\\s*(?P<page>\\d+)$"},
+          {"pattern": "^Bilaga (?P<number>[A-Z]): (?P<title>.+?)\\s*\\.{2,}\\s*(?P<page>\\d+)$",
+           "heading": "Bilaga {number}: {title}", "title": "Bilaga {number}: {title}"}
+        ],
+        "levels": "digits"
+      },
+      "figures": {
+        "captions": [
+          {"kind": "figure", "pattern": "^Figur (?P<number>(?:\\d+|[A-Z]):\\d+[a-z]?)\\.(?:\\s+(?P<caption>.*))?$",
+           "key": "fig{number}", "label": "Figur {number}", "image": "above"},
+          {"kind": "table", "pattern": "^Tabell (?P<number>(?:\\d+|[A-Z]):\\d+[a-z]?)\\.(?:\\s+(?P<caption>.*))?$",
+           "key": "tab{number}", "label": "Tabell {number}", "image": null}
+        ]
+      }
+    },
+    {
+      "id": "SK16",
+      "title": "Skyddsrumskontroll SK 16 – Handbok",
+      "publisher": "Myndigheten för samhällsskydd och beredskap (MSB)",
+      "publication_number": "MSB901",
+      "issue": "December 2015 (gäller från 2016-01-01)",
+      "year": 2015,
+      "edition": null,
+      "local_path": "officielladokument/skyddsrumskontroll-sk-16_160201.pdf",
+      "sha256": "fa3e10e0abcfa6e017e99ab90322f16bf8eaabf3174edee7898a97587063bcef",
+      "id_scheme": "SK16:<nummer> enligt handbokens numrering, t.ex. SK16:2:3; kontrollpunktsgrupperna i 4:14 som SK16:4:14:<nn>, t.ex. SK16:4:14:03 (Skyddsdörr). Figurer SK16:fig<nr>, t.ex. SK16:fig03.1a.",
+      "page_labels": {"offset": -2, "from": 3},
+      "extract": {
+        "pages": [5, 176],
+        "margins_pt": {"top": 60, "bottom": 65}
+      },
+      "parser": {
+        "module": "numbered",
+        "toc": {"pages": [3, 3]},
+        "toc_patterns": [
+          {"pattern": "^(?P<number>\\d+(?::\\d+)?)\\s+(?P<title>.+?)\\s*\\.{2,}\\s*(?P<page>\\d+)$"}
+        ],
+        "toc_page_offset": 2,
+        "levels": "colon",
+        "subsections": [
+          {"parent": "4:14", "pattern": "(?P<n>\\d{2})\\. (?P<title>[^:]+)",
+           "number": "{parent}:{n}", "sequential": true, "first": 0}
+        ]
+      },
+      "figures": {
+        "captions": [
+          {"kind": "figure", "pattern": "^Figur (?P<number>\\d{2}\\.\\d+[a-z]?(?:-[a-z])?):(?:\\s+(?P<caption>.*))?$",
+           "key": "fig{number}", "label": "Figur {number}", "image": "below"}
+        ],
+        "stop_text": ["Ja", "\\d{2}[a-z]"],
+        "overrides": {
+          "fig09.4a-b": {"gap_pt": 70}
+        }
+      }
+    },
+    {
+      "id": "MCF0197",
+      "title": "Till dig som äger och ska underhålla ett skyddsrum",
+      "publisher": "Myndigheten för civilt försvar (MCF)",
+      "publication_number": "MCF0197",
+      "issue": "Oktober 2026",
+      "year": 2026,
+      "edition": null,
+      "url": "https://rib.msb.se/filer/pdf/31533.pdf",
+      "local_path": "officielladokument/mcf0197-till-dig-som-ager-och-ska-underhalla-ett-skyddsrum.pdf",
+      "sha256": "9ea0a6155820a774316dcd6a57181e80b6f8061a272676417cddebd296bcc12c",
+      "id_scheme": "MCF0197:<slug> efter rubrikerna; varje punkt i iordningställandet (s. 14–15) är ett eget avsnitt MCF0197:iordningstallande:<slug>.",
+      "extract": {
+        "pages": [3, 15],
+        "margins_pt": {"bottom": 40}
+      },
+      "parser": {
+        "module": "headings",
+        "sections": [
+          {"key": "ansvar", "page": 3, "title": "Vad du som ansvarar för ett skyddsrum behöver veta"},
+          {"key": "varfor-skyddsrum", "page": 4, "title": "Varför finns skyddsrum och vad ska de skydda mot?"},
+          {"key": "agarens-skyldigheter", "page": 4, "title": "Det här gäller för dig som äger ett skyddsrum"},
+          {"key": "skyltning", "page": 5, "title": "Skyddsrummet ska alltid vara skyltat"},
+          {"key": "fredsanvandning", "page": 6, "title": "Skyddsrummet kan användas till annat när det är fred"},
+          {"key": "underhall", "page": 7, "title": "Skyddsrummet ska underhållas"},
+          {"key": "utrustning", "page": 9, "title": "Utrustning som ska finnas i skyddsrummet"},
+          {"key": "utrustning:alla", "parent": "utrustning", "page": 9,
+           "title": "Exempel på utrustning och installationer som ska finnas i alla skyddsrum:"},
+          {"key": "utrustning:vissa", "parent": "utrustning", "page": 10,
+           "title": "Exempel på utrustning och installationer som ska finnas i vissa skyddsrum:"},
+          {"key": "forvaring", "page": 11, "starts_with": "Utrustningen ska förvaras i ett låst, torrt och ventilerat utrymme.",
+           "title": "Det här ska du särskilt tänka på när det gäller utrustningen i skyddsrummet:"},
+          {"key": "andringar", "page": 12, "title": "Ändringar i byggnad kan påverka skyddsrummet"},
+          {"key": "kontroll", "page": 12, "title": "Kontroll och förenklad kontroll av skyddsrum"},
+          {"key": "tillganglighet", "page": 13, "title": "Skyddsrummet ska vara tillgängligt för alla när det är krig"},
+          {"key": "iordningstallande", "page": 14, "title": "Skyddsrummet ska kunna ställas i ordning på 48 timmar"},
+          {"key": "iordningstallande:tomning", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Töm skyddsrummet på föremål och inredning",
+           "title": "Töm skyddsrummet på föremål och inredning som hör till användningen i fredstid."},
+          {"key": "iordningstallande:fredsinredning", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Fredsinredningen, till exempel tillfälliga innerväggar",
+           "title": "Fredsinredningen, till exempel tillfälliga innerväggar, förrådsväggar och dörrar, ska kunna tas bort med de verktyg som ingår i skyddsrumsutrustningen."},
+          {"key": "iordningstallande:in-och-utrymningsvagar", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Se till att in- och utrymningsvägarna",
+           "title": "Se till att in- och utrymningsvägarna inte är blockerade eller försämrade."},
+          {"key": "iordningstallande:skyddsrumsdorrar", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Ta fram skyddsrumsdörrar",
+           "title": "Ta fram skyddsrumsdörrar om de är inbyggda."},
+          {"key": "iordningstallande:montera-utrustning", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Montera utrustning och komponenter",
+           "title": "Montera utrustning och komponenter som hör till skyddsrumsdriften enligt deras medföljande instruktioner."},
+          {"key": "iordningstallande:elcentral", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Koppla bort elcentral",
+           "title": "Koppla bort elcentral för fredsbruk om sådan finns."},
+          {"key": "iordningstallande:vattenkarl", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Fyll upp vattenkärlen",
+           "title": "Fyll upp vattenkärlen."},
+          {"key": "iordningstallande:golvbrunn", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Stäng ventil i golvbrunn",
+           "title": "Stäng ventil i golvbrunn eller ventilgrop."},
+          {"key": "iordningstallande:toalettutrymmen", "parent": "iordningstallande", "page": 14,
+           "starts_with": "• Montera upp toalettutrymmen",
+           "title": "Montera upp toalettutrymmen och ställ in toalettkärlen på respektive plats."},
+          {"key": "iordningstallande:ritning", "parent": "iordningstallande", "page": 15,
+           "starts_with": "Om skyddsrummet har en ritning över hur det ska ställas iordning",
+           "title": "Om skyddsrummet har en ritning över hur det ska ställas iordning ska den följas."},
+          {"key": "iordningstallande:tathet", "parent": "iordningstallande", "page": 15,
+           "starts_with": "För att övertryck ska uppnås i skyddsrummet",
+           "title": "För att övertryck ska uppnås i skyddsrummet är det viktigt att skyddsrummet blir tätt."},
+          {"key": "iordningstallande:avbrott", "parent": "iordningstallande", "page": 15,
+           "starts_with": "I en krigssituation får du vara beredd",
+           "title": "I en krigssituation får du vara beredd på att det kan vara avbrott i exempelvis vatten-, el- och värmeförsörjningen till skyddsrummet."},
+          {"key": "iordningstallande:tips", "parent": "iordningstallande", "page": 15,
+           "starts_with": "TIPS!",
+           "title": "TIPS!"},
+          {"key": "avveckling", "page": 15, "title": "Skyddsrum kan endast avvecklas vid särskilda skäl"}
+        ]
+      },
+      "figures": {
+        "explicit": [
+          {"key": "bild-s5", "page": 5, "caption": null, "label": "Bild sidan 5", "crop": "images"},
+          {"key": "bild-s8", "page": 8, "caption": "Vid funktionsprov på ventilationsaggregatet ska filtret inte kopplas in.",
+           "label": "Bild sidan 8", "crop": "images"},
+          {"key": "bild-s11", "page": 11, "caption": "Utrustningen ska förvaras i ett låst, torrt och ventilerat utrymme.",
+           "label": "Bild sidan 11", "crop": "images"}
+        ]
+      }
+    },
+    {
+      "id": "OKK",
+      "title": "Om krisen eller kriget kommer",
+      "publisher": "Myndigheten för samhällsskydd och beredskap (MSB)",
+      "publication_number": "MSB2398",
+      "issue": "November 2024",
+      "year": 2024,
+      "edition": null,
+      "local_path": "officielladokument/Om_krisen_eller_kriget_kommer.pdf",
+      "sha256": "016e98bf5b5e9993e232ef298cc32350d5d3fa1f8a3a566e7fa0a8cc4da9cc5c",
+      "id_scheme": "OKK:<slug> efter broschyrens rubriker (innehållsförteckningen), t.ex. OKK:skyddsrum.",
+      "extract": {
+        "pages": [3, 31],
+        "skip_pages": [4],
+        "margins_pt": {"right": 15},
+        "drop_lines": ["\\d{1,2}"]
+      },
+      "parser": {
+        "module": "headings",
+        "sections": [
+          {"key": "till-sveriges-invanare", "page": 3, "title": "Till Sveriges invånare"},
+          {"key": "en-osaker-varld", "page": 5, "title": "En osäker värld kräver beredskap"},
+          {"key": "tillsammans", "page": 6, "title": "Tillsammans stärker vi Sverige"},
+          {"key": "sveriges-forsvar", "page": 7, "title": "Sveriges försvar"},
+          {"key": "hojd-beredskap", "page": 8, "title": "Höjd beredskap"},
+          {"key": "totalforsvarsplikt", "page": 9, "title": "Totalförsvarsplikt"},
+          {"key": "varningssystem", "page": 10, "title": "Varningssystem"},
+          {"key": "luftangrepp", "page": 12, "title": "Skydda dig mot luftangrepp"},
+          {"key": "hemberedskap", "page": 15, "title": "Hemberedskap"},
+          {"key": "utrymning", "page": 19, "title": "Utrymning"},
+          {"key": "skyddsrum", "page": 20, "title": "Skyddsrum"},
+          {"key": "psykologiskt-forsvar", "page": 22, "title": "Psykologiskt försvar"},
+          {"key": "digital-sakerhet", "page": 23, "title": "Digital säkerhet"},
+          {"key": "terrorattentat", "page": 24, "title": "Terrorattentat"},
+          {"key": "stoppa-en-blodning", "page": 25, "title": "Stoppa en blödning"},
+          {"key": "extremvader", "page": 26, "title": "Extremväder"},
+          {"key": "smittor", "page": 27, "title": "Smittor"},
+          {"key": "extra-stod", "page": 28, "title": "Du som har behov av extra stöd"},
+          {"key": "husdjur", "page": 29, "title": "Du som har husdjur"},
+          {"key": "orolig", "page": 30, "title": "Om du är orolig"},
+          {"key": "prata-med-barn", "page": 30, "title": "Att prata med barn om kris och krig"},
+          {"key": "telefonnummer", "page": 31, "title": "Viktiga telefonnummer"}
+        ]
+      },
+      "figures": {
+        "explicit": [
+          {"key": "bild-s13", "page": 13, "caption": null, "label": "Bild sidan 13", "crop": "graphics"},
+          {"key": "bild-s20", "page": 20, "caption": "Skyddsrum är märkta med en skylt som har en orange fyrkant med blå triangel.",
+           "label": "Bild sidan 20", "crop": "images", "bbox_pt": [0, 316, 419.5, 595.3]}
+        ]
+      }
+    }
+  ]
+}

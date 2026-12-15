@@ -1,0 +1,91 @@
+{
+  "library_version": "2026.12.0",
+  "schema_version": 1,
+  "build_date": "2026-12-14",
+  "language": "sv",
+  "editions": [
+    {
+      "id": "SR15",
+      "title": "Skyddsrum SR 15",
+      "issue": "Handbok, revidering 2022-02-04",
+      "year": 2022,
+      "shelter_type": "Typ 3",
+      "construction_year_from": 1992,
+      "construction_year_to": null,
+      "basis": "SK 16 kap. 1 (regelverket SR gäller från 1992) och avsnitt 2:3 (typ 3: 1992–)"
+    }
+  ],
+  "sources": [
+    {
+      "id": "SR15",
+      "title": "Skyddsrum SR 15 – Handbok",
+      "publisher": "Myndigheten för samhällsskydd och beredskap (MSB)",
+      "publication_number": null,
+      "issue": "Revidering 2022-02-04",
+      "year": 2022,
+      "role": "edition",
+      "edition_id": "SR15",
+      "url": null,
+      "asset_path": "officielladokument/typ-3-skyddsrum-sr-15-handbok.pdf",
+      "sha256": "e0f2425e49a87d36116e474682280f41e89c3c93d3c454e3e15a58009b728d42",
+      "page_count": 143,
+      "id_prefix": "SR15"
+    },
+    {
+      "id": "SK16",
+      "title": "Skyddsrumskontroll SK 16 – Handbok",
+      "publisher": "Myndigheten för samhällsskydd och beredskap (MSB)",
+      "publication_number": "MSB901",
+      "issue": "December 2015 (gäller från 2016-01-01)",
+      "year": 2015,
+      "role": "supporting",
+      "edition_id": null,
+      "url": null,
+      "asset_path": "officielladokument/skyddsrumskontroll-sk-16_160201.pdf",
+      "sha256": "fa3e10e0abcfa6e017e99ab90322f16bf8eaabf3174edee7898a97587063bcef",
+      "page_count": 176,
+      "id_prefix": "SK16"
+    },
+    {
+      "id": "MCF0197",
+      "title": "Till dig som äger och ska underhålla ett skyddsrum",
+      "publisher": "Myndigheten för civilt försvar (MCF)",
+      "publication_number": "MCF0197",
+      "issue": "Oktober 2026",
+      "year": 2026,
+      "role": "supporting",
+      "edition_id": null,
+      "url": "https://rib.msb.se/filer/pdf/31533.pdf",
+      "asset_path": "officielladokument/mcf0197-till-dig-som-ager-och-ska-underhalla-ett-skyddsrum.pdf",
+      "sha256": "9ea0a6155820a774316dcd6a57181e80b6f8061a272676417cddebd296bcc12c",
+      "page_count": 16,
+      "id_prefix": "MCF0197"
+    },
+    {
+      "id": "OKK",
+      "title": "Om krisen eller kriget kommer",
+      "publisher": "Myndigheten för samhällsskydd och beredskap (MSB)",
+      "publication_number": "MSB2398",
+      "issue": "November 2024",
+      "year": 2024,
+      "role": "supporting",
+      "edition_id": null,
+      "url": null,
+      "asset_path": "officielladokument/Om_krisen_eller_kriget_kommer.pdf",
+      "sha256": "016e98bf5b5e9993e232ef298cc32350d5d3fa1f8a3a566e7fa0a8cc4da9cc5c",
+      "page_count": 32,
+      "id_prefix": "OKK"
+    }
+  ],
+  "fts_tokenizer": "unicode61 remove_diacritics 0",
+  "counts": {
+    "sections": 248,
+    "chunks": 534,
+    "figures": 126,
+    "figure_images": 89
+  },
+  "vectors": {
+    "status": "empty",
+    "planned_model": "EmbeddingGemma 2"
+  }
+}

@@ -1,82 +1,423 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'dart:io';
 
-import 'menu_items.dart';
+import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
+import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart'
+    show LiteRtEmbedders;
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
-void main() {
-  runApp(const ShelterApp());
+import 'ai/analyzer.dart';
+import 'agent/agent_analyzer.dart';
+import 'agent/tools.dart';
+import 'ai/gemini/gemini_config.dart';
+import 'ai/gemini/gemini_engine.dart';
+import 'ai/gemma/edge_ai_runtime.dart';
+import 'ai/gemma/gemma_engine.dart';
+import 'ai/switching_analyzer.dart';
+import 'ai/gemma_service.dart';
+import 'ai/model_installer.dart';
+import 'equipment/equipment_controller.dart';
+import 'equipment/equipment_pickers.dart';
+import 'guide/step_list.dart';
+import 'handover/handover.dart';
+import 'library/library.dart';
+import 'retrieval/keyword_search.dart';
+import 'storage/storage.dart';
+import 'vision/figure_index.dart';
+import 'vision/find_similar_images_tool.dart';
+import 'vision/image_embedder.dart';
+import 'ui/camera/camera_check_page.dart';
+import 'ui/camera/camera_scope.dart';
+import 'ui/handover/handover_scope.dart';
+import 'ui/setup/setup_flow.dart';
+import 'ui/shell/main_shell.dart';
+import 'ui/state/app_scope.dart';
+import 'ui/state/guide_controller.dart';
+import 'ui/state/model_status.dart';
+import 'ui/state/profile_controller.dart';
+import 'ui/storage_error_app.dart';
+import 'ui/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(await createApp());
 }
 
-class ShelterApp extends StatelessWidget {
-  const ShelterApp({super.key});
+/// Opens the database and the library, and returns the app to run. Never
+/// throws:
+///
+/// - If the library or the step list can't be loaded, the app still runs;
+///   the Guide shows an error state and Mer shows "–" as library version.
+/// - If the database file can't be opened, the app runs on an in-memory
+///   database and warns that nothing is saved ([ShelterApp.storageAvailable]).
+/// - If even that fails (e.g. SQLite itself can't load), it returns a
+///   Swedish error screen instead of crashing.
+Future<Widget> createApp({
+  Future<ShelterDatabase> Function() openDefault =
+      ShelterDatabase.openDefault,
+  ShelterDatabase Function() openInMemory = ShelterDatabase.openInMemory,
+  ModelInstaller? installer,
+  Future<LibraryRepository> Function() openLibrary =
+      LibraryInstaller.openBundled,
+  Future<StepList> Function() loadSteps = GuideContent.loadBundledSteps,
+  Future<Directory> Function() equipmentDirectory = _equipmentDirectory,
+  EquipmentPickers Function() equipmentPickers = PluginEquipmentPickers.new,
+  Future<File> Function() figureCacheFile = _figureCacheFile,
+}) async {
+  // Not awaited: the support directory is only needed once Kamerakoll runs.
+  final Future<File?> figureCache = figureCacheFile().then<File?>(
+    (f) => f,
+    onError: (Object e) {
+      debugPrint('No cache file for Kamerakoll: $e');
+      return null;
+    },
+  );
+  // Loads in the background, so copying the library on the first launch
+  // doesn't hold up the first frame. The Guide shows "Laddar guiden …".
+  final guide =
+      GuideContent.load(openLibrary: openLibrary, loadSteps: loadSteps);
+  Future<EquipmentController?> equipmentFor(ShelterDatabase db) async {
+    try {
+      final content = await guide;
+      if (content == null) return null;
+      return EquipmentController(
+        media: db.media,
+        documents: db.documents,
+        pickers: equipmentPickers(),
+        directory: await equipmentDirectory(),
+        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title)],
+      );
+    } catch (e) {
+      debugPrint('Could not set up Utrustning: $e');
+      return null;
+    }
+  }
+
+  try {
+    final db = await openDefault();
+    return ShelterApp(
+      database: db,
+      installer: installer,
+      loadingGuide: guide,
+      loadingEquipment: equipmentFor(db),
+      loadingFigureCache: figureCache,
+      cameraPickers: equipmentPickers,
+    );
+  } catch (e) {
+    debugPrint('Could not open the database file, using memory: $e');
+  }
+  try {
+    final db = openInMemory();
+    return ShelterApp(
+      database: db,
+      installer: installer,
+      loadingGuide: guide,
+      loadingEquipment: equipmentFor(db),
+      loadingFigureCache: figureCache,
+      cameraPickers: equipmentPickers,
+      storageAvailable: false,
+    );
+  } catch (e) {
+    debugPrint('Could not open any database: $e');
+    return const StorageErrorApp();
+  }
+}
+
+Future<Directory> _equipmentDirectory() async => Directory(
+    '${(await getApplicationSupportDirectory()).path}/equipment');
+
+Future<File> _figureCacheFile() async => File(
+    '${(await getApplicationSupportDirectory()).path}/figure_vectors.json');
+
+/// The real embedder, with the download of its model inside the app.
+class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
+    implements InstallableEmbedder {
+  static final _variant = LiteRtEmbedders.embeddinggemma2TextVision440m.generic;
+
+  @override
+  int get downloadBytes => _variant.model.sizeBytes;
+
+  @override
+  Future<bool> isSupported() async {
+    try {
+      return _variant.backendsHere.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> install(void Function(int percent) onProgress) async {
+    await edge.FlutterEdgeAi.installEmbedder()
+        .fromCatalog(_variant)
+        .withProgress(onProgress)
+        .install();
+  }
+}
+
+class ShelterApp extends StatefulWidget {
+  const ShelterApp({
+    super.key,
+    required this.database,
+    this.installer,
+    this.guide,
+    this.loadingGuide,
+    this.equipment,
+    this.loadingEquipment,
+    this.libraryVersion,
+    this.storageAvailable = true,
+    this.home,
+    this.analyzer,
+    this.figureCacheFile,
+    this.loadingFigureCache,
+    this.cameraPickers,
+  });
+
+  /// Where Kamerakoll caches the figure vectors. Null (tests): no figure
+  /// index, so Kamerakoll says "Stöds inte på den här enheten" and the
+  /// agent has no image tool.
+  final File? figureCacheFile;
+
+  /// [figureCacheFile] while it is found, when that is null.
+  final Future<File?>? loadingFigureCache;
+
+  /// Photo pickers for Kamerakoll. Defaults to the plugin pickers.
+  final EquipmentPickers Function()? cameraPickers;
+
+  final ShelterDatabase database;
+
+  /// The on-device model installer. Defaults to [GemmaService.instance].
+  final ModelInstaller? installer;
+
+  /// The step list and the library. Null when they couldn't be loaded:
+  /// the Guide then shows an error state.
+  final GuideContent? guide;
+
+  /// The step list and the library while they load, when [guide] is null.
+  /// Resolves to null when they couldn't be loaded.
+  final Future<GuideContent?>? loadingGuide;
+
+  /// The Utrustning controller. Null: Utrustning shows its empty state.
+  final EquipmentController? equipment;
+
+  /// The controller while it is made (it needs the step list), when
+  /// [equipment] is null. Resolves to null when it can't be made.
+  final Future<EquipmentController?>? loadingEquipment;
+
+  /// Version of the bundled library, shown under Mer. Null takes it from
+  /// the loaded guide; "–" when there is none.
+  final String? libraryVersion;
+
+  /// False when [database] is only in memory, so nothing survives a
+  /// restart. The setup steps and Mer then show a warning.
+  final bool storageAvailable;
+
+  /// Replaces the start screen. For screenshots and tests.
+  @visibleForTesting
+  final Widget? home;
+
+  /// Replaces the Gemini analyzer. For tests and screenshots.
+  @visibleForTesting
+  final Analyzer? analyzer;
+
+  @override
+  State<ShelterApp> createState() => _ShelterAppState();
+}
+
+class _ShelterAppState extends State<ShelterApp> {
+  late final _profile = ProfileController(widget.database);
+  late final _model =
+      ModelStatusController(widget.installer ?? GemmaService.instance);
+  late final _cameraPickers =
+      (widget.cameraPickers ?? PluginEquipmentPickers.new)();
+  File? _figureCache;
+  FigureIndex? _figureIndex;
+  LibraryRepository? _indexLibrary;
+
+  FigureIndex? _index() {
+    final cache = widget.figureCacheFile ?? _figureCache;
+    final content = _guide.content;
+    if (cache == null || content == null) return null;
+    if (!identical(content.library, _indexLibrary)) {
+      _indexLibrary = content.library;
+      _figureIndex = FigureIndex(
+        source: LibraryFigureSource(content.library),
+        embedder: InstallableEdgeAiEmbedder(),
+        cacheFile: cache,
+        sectionsOfStep: (id) => content.steps.step(id)?.sourceIds.toSet() ?? {},
+      );
+    }
+    return _figureIndex;
+  }
+
+  late final _guide = GuideController(
+    widget.database.progress,
+    content: widget.guide,
+    pending: widget.loadingGuide,
+  );
+
+  SwitchingAnalyzer? _defaultAnalyzer;
+  LibraryRepository? _analyzerLibrary;
+
+  /// Gemini when online, Gemma on the phone otherwise. Null without a
+  /// library. Without a Gemini key the online side is unavailable.
+  Analyzer? _analyzer() {
+    if (widget.analyzer != null) return widget.analyzer;
+    final library = _guide.content?.library;
+    if (library == null) return null;
+    // A fake installer (tests) and no Gemini key: no engine can answer, and
+    // the real Gemma runtime would only report "unsupported".
+    if (widget.installer != null && GeminiConfig.apiKey.isEmpty) return null;
+    if (!identical(library, _analyzerLibrary)) {
+      _analyzerLibrary = library;
+      _model.removeListener(_refreshAi);
+      _defaultAnalyzer?.dispose();
+      final retriever = KeywordSearch(library);
+      final sections = RepositorySectionSource(library);
+      final version = library.libraryVersion;
+      final index = _index();
+      // No clean way to get the photo attached in Fråga from here yet.
+      final extraTools = <AgentTool>[
+        if (index != null) FindSimilarImagesTool(index, currentPhoto: () => null),
+      ];
+      _defaultAnalyzer = SwitchingAnalyzer(
+        online: AgentAnalyzer(
+          engine: GeminiEngine(),
+          retriever: retriever,
+          sections: sections,
+          libraryVersion: version,
+          extraTools: extraTools,
+        ),
+        onDevice: AgentAnalyzer(
+          engine: GemmaEngine(EdgeAiGemmaRuntime()),
+          retriever: retriever,
+          sections: sections,
+          libraryVersion: version,
+          extraTools: extraTools,
+          maxRounds: AgentAnalyzer.onDeviceMaxRounds,
+        ),
+        probe: ConnectivityNetworkProbe(),
+      )..start();
+      _model.addListener(_refreshAi);
+    }
+    return _defaultAnalyzer;
+  }
+
+  /// The model may have been downloaded: let the chip notice.
+  void _refreshAi() => _defaultAnalyzer?.refresh();
+
+  late EquipmentController? _equipment = widget.equipment;
+
+  @override
+  void initState() {
+    super.initState();
+    _model.refresh();
+    widget.loadingFigureCache?.then((f) {
+      if (mounted && f != null) {
+        // The analyzer is made on the next build and picks the index up.
+        _analyzerLibrary = null;
+        setState(() => _figureCache = f);
+      }
+    });
+    if (_equipment == null) {
+      widget.loadingEquipment?.then((c) {
+        if (!mounted) {
+          c?.dispose();
+        } else if (c != null) {
+          setState(() => _equipment = c);
+        }
+      }, onError: (Object e) => debugPrint('Utrustning: $e'));
+    }
+  }
+
+  @override
+  void dispose() {
+    _profile.dispose();
+    _model.removeListener(_refreshAi);
+    _defaultAnalyzer?.dispose();
+    _model.dispose();
+    _guide.dispose();
+    if (widget.equipment == null) _equipment?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Shelter',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
-      home: const MainShell(),
+    return ListenableBuilder(
+      listenable: _guide,
+      builder: (context, _) => _build(context),
     );
   }
-}
 
-/// The app's main frame: a top bar, a collapsible menu on the left
-/// (opened with the ☰ button or by swiping from the left edge),
-/// and the currently selected page.
-class MainShell extends StatefulWidget {
-  const MainShell({super.key});
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int _selectedIndex = 0;
-
-  /// Pages the user has opened. They stay alive when switching sections,
-  /// so e.g. the chat keeps its history; unopened pages aren't built yet.
-  final Set<int> _visited = {0};
-
-  void _selectItem(int index) {
-    setState(() {
-      _selectedIndex = index;
-      _visited.add(index);
-    });
-    Navigator.of(context).pop(); // close the menu
+  Widget _build(BuildContext context) {
+    final app = _appScope(context);
+    final content = _guide.content;
+    final version = widget.libraryVersion ?? content?.library.libraryVersion;
+    if (content == null || version == null) return app;
+    return HandoverScope(
+      service: _handover(content, version),
+      onApplied: (p) {
+        _profile.value = p;
+        _guide.reload();
+      },
+      child: app,
+    );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final item = menuItems[_selectedIndex];
+  HandoverService? _handoverService;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(item.title)),
-      drawer: NavigationDrawer(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _selectItem,
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(28, 24, 16, 16),
-            child: Text(
-              'Menu',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+  HandoverService _handover(GuideContent content, String version) {
+    final old = _handoverService;
+    if (old != null &&
+        identical(old.stepList, content.steps) &&
+        old.libraryVersion == version) {
+      return old;
+    }
+    return _handoverService = HandoverService(
+      database: widget.database,
+      stepList: content.steps,
+      libraryVersion: version,
+    );
+  }
+
+  Widget _appScope(BuildContext context) {
+    final analyzer = _analyzer();
+    final library = _guide.content?.library;
+    return CameraScope(
+      index: _index(),
+      pickers: _cameraPickers,
+      library: library,
+      child: _appShell(context, analyzer),
+    );
+  }
+
+  Widget _appShell(BuildContext context, Analyzer? analyzer) {
+    return AppScope(
+      profile: _profile,
+      model: _model,
+      guide: _guide,
+      libraryVersion:
+          widget.libraryVersion ?? _guide.content?.library.libraryVersion,
+      storageAvailable: widget.storageAvailable,
+      analyzer: analyzer,
+      switching: analyzer is SwitchingAnalyzer ? analyzer : null,
+      equipment: _equipment,
+      child: MaterialApp(
+        title: appTitle,
+        debugShowCheckedModeBanner: false,
+        // The app is Swedish only: this also makes Flutter's own texts
+        // (tooltips, dialogs, date pickers) Swedish.
+        locale: appLocale,
+        supportedLocales: const [appLocale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: buildShelterTheme(),
+        home: widget.home ??
+            ValueListenableBuilder<ShelterProfile>(
+              valueListenable: _profile,
+              builder: (context, profile, _) => profile.setupCompleted
+                  ? const MainShell()
+                  : const SetupFlow(),
             ),
-          ),
-          for (final menuItem in menuItems)
-            NavigationDrawerDestination(
-              icon: Icon(menuItem.icon),
-              label: Text(menuItem.title),
-            ),
-        ],
-      ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: [
-          for (var i = 0; i < menuItems.length; i++)
-            _visited.contains(i) ? menuItems[i].page : const SizedBox.shrink(),
-        ],
       ),
     );
   }

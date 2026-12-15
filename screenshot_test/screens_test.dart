@@ -1,0 +1,271 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shelter/main.dart';
+import 'package:shelter/storage/storage.dart';
+import 'package:shelter/ui/storage_error_app.dart';
+
+import '../test/ui/fake_model_installer.dart';
+import 'screenshot_helper.dart';
+
+/// One PNG per screen in build/screenshots/. Look at them, and compare them
+/// with the Figma wireframes. Add a block here for every new screen.
+void main() {
+  setUpAll(loadAppFonts);
+
+  const profile = ShelterProfile(
+    name: 'Källaren, Storgatan 4',
+    places: 60,
+    constructionYear: 1972,
+    setupCompleted: true,
+  );
+
+  ShelterDatabase db({ShelterProfile? saved}) {
+    final database = ShelterDatabase.openInMemory();
+    addTearDown(database.close);
+    if (saved != null) database.profile.save(saved);
+    return database;
+  }
+
+  Widget app(
+    ShelterDatabase database, {
+    FakeModelInstaller? installer,
+    String? libraryVersion,
+  }) =>
+      ShelterApp(
+        database: database,
+        installer: installer ?? FakeModelInstaller(),
+        libraryVersion: libraryVersion,
+      );
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  // Figma 1.1 Gör appen redo – AI-modell
+  testWidgets('1.1 AI-modell', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await saveScreenshot(tester, '1_1_ai_modell');
+  });
+
+  testWidgets('1.1 AI-modell, nedladdning pågår', (tester) async {
+    await pumpPhone(
+        tester, app(db(), installer: FakeModelInstaller(hang: true)));
+    await tapText(tester, 'Ladda ner nu');
+    await saveScreenshot(tester, '1_1_ai_modell_nedladdning');
+  });
+
+  testWidgets('1.1 AI-modell, nedladdad', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await tapText(tester, 'Ladda ner nu');
+    await saveScreenshot(tester, '1_1_ai_modell_klar');
+  });
+
+  testWidgets('1.1 AI-modell, misslyckades', (tester) async {
+    await pumpPhone(
+        tester,
+        app(db(),
+            installer: FakeModelInstaller(failWith: Exception('nätverk'))));
+    await tapText(tester, 'Ladda ner nu');
+    await saveScreenshot(tester, '1_1_ai_modell_fel');
+  });
+
+  testWidgets('1.1 AI-modell, stöds inte', (tester) async {
+    await pumpPhone(tester,
+        app(db(), installer: FakeModelInstaller(isSupportedHere: false)));
+    await saveScreenshot(tester, '1_1_ai_modell_stods_inte');
+  });
+
+  // Figma 1.2 Gör appen redo – Skyddsrumsprofil
+  testWidgets('1.2 Skyddsrumsprofil', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await tapText(tester, 'Hoppa över');
+    await saveScreenshot(tester, '1_2_skyddsrumsprofil');
+  });
+
+  testWidgets('1.2 Skyddsrumsprofil, fel i fälten', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await tapText(tester, 'Hoppa över');
+    await tester.enterText(find.byType(TextField).at(1), '0');
+    await tester.enterText(find.byType(TextField).at(2), '1900');
+    await tapText(tester, 'Fortsätt');
+    await saveScreenshot(tester, '1_2_skyddsrumsprofil_fel');
+  });
+
+  // Figma 1.3 Byggår – AI-gissning
+  testWidgets('1.3 Byggår', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await tapText(tester, 'Hoppa över');
+    await tapText(tester, 'Vet inte byggåret');
+    await saveScreenshot(tester, '1_3_byggar');
+  });
+
+  // Figma 2.1 Guide – Faser
+  testWidgets('2.1 Guide', (tester) async {
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await saveScreenshot(tester, '2_1_guide');
+  });
+
+  // Figma 3.1 Fråga källorna
+  testWidgets('3.1 Fråga källorna', (tester) async {
+    await pumpPhone(tester, app(db(saved: profile)));
+    await tapText(tester, 'Fråga');
+    await saveScreenshot(tester, '3_1_fraga');
+  });
+
+  // Figma 4.1 Utrustning
+  testWidgets('4.1 Utrustning', (tester) async {
+    await pumpPhone(tester, app(db(saved: profile)));
+    await tapText(tester, 'Utrustning');
+    await saveScreenshot(tester, '4_1_utrustning');
+  });
+
+  // Figma 5.1 Mer
+  testWidgets('5.1 Mer', (tester) async {
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, '5_1_mer');
+  });
+
+  testWidgets('5.1 Mer, stöds inte och tom profil', (tester) async {
+    await pumpPhone(
+        tester,
+        app(db(saved: const ShelterProfile(setupCompleted: true)),
+            installer: FakeModelInstaller(isSupportedHere: false)));
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, '5_1_mer_stods_inte');
+  });
+
+  // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)
+  testWidgets('5.1 Mer, redigera profil', (tester) async {
+    await pumpPhone(tester, app(db(saved: profile)));
+    await tapText(tester, 'Mer');
+    await tapText(tester, 'Skyddsrumsprofil');
+    await saveScreenshot(tester, '5_2_redigera_profil');
+  });
+
+  // ---- Tester: edge cases (long text, large font, small screen, keyboard)
+
+  const longName = 'Brf Solgläntan, skyddsrummet i källaren under '
+      'trapphus C, Långa vägen 123B';
+  const longProfile = ShelterProfile(
+    name: longName,
+    places: 60,
+    constructionYear: 1972,
+    setupCompleted: true,
+  );
+
+  /// A small phone (360 × 640) with an optional text scale and keyboard.
+  Future<void> small(WidgetTester tester,
+      {double textScale = 1, double keyboard = 0}) async {
+    tester.view.physicalSize = const Size(360, 640) * phonePixelRatio;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    if (keyboard > 0) {
+      tester.view.viewInsets =
+          FakeViewPadding(bottom: keyboard * phonePixelRatio);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('T Guide, långt namn', (tester) async {
+    await pumpPhone(tester,
+        app(db(saved: longProfile), installer: FakeModelInstaller(installed: true)));
+    await saveScreenshot(tester, 't_guide_langt_namn');
+  });
+
+  testWidgets('T Mer, långt namn', (tester) async {
+    await pumpPhone(tester, app(db(saved: longProfile)));
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, 't_mer_langt_namn');
+  });
+
+  for (final scale in [1.5, 2.0]) {
+    final s = scale.toString().replaceAll('.', '_');
+
+    testWidgets('T 1.1 liten skärm, text $scale', (tester) async {
+      await pumpPhone(tester,
+          app(db(), installer: FakeModelInstaller(failWith: Exception('x'))));
+      await small(tester, textScale: scale);
+      await tapText(tester, 'Ladda ner nu');
+      await saveScreenshot(tester, 't_1_1_liten_text_$s');
+    });
+
+    testWidgets('T 1.2 liten skärm, text $scale, fel', (tester) async {
+      await pumpPhone(tester, app(db()));
+      await small(tester, textScale: scale);
+      await tapText(tester, 'Hoppa över');
+      await tester.enterText(find.byType(TextField).at(1), '0');
+      await tapText(tester, 'Fortsätt');
+      await saveScreenshot(tester, 't_1_2_liten_text_$s');
+    });
+
+    testWidgets('T 1.3 liten skärm, text $scale', (tester) async {
+      await pumpPhone(tester, app(db()));
+      await small(tester, textScale: scale);
+      await tapText(tester, 'Hoppa över');
+      await tester.scrollUntilVisible(
+          find.text('Vet inte byggåret'), 100,
+          scrollable: find.byType(Scrollable).first);
+      await tapText(tester, 'Vet inte byggåret');
+      await saveScreenshot(tester, 't_1_3_liten_text_$s');
+    });
+
+    for (final (tab, file) in [
+      ('Guide', 'guide'),
+      ('Fråga', 'fraga'),
+      ('Utrustning', 'utrustning'),
+      ('Mer', 'mer'),
+    ]) {
+      testWidgets('T $tab liten skärm, text $scale', (tester) async {
+        await pumpPhone(tester,
+            app(db(saved: longProfile),
+                installer: FakeModelInstaller(installed: true)));
+        await small(tester, textScale: scale);
+        await tester.tap(find.descendant(
+            of: find.byType(NavigationBar), matching: find.text(tab)));
+        await tester.pumpAndSettle();
+        await saveScreenshot(tester, 't_${file}_liten_text_$s');
+      });
+    }
+  }
+
+  testWidgets('T 1.2 liten skärm, normal text, fel', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await small(tester);
+    await tapText(tester, 'Hoppa över');
+    await tester.enterText(find.byType(TextField).at(1), '0');
+    await tester.enterText(find.byType(TextField).at(2), '1900');
+    await tapText(tester, 'Fortsätt');
+    await saveScreenshot(tester, 't_1_2_liten_text_1_0_fel');
+  });
+
+  testWidgets('T lagring saknas, steg 1', (tester) async {
+    await pumpPhone(tester,
+        ShelterApp(database: db(), installer: FakeModelInstaller(),
+            storageAvailable: false));
+    await saveScreenshot(tester, 't_lagring_steg1');
+  });
+
+  testWidgets('T lagring saknas, Mer', (tester) async {
+    await pumpPhone(tester,
+        ShelterApp(database: db(saved: profile),
+            installer: FakeModelInstaller(), storageAvailable: false));
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, 't_lagring_mer');
+  });
+
+  testWidgets('T ingen databas alls', (tester) async {
+    await pumpPhone(tester, const StorageErrorApp());
+    await saveScreenshot(tester, 't_lagring_fel');
+  });
+
+  testWidgets('T 1.2 tangentbord öppet, liten skärm', (tester) async {
+    await pumpPhone(tester, app(db()));
+    await small(tester, textScale: 1.5, keyboard: 280);
+    await tapText(tester, 'Hoppa över');
+    await saveScreenshot(tester, 't_1_2_tangentbord');
+  });
+}

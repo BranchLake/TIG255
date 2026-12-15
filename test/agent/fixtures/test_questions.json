@@ -1,0 +1,12 @@
+[
+  {"question": "Hur ska vattenkärlen hanteras när skyddsrummet ställs i ordning?", "query": "vattenkärlen", "expectedSectionId": "MCF0197:iordningstallande:vattenkarl"},
+  {"question": "Vad ska man göra med golvbrunnen när skyddsrummet ställs i ordning?", "query": "ventil golvbrunn", "expectedSectionId": "MCF0197:iordningstallande:golvbrunn"},
+  {"question": "Vilken grundutrustning ska finnas i ett skyddsrum?", "query": "grundutrustning", "expectedSectionId": "SR15:7:41"},
+  {"question": "Vad säger avsnitt 7:43 om skyltar i skyddsrummet?", "query": "skyltar 7:43", "expectedSectionId": "SR15:7:43"},
+  {"question": "Hur kontrolleras övertrycksmätaren?", "query": "övertrycksmätare", "expectedSectionId": "SK16:4:14:15"},
+  {"question": "Hur ska elcentralen för fredsbruk hanteras när skyddsrummet ställs i ordning?", "query": "elcentral fredsbruk", "expectedSectionId": "MCF0197:iordningstallande:elcentral"},
+  {"question": "Vad händer med skyddsrummets status när fastigheten byter ägare?", "query": "ägarbyte skyddsrumsstatus", "expectedSectionId": "SR15:4:22"},
+  {"question": "Varför är det viktigt att skyddsrummet blir tätt?", "query": "skyddsrummet tätt övertryck", "expectedSectionId": "MCF0197:iordningstallande:tathet"},
+  {"question": "Vad ska kontrolleras på ventilationsaggregatet?", "query": "ventilationsaggregat", "expectedSectionId": "SK16:4:14:13"},
+  {"question": "Hur ska toalettutrymmena ordnas när skyddsrummet ställs i ordning?", "query": "toalettutrymmen toalettkärl", "expectedSectionId": "MCF0197:iordningstallande:toalettutrymmen"}
+]

@@ -46,3 +46,18 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Claude Code: personal, machine-specific notes
+CLAUDE.local.md
+
+# Kotlin build cache
+android/.kotlin/
+
+# Library build tool (tool/library): download cache, venv, Python caches
+tool/library/.cache/
+tool/library/.venv/
+tool/library/**/__pycache__/
+tool/library/.pytest_cache/
+
+# Local secrets (Gemini API key), never commit
+config/secrets.json
