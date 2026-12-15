@@ -62,13 +62,15 @@ void main() {
     expect(find.text('Biblioteket kunde inte öppnas.'), findsOneWidget);
   });
 
-  testWidgets('Fråga has no input that pretends to work', (tester) async {
+  testWidgets('Fråga without AI shows that it is unavailable and the input is '
+      'disabled', (tester) async {
     await pumpShelterApp(tester,
         database: openTestDatabase(profile: completedProfile));
     await _openTab(tester, 'Fråga');
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text('Frågor till källorna finns inte i appen än'),
-        findsOneWidget);
+    expect(find.textContaining('Online-AI är inte tillgänglig'),
+        findsWidgets);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.enabled, isFalse);
   });
 
   testWidgets('Utrustning: headings, empty states and banner',
