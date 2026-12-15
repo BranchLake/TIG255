@@ -88,21 +88,21 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
 3. Gemma (or Gemini online) gets the photo, the matched library images and the related text, and assesses the step.
 4. The answer shows **which library image it compared against**. Only the person ticks the checkmark.
 
-Reference photos from the `Utrustning` page are added as extra examples.
+Reference photos from the `Dokument` page are added as extra examples.
 
 ## 7. Screens
 
 - **Gör appen redo** (first launch, until done): model download, shelter profile and construction year.
 - **Guide**: phases → steps, with checkmark, source, "Gör först" hint, camera check and AI detail steps.
 - **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle.
-- **Utrustning**: reference photos and the user's own documents, visually separated from the library.
+- **Dokument**: the bundled official sources in their original form (PDF reader, offline), plus the user's own photos and documents, visually separated from the library.
 - **Mer**: shelter profile, QR handover (show / scan), AI mode, model status, library version.
 
 ## 8. Architecture
 
 ```
 Flutter app (Android first)
-├─ ui/              Gör appen redo · Guide · Fråga källorna · Utrustning · Mer
+├─ ui/              Gör appen redo · Guide · Fråga källorna · Dokument · Mer
 ├─ guide/           step model, edition selection, progress, AI detail steps
 ├─ library/         bundled package: sections, chunks, figures, FTS5, vectors, manifest+version
 ├─ retrieval/       hybrid search (FTS5 + EmbeddingGemma 2 text+image)
@@ -134,7 +134,7 @@ Flutter app (Android first)
 5. Camera check against library images (guide + questions)
 6. Construction-year selection and AI guess (Hög / Medel / Låg)
 7. QR handover
-8. *Utrustning* page
+8. *Dokument* page
 9. Further editions
 
 ## 10. PoC is done when

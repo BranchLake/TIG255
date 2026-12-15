@@ -45,6 +45,7 @@ dependencies:
   pretty_qr_code: ^3.6.0
   mobile_scanner: ^7.5.1
   connectivity_plus: ^7.3.2
+  pdfx: ^2.11.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -17,25 +17,32 @@ String formatFileSize(int bytes) {
   return one(bytes / (1024 * 1024), 'MB');
 }
 
-/// The Utrustning tab (Figma 4.1): the user's reference photos and own
-/// documents, stored on the phone only. Without a [controller] (storage
-/// unavailable) it shows the empty page.
+/// The user's reference photos and own documents (Figma 4.1, the lower part
+/// of the Dokument tab), stored on the phone only. Without a [controller]
+/// (storage unavailable) it shows the empty page. [header] goes first in
+/// the list.
 class EquipmentPage extends StatelessWidget {
-  const EquipmentPage({super.key, this.controller});
+  const EquipmentPage({
+    super.key,
+    this.controller,
+    this.header = const [],
+  });
 
   final EquipmentController? controller;
+  final List<Widget> header;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    if (c == null) return const _Body(null);
-    return ListenableBuilder(listenable: c, builder: (_, _) => _Body(c));
+    if (c == null) return _Body(null, header);
+    return ListenableBuilder(listenable: c, builder: (_, _) => _Body(c, header));
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body(this.c);
+  const _Body(this.c, this.header);
   final EquipmentController? c;
+  final List<Widget> header;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +54,7 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        ...header,
         Text('Mina referensfoton', style: heading),
         if (photos.isEmpty)
           const EmptyState(

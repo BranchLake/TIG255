@@ -128,6 +128,15 @@ void main() {
   });
 
   group('children and chunks', () {
+    test('sectionsOfSource lists a source in document order', () {
+      final all = repo.sectionsOfSource('MCF0197');
+      expect(all, isNotEmpty);
+      expect(all.every((s) => s.sourceId == 'MCF0197'), isTrue);
+      final ordinals = all.map((s) => s.ordinal).toList();
+      expect(ordinals, [...ordinals]..sort());
+      expect(repo.sectionsOfSource('NOPE'), isEmpty);
+    });
+
     test('childrenOf lists sub-sections in document order', () {
       final children = repo.childrenOf('MCF0197:iordningstallande');
       expect(children.map((s) => s.id.split(':').last), [

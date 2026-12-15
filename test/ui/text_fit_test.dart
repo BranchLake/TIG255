@@ -71,7 +71,7 @@ void main() {
       for (final (tab, title) in [
         ('Guide', 'Guide'),
         ('Fråga', 'Fråga källorna'),
-        ('Utrustning', 'Utrustning'),
+        ('Dokument', 'Dokument'),
         ('Mer', 'Mer'),
       ]) {
         await tester.tap(find.descendant(
@@ -143,7 +143,7 @@ void main() {
       installer: FakeModelInstaller(installed: true),
     ));
     await tester.pumpAndSettle();
-    for (final tab in ['Fråga', 'Utrustning', 'Mer', 'Guide']) {
+    for (final tab in ['Fråga', 'Dokument', 'Mer', 'Guide']) {
       await tester.tap(find.descendant(
           of: find.byType(NavigationBar), matching: find.text(tab)));
       await tester.pumpAndSettle();

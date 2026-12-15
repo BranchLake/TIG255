@@ -31,7 +31,7 @@ void main() {
     expect(_appBarTitle(tester), 'Guide');
     for (final (label, title) in [
       ('Fråga', 'Fråga källorna'),
-      ('Utrustning', 'Utrustning'),
+      ('Dokument', 'Dokument'),
       ('Mer', 'Mer'),
       ('Guide', 'Guide'),
     ]) {
@@ -73,12 +73,14 @@ void main() {
     expect(field.enabled, isFalse);
   });
 
-  testWidgets('Utrustning: headings, empty states and banner',
+  testWidgets('Dokument: headings, empty states and banner',
       (tester) async {
     await pumpShelterApp(tester,
         database: openTestDatabase(profile: completedProfile));
-    await _openTab(tester, 'Utrustning');
+    await _openTab(tester, 'Dokument');
     for (final text in [
+      'Officiella källor',
+      'Mina dokument och bilder',
       'Mina referensfoton',
       'Inga referensfoton än',
       'Egna dokument',
@@ -86,6 +88,8 @@ void main() {
       'Dina foton och dokument används som data, aldrig som granskade '
           'källor.',
     ]) {
+      await tester.scrollUntilVisible(find.text(text), 200,
+          scrollable: find.byType(Scrollable).last);
       expect(find.text(text), findsOneWidget, reason: text);
     }
   });
