@@ -1,9 +1,18 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
 
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'ai/analyzer.dart';
+import 'ai/gemini/gemini_analyzer.dart';
+import 'ai/gemini/gemini_config.dart';
 import 'ai/gemma_service.dart';
 import 'ai/model_installer.dart';
+import 'equipment/equipment_controller.dart';
+import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
 import 'library/library.dart';
+import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
 import 'ui/setup/setup_flow.dart';
 import 'ui/shell/main_shell.dart';
@@ -36,25 +45,48 @@ Future<Widget> createApp({
   Future<LibraryRepository> Function() openLibrary =
       LibraryInstaller.openBundled,
   Future<StepList> Function() loadSteps = GuideContent.loadBundledSteps,
+  Future<Directory> Function() equipmentDirectory = _equipmentDirectory,
+  EquipmentPickers Function() equipmentPickers = PluginEquipmentPickers.new,
 }) async {
   // Loads in the background, so copying the library on the first launch
   // doesn't hold up the first frame. The Guide shows "Laddar guiden …".
   final guide =
       GuideContent.load(openLibrary: openLibrary, loadSteps: loadSteps);
+  Future<EquipmentController?> equipmentFor(ShelterDatabase db) async {
+    try {
+      final content = await guide;
+      if (content == null) return null;
+      return EquipmentController(
+        media: db.media,
+        documents: db.documents,
+        pickers: equipmentPickers(),
+        directory: await equipmentDirectory(),
+        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title)],
+      );
+    } catch (e) {
+      debugPrint('Could not set up Utrustning: $e');
+      return null;
+    }
+  }
+
   try {
+    final db = await openDefault();
     return ShelterApp(
-      database: await openDefault(),
+      database: db,
       installer: installer,
       loadingGuide: guide,
+      loadingEquipment: equipmentFor(db),
     );
   } catch (e) {
     debugPrint('Could not open the database file, using memory: $e');
   }
   try {
+    final db = openInMemory();
     return ShelterApp(
-      database: openInMemory(),
+      database: db,
       installer: installer,
       loadingGuide: guide,
+      loadingEquipment: equipmentFor(db),
       storageAvailable: false,
     );
   } catch (e) {
@@ -63,6 +95,9 @@ Future<Widget> createApp({
   }
 }
 
+Future<Directory> _equipmentDirectory() async => Directory(
+    '${(await getApplicationSupportDirectory()).path}/equipment');
+
 class ShelterApp extends StatefulWidget {
   const ShelterApp({
     super.key,
@@ -70,9 +105,12 @@ class ShelterApp extends StatefulWidget {
     this.installer,
     this.guide,
     this.loadingGuide,
+    this.equipment,
+    this.loadingEquipment,
     this.libraryVersion,
     this.storageAvailable = true,
     this.home,
+    this.analyzer,
   });
 
   final ShelterDatabase database;
@@ -88,6 +126,13 @@ class ShelterApp extends StatefulWidget {
   /// Resolves to null when they couldn't be loaded.
   final Future<GuideContent?>? loadingGuide;
 
+  /// The Utrustning controller. Null: Utrustning shows its empty state.
+  final EquipmentController? equipment;
+
+  /// The controller while it is made (it needs the step list), when
+  /// [equipment] is null. Resolves to null when it can't be made.
+  final Future<EquipmentController?>? loadingEquipment;
+
   /// Version of the bundled library, shown under Mer. Null takes it from
   /// the loaded guide; "–" when there is none.
   final String? libraryVersion;
@@ -99,6 +144,10 @@ class ShelterApp extends StatefulWidget {
   /// Replaces the start screen. For screenshots and tests.
   @visibleForTesting
   final Widget? home;
+
+  /// Replaces the Gemini analyzer. For tests and screenshots.
+  @visibleForTesting
+  final Analyzer? analyzer;
 
   @override
   State<ShelterApp> createState() => _ShelterAppState();
@@ -114,10 +163,39 @@ class _ShelterAppState extends State<ShelterApp> {
     pending: widget.loadingGuide,
   );
 
+  Analyzer? _defaultAnalyzer;
+  LibraryRepository? _analyzerLibrary;
+
+  /// Gemini on the bundled library; null without a key or a library.
+  Analyzer? _analyzer() {
+    if (widget.analyzer != null) return widget.analyzer;
+    final library = _guide.content?.library;
+    if (library == null || GeminiConfig.apiKey.isEmpty) return null;
+    if (!identical(library, _analyzerLibrary)) {
+      _analyzerLibrary = library;
+      _defaultAnalyzer = GeminiAnalyzer(
+        library: library,
+        retriever: KeywordSearch(library),
+      );
+    }
+    return _defaultAnalyzer;
+  }
+
+  late EquipmentController? _equipment = widget.equipment;
+
   @override
   void initState() {
     super.initState();
     _model.refresh();
+    if (_equipment == null) {
+      widget.loadingEquipment?.then((c) {
+        if (!mounted) {
+          c?.dispose();
+        } else if (c != null) {
+          setState(() => _equipment = c);
+        }
+      }, onError: (Object e) => debugPrint('Utrustning: $e'));
+    }
   }
 
   @override
@@ -125,6 +203,7 @@ class _ShelterAppState extends State<ShelterApp> {
     _profile.dispose();
     _model.dispose();
     _guide.dispose();
+    if (widget.equipment == null) _equipment?.dispose();
     super.dispose();
   }
 
@@ -144,6 +223,8 @@ class _ShelterAppState extends State<ShelterApp> {
       libraryVersion:
           widget.libraryVersion ?? _guide.content?.library.libraryVersion,
       storageAvailable: widget.storageAvailable,
+      analyzer: _analyzer(),
+      equipment: _equipment,
       child: MaterialApp(
         title: appTitle,
         debugShowCheckedModeBanner: false,

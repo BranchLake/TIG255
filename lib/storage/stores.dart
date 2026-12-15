@@ -190,6 +190,17 @@ class MediaStore {
         .toList();
   }
 
+  /// Changes the label and the linked step of reference [id] in place.
+  /// The id and `createdAt` stay. Null clears the value. Returns false if
+  /// it did not exist.
+  bool update(int id, {String? label, String? stepId}) {
+    _db.execute(
+      'UPDATE media_refs SET label = ?, step_id = ? WHERE id = ?',
+      [label, stepId, id],
+    );
+    return _db.updatedRows > 0;
+  }
+
   /// Removes the reference with [id]. Returns false if it did not exist.
   bool delete(int id) {
     _db.execute('DELETE FROM media_refs WHERE id = ?', [id]);
@@ -235,6 +246,14 @@ class UserDocumentStore {
               createdAt: fromEpochMs(r['created_at'] as int),
             ))
         .toList();
+  }
+
+  /// Changes the title of document [id] in place. The id and `createdAt`
+  /// stay. Returns false if it did not exist.
+  bool update(int id, {required String title}) {
+    _db.execute(
+        'UPDATE user_documents SET title = ? WHERE id = ?', [title, id]);
+    return _db.updatedRows > 0;
   }
 
   /// Removes the document with [id]. Returns false if it did not exist.

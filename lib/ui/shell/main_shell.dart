@@ -4,6 +4,7 @@ import '../ask/ask_page.dart';
 import '../equipment/equipment_page.dart';
 import '../guide/guide_page.dart';
 import '../more/more_page.dart';
+import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
 
 /// The main screens after "Gör appen redo": a top bar and the tab bar
@@ -26,7 +27,8 @@ class _Tab {
   final String title;
   final IconData icon;
   final IconData selectedIcon;
-  final Widget page;
+  /// Null for Utrustning, which is built with the controller from [AppScope].
+  final Widget? page;
 }
 
 const _tabs = [
@@ -35,7 +37,7 @@ const _tabs = [
   _Tab('Fråga', 'Fråga källorna', Icons.forum_outlined, Icons.forum,
       AskPage()),
   _Tab('Utrustning', 'Utrustning', Icons.inventory_2_outlined,
-      Icons.inventory_2, EquipmentPage()),
+      Icons.inventory_2, null),
   _Tab('Mer', 'Mer', Icons.more_horiz, Icons.more_horiz, MorePage()),
 ];
 
@@ -48,7 +50,11 @@ class _MainShellState extends State<MainShell> {
       appBar: ShelterAppBar(title: _tabs[_index].title),
       body: IndexedStack(
         index: _index,
-        children: [for (final tab in _tabs) tab.page],
+        children: [
+          for (final tab in _tabs)
+            tab.page ??
+                EquipmentPage(controller: AppScope.of(context).equipment),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
