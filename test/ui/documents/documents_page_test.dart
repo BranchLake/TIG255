@@ -10,7 +10,8 @@ import '../fake_model_installer.dart';
 import '../guide/guide_test_app.dart';
 
 void main() {
-  testWidgets('Dokument lists the four PDFs and the web page', (tester) async {
+  testWidgets('Dokument shows two folders that open their own pages',
+      (tester) async {
     final guide = loadRealGuide();
     await pumpGuideApp(tester, database: openGuideDatabase(), guide: guide);
     await tester.tap(find.descendant(
@@ -19,13 +20,32 @@ void main() {
 
     expect(find.text('Officiella källor'), findsOneWidget);
     expect(find.text('Mina dokument och bilder'), findsOneWidget);
+    expect(find.text('5 källor'), findsOneWidget);
+    expect(find.text('0 bilder · 0 dokument'), findsOneWidget);
+    expect(find.byKey(const ValueKey('source-SR15')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('folder-official')));
+    await tester.pumpAndSettle();
     for (final id in ['SR15', 'SK16', 'MCF0197', 'OKK', 'MCFU']) {
       expect(find.byKey(ValueKey('source-$id')), findsOneWidget, reason: id);
     }
     expect(find.textContaining('Webbsida'), findsOneWidget);
     expect(find.textContaining('PDF · '), findsNWidgets(4));
-    // The user's own part is still there.
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('folder-own')));
+    await tester.pumpAndSettle();
     expect(find.text('Mina referensfoton'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('folder-official')), findsOneWidget);
+  });
+
+  test('folder counts', () {
+    expect(DocumentsPage.sourcesCount(1), '1 källa');
+    expect(DocumentsPage.ownCount(1, 1), '1 bild · 1 dokument');
+    expect(DocumentsPage.ownCount(3, 2), '3 bilder · 2 dokument');
   });
 
   testWidgets('the web page lists its sections and opens one',
@@ -38,6 +58,8 @@ void main() {
     await pumpGuideApp(tester, database: openGuideDatabase(), guide: guide);
     await tester.tap(find.descendant(
         of: find.byType(NavigationBar), matching: find.text('Dokument')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('folder-official')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('source-MCFU')));
     await tester.pumpAndSettle();

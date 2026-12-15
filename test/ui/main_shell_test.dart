@@ -78,9 +78,10 @@ void main() {
     await pumpShelterApp(tester,
         database: openTestDatabase(profile: completedProfile));
     await _openTab(tester, 'Dokument');
+    expect(find.text('Officiella källor'), findsOneWidget);
+    await tester.tap(find.text('Mina dokument och bilder'));
+    await tester.pumpAndSettle();
     for (final text in [
-      'Officiella källor',
-      'Mina dokument och bilder',
       'Mina referensfoton',
       'Inga referensfoton än',
       'Egna dokument',

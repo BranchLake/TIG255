@@ -58,7 +58,7 @@ class AgentAnalyzer implements Analyzer {
   @override
   Future<AgentAnswer> ask(AskRequest request) async {
     final cap = searchCap(request.thinkingLevel, request.mode);
-    final ledger = RetrievalLedger();
+    final ledger = RetrievalLedger(photos: request.photos);
     final conversation = EngineConversation(
       system: AgentPrompts.toolPhase(searchCap: cap),
       messages: [

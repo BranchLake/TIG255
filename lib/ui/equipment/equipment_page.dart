@@ -19,30 +19,23 @@ String formatFileSize(int bytes) {
 
 /// The user's reference photos and own documents (Figma 4.1, the lower part
 /// of the Dokument tab), stored on the phone only. Without a [controller]
-/// (storage unavailable) it shows the empty page. [header] goes first in
-/// the list.
+/// (storage unavailable) it shows the empty page.
 class EquipmentPage extends StatelessWidget {
-  const EquipmentPage({
-    super.key,
-    this.controller,
-    this.header = const [],
-  });
+  const EquipmentPage({super.key, this.controller});
 
   final EquipmentController? controller;
-  final List<Widget> header;
 
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    if (c == null) return _Body(null, header);
-    return ListenableBuilder(listenable: c, builder: (_, _) => _Body(c, header));
+    if (c == null) return _Body(null);
+    return ListenableBuilder(listenable: c, builder: (_, _) => _Body(c));
   }
 }
 
 class _Body extends StatelessWidget {
-  const _Body(this.c, this.header);
+  const _Body(this.c);
   final EquipmentController? c;
-  final List<Widget> header;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +47,6 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        ...header,
         Text('Mina referensfoton', style: heading),
         if (photos.isEmpty)
           const EmptyState(

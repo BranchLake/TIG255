@@ -24,6 +24,8 @@ void main() {
     await tester.tap(find.descendant(
         of: find.byType(NavigationBar), matching: find.text('Dokument')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('folder-official')));
+    await tester.pumpAndSettle();
     await saveScreenshot(tester, '6_1_dokument_fem_kallor');
   });
 

@@ -27,6 +27,7 @@ import 'storage/storage.dart';
 import 'vision/embedder_foreground.dart';
 import 'vision/embedder_install_runner.dart';
 import 'vision/figure_index.dart';
+import 'vision/own_photo_index.dart';
 import 'vision/find_similar_images_tool.dart';
 import 'vision/image_embedder.dart';
 import 'ui/camera/camera_check_page.dart';
@@ -247,6 +248,26 @@ class _ShelterAppState extends State<ShelterApp> {
   FigureIndex? _figureIndex;
   LibraryRepository? _indexLibrary;
 
+  OwnPhotoIndex? _ownIndex;
+  FigureIndex? _ownIndexFor;
+
+  /// The user's own photos, embedded with the same model and cached next to
+  /// the figure vectors.
+  OwnPhotoIndex? _ownPhotoIndex() {
+    final index = _index();
+    final cache = widget.figureCacheFile ?? _figureCache;
+    if (index == null || cache == null) return null;
+    if (!identical(index, _ownIndexFor)) {
+      _ownIndexFor = index;
+      _ownIndex = OwnPhotoIndex(
+        embedder: index.embedder,
+        cacheFile: File('${cache.path}.own'),
+        source: EquipmentOwnPhotoSource(() => _equipment),
+      );
+    }
+    return _ownIndex;
+  }
+
   FigureIndex? _index() {
     final cache = widget.figureCacheFile ?? _figureCache;
     final content = _guide.content;
@@ -290,10 +311,9 @@ class _ShelterAppState extends State<ShelterApp> {
       final sections = RepositorySectionSource(library);
       final version = library.libraryVersion;
       final index = _index();
-      // No clean way to get the photo attached in Fråga from here yet.
+      // The tool reads the photo of the current request from the ledger.
       final extraTools = <AgentTool>[
-        if (index != null)
-          FindSimilarImagesTool(index, currentPhoto: () => null),
+        if (index != null) FindSimilarImagesTool(index),
       ];
       _defaultAnalyzer = SwitchingAnalyzer(
         online: AgentAnalyzer(
@@ -401,6 +421,7 @@ class _ShelterAppState extends State<ShelterApp> {
     final library = _guide.content?.library;
     return CameraScope(
       index: _index(),
+      ownPhotos: _ownPhotoIndex(),
       pickers: _cameraPickers,
       library: library,
       child: _appShell(context, analyzer),

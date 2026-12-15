@@ -16,6 +16,12 @@ int searchCap(ThinkingLevel level, AnalyzerMode mode) => switch (level) {
 /// Every passage retrieved in one `ask`. The citation verifier only
 /// accepts citations of passages recorded here.
 class RetrievalLedger {
+  RetrievalLedger({this.photos = const []});
+
+  /// The photos of this request only. Tools that need the user's photo
+  /// (`find_similar_images`) read them here, so no photo outlives its ask.
+  final List<AskPhoto> photos;
+
   final _byChunk = <String, Passage>{};
 
   void add(Passage p) => _byChunk.putIfAbsent(p.chunkId, () => p);

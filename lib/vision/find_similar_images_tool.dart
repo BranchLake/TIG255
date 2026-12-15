@@ -13,7 +13,8 @@ class FindSimilarImagesTool extends AgentTool {
 
   final FigureIndex index;
 
-  /// The photo the user attached to the question, if any.
+  /// Fallback photo source, for callers outside an `ask`. Inside an `ask`
+  /// the photo of that request (`ledger.photos`) is used.
   final Uint8List? Function()? currentPhoto;
 
   static const name = 'find_similar_images';
@@ -56,7 +57,9 @@ class FindSimilarImagesTool extends AgentTool {
     };
     final stepId = args['stepId'] is String ? args['stepId'] as String : null;
     final query = args['query'];
-    final photo = currentPhoto?.call();
+    final photo = ledger.photos.isNotEmpty
+        ? ledger.photos.first.bytes
+        : currentPhoto?.call();
     if (photo == null && (query is! String || query.trim().isEmpty)) {
       return {'error': 'Inget foto och ingen beskrivning att jämföra.'};
     }
