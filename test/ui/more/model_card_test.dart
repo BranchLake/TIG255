@@ -14,20 +14,25 @@ class _FileInstaller extends FakeModelInstaller implements ModelFileInstaller {
 }
 
 Future<void> _openMer(WidgetTester tester, FakeModelInstaller installer) async {
-  await pumpShelterApp(tester,
-      database: openTestDatabase(profile: completedProfile),
-      installer: installer);
+  // The Mer list grew by one row; keep the model card on screen.
+  tester.view.physicalSize = const Size(1080, 3000);
+  addTearDown(tester.view.resetPhysicalSize);
+  await pumpShelterApp(
+    tester,
+    database: openTestDatabase(profile: completedProfile),
+    installer: installer,
+  );
   await tester.tap(find.text('Mer'));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('not installed: download and file buttons, download starts',
-      (tester) async {
+  testWidgets('not installed: download and file buttons, download starts', (
+    tester,
+  ) async {
     final i = _FileInstaller();
     await _openMer(tester, i);
-    expect(find.text('Ladda ner AI-modellen (2,6\u00A0GB)'),
-        findsOneWidget);
+    expect(find.text('Ladda ner AI-modellen (2,6\u00A0GB)'), findsOneWidget);
     expect(find.text('Välj modellfil på telefonen'), findsOneWidget);
     await tester.tap(find.textContaining('Ladda ner AI-modellen'));
     await tester.pumpAndSettle();
@@ -36,8 +41,9 @@ void main() {
     expect(find.textContaining('Ladda ner AI-modellen'), findsNothing);
   });
 
-  testWidgets('downloading shows progress with a space before %',
-      (tester) async {
+  testWidgets('downloading shows progress with a space before %', (
+    tester,
+  ) async {
     await _openMer(tester, _FileInstaller(hang: true, progressSteps: [45]));
     await tester.tap(find.textContaining('Ladda ner AI-modellen'));
     await tester.pump();
@@ -46,10 +52,13 @@ void main() {
     expect(find.textContaining('Ladda ner AI-modellen ('), findsNothing);
   });
 
-  testWidgets('failure shows the Swedish problem and Försök igen',
-      (tester) async {
+  testWidgets('failure shows the Swedish problem and Försök igen', (
+    tester,
+  ) async {
     await _openMer(
-        tester, _FileInstaller(failWith: Exception('Failed host lookup')));
+      tester,
+      _FileInstaller(failWith: Exception('Failed host lookup')),
+    );
     await tester.tap(find.textContaining('Ladda ner AI-modellen'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ingen internetanslutning'), findsOneWidget);

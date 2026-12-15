@@ -12,7 +12,7 @@ LIBRARY_DIR = Path(__file__).resolve().parent.parent  # tool/library
 REPO_ROOT = LIBRARY_DIR.parent.parent
 CACHE_DIR = LIBRARY_DIR / ".cache"
 
-REQUIRED_SOURCE_KEYS = ("id", "title", "publisher", "year", "sha256", "parser")
+REQUIRED_SOURCE_KEYS = ("id", "title", "publisher", "year", "sha256")
 
 
 def load_config(path: Path) -> dict:
@@ -23,6 +23,10 @@ def load_config(path: Path) -> dict:
         missing = [k for k in REQUIRED_SOURCE_KEYS if k not in src]
         if missing:
             raise ValueError(f"source {src.get('id')!r} lacks {missing}")
+        if src.get("type", "pdf") == "pdf" and "parser" not in src:
+            raise ValueError(f"source {src['id']!r} lacks 'parser'")
+        if src.get("type") == "html" and "html" not in src:
+            raise ValueError(f"source {src['id']!r} lacks 'html'")
         if not (src.get("local_path") or src.get("url")):
             raise ValueError(f"source {src['id']!r} needs local_path or url")
         if src["id"] in ids:

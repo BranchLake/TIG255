@@ -145,7 +145,9 @@ class _PassageFigure extends StatelessWidget {
             ),
           const SizedBox(height: 4),
           Text(
-            '${figure.label} · s. ${figure.printedPageNumber}',
+            hasPage(figure.page)
+                ? '${figure.label} · s. ${figure.printedPageNumber}'
+                : figure.label,
             style: theme.textTheme.labelMedium,
           ),
           if (caption.isNotEmpty) Text(caption, style: theme.textTheme.bodySmall),

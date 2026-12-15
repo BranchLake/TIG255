@@ -13,10 +13,7 @@ class ProfileEditPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final profile = AppScope.of(context).profile;
     return Scaffold(
-      appBar: const ShelterAppBar(
-        title: 'Skyddsrumsprofil',
-        showSymbol: false,
-      ),
+      appBar: const ShelterAppBar(title: 'Skyddsrumsprofil', showSymbol: false),
       body: ProfileForm(
         initial: profile.value,
         submitLabel: 'Spara',
@@ -24,15 +21,19 @@ class ProfileEditPage extends StatelessWidget {
         onSubmit: (values) {
           final messenger = ScaffoldMessenger.of(context);
           try {
-            profile.save(profile.value.copyWith(
-              name: values.name,
-              places: values.places,
-              constructionYear: values.constructionYear,
-            ));
+            profile.save(
+              profile.value.copyWith(
+                name: values.name,
+                places: values.places,
+                constructionYear: values.constructionYear,
+              ),
+            );
           } catch (_) {
-            messenger.showSnackBar(const SnackBar(
-              content: Text('Kunde inte spara profilen. Försök igen.'),
-            ));
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text('Kunde inte spara profilen. Försök igen.'),
+              ),
+            );
             return;
           }
           Navigator.of(context).pop();

@@ -7,7 +7,9 @@ import 'fakes.dart';
 Future<int> rounds(ThinkingLevel level, {bool gemma = false}) async {
   final engine = ScriptedEngine(
     onToolTurn: (c, t) => const ModelMessage(
-      toolCalls: [ToolCall(id: 'g', name: 'get_section', args: {'sourceId': 'x'})],
+      toolCalls: [
+        ToolCall(id: 'g', name: 'get_section', args: {'sourceId': 'x'}),
+      ],
     ),
   );
   final a = AgentAnalyzer(

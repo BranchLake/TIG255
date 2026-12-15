@@ -27,7 +27,8 @@ const detailStepsJsonSchema = <String, Object?>{
   'properties': {
     'steps': {
       'type': 'array',
-      'description': 'Två till sex detaljsteg. Tom lista om källorna saknar '
+      'description':
+          'Två till sex detaljsteg. Tom lista om källorna saknar '
           'stöd.',
       'items': {
         'type': 'object',
@@ -52,7 +53,10 @@ class DetailStepGenerator {
     required this.engine,
     required this.retriever,
     required this.sections,
-  }) : _tools = [SearchLibraryTool(retriever, sections), GetSectionTool(sections)];
+  }) : _tools = [
+         SearchLibraryTool(retriever, sections),
+         GetSectionTool(sections),
+       ];
 
   /// The generator for the engine behind [analyzer], or null when there is
   /// no analyzer or it is not an [AgentAnalyzer].
@@ -152,9 +156,7 @@ Regler:
     final condition = step.appliesTo;
     if (condition != null) b.writeln('Gäller när: ${condition.text}');
     b.writeln('\nHämtade avsnitt (JSON):');
-    b.writeln(
-      jsonEncode([for (final p in ledger.passages) p.toToolJson()]),
-    );
+    b.writeln(jsonEncode([for (final p in ledger.passages) p.toToolJson()]));
     return b.toString();
   }
 

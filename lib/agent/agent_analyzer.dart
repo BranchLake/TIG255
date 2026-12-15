@@ -3,6 +3,7 @@ import '../retrieval/retriever.dart';
 import 'answer_schema.dart';
 import 'citation_verifier.dart';
 import 'guardrails.dart';
+import 'prompt_budget.dart';
 import 'prompts.dart';
 import 'tools.dart';
 
@@ -22,6 +23,7 @@ class AgentAnalyzer implements Analyzer {
     required this.libraryVersion,
     List<AgentTool> extraTools = const [],
     this.maxRounds,
+    this.contextTokens,
   }) : tools = [
          SearchLibraryTool(retriever, sections),
          GetSectionTool(sections),
@@ -36,9 +38,16 @@ class AgentAnalyzer implements Analyzer {
   /// plus [extraRounds] (Gemini). Gemma passes [onDeviceMaxRounds].
   final int Function(ThinkingLevel level)? maxRounds;
 
+  /// The engine's context window in tokens, read on every ask. Null (or a
+  /// null result): no limit, prompts are not trimmed (Gemini).
+  final int? Function()? contextTokens;
+
   /// Offline caps (README §3): Snabb 2 rounds, Grundlig 10.
   static int onDeviceMaxRounds(ThinkingLevel level) =>
       level == ThinkingLevel.snabb ? 2 : 10;
+
+  static const _minToolRoom = 500;
+  static const _replyReserve = 200;
 
   /// Tool rounds allowed beyond the search cap (for `get_section`).
   static const extraRounds = 3;
@@ -57,12 +66,24 @@ class AgentAnalyzer implements Analyzer {
       ],
     );
     final specs = [for (final t in tools) t.spec];
+    final ctx = contextTokens?.call();
+    final budget = ctx == null ? null : PromptBudget(ctx);
+    final toolRoom = budget?.available(
+      system: conversation.system,
+      extraTokens: PromptBudget.specsTokens(specs),
+    );
     final byName = {for (final t in tools) t.spec.name: t};
 
     var searches = 0;
     var draft = '';
     final limit = maxRounds?.call(request.thinkingLevel) ?? cap + extraRounds;
     for (var round = 0; round < limit; round++) {
+      // Out of room: stop searching and answer with what we have.
+      if (toolRoom != null &&
+          toolRoom - PromptBudget.conversationTokens(conversation) <
+              _minToolRoom) {
+        break;
+      }
       final reply = await engine.toolTurn(
         conversation,
         tools: specs,
@@ -87,6 +108,18 @@ class AgentAnalyzer implements Analyzer {
             response = {...response, 'searchesLeft': cap - searches};
           }
         }
+        if (toolRoom != null) {
+          // Share what is left (minus room for the next reply) between
+          // this round's results.
+          final left =
+              toolRoom -
+              PromptBudget.conversationTokens(conversation) -
+              _replyReserve;
+          response = PromptBudget.fitToolResponse(
+            response,
+            (left ~/ reply.toolCalls.length).clamp(100, 1 << 30),
+          );
+        }
         results.add(
           ToolResult(callId: call.id, name: call.name, response: response),
         );
@@ -96,19 +129,27 @@ class AgentAnalyzer implements Analyzer {
       if (searches >= cap) break;
     }
 
+    // Small context: only passages that fit are shown, and only those can
+    // be cited.
+    var answerLedger = ledger;
+    var answerText = AgentPrompts.answerMessage(
+      request,
+      ledger.passages,
+      draft,
+    );
+    if (budget != null) {
+      final fit = budget.fitAnswer(request, ledger.passages, draft);
+      answerLedger = fit.ledger;
+      answerText = fit.message;
+    }
     final answerConversation = EngineConversation(
       system: AgentPrompts.answerPhase,
-      messages: [
-        UserMessage(
-          AgentPrompts.answerMessage(request, ledger.passages, draft),
-          photos: request.photos,
-        ),
-      ],
+      messages: [UserMessage(answerText, photos: request.photos)],
     );
     final parsed = await _answerJson(answerConversation, request.thinkingLevel);
     return finalize(
       parsed,
-      ledger,
+      answerLedger,
       question: request.question,
       searchesUsed: searches,
       searchCap: cap,

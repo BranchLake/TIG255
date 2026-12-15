@@ -1,7 +1,7 @@
 {
   "edition": "SR15",
   "version": 2,
-  "libraryVersion": "2026.12.0",
+  "libraryVersion": "2026.12.1",
   "phases": [
     { "id": "sr15.fas.rensa", "order": 1, "title": "Rensa och tillträde" },
     { "id": "sr15.fas.dorrar", "order": 2, "title": "Dörrar, luftsluss och reservutgång" },

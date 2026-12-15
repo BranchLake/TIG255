@@ -23,13 +23,13 @@ void main() {
 
   group('manifest', () {
     test('the version matches manifest.json', () {
-      expect(manifestVersion, '2026.12.0');
+      expect(manifestVersion, '2026.12.1');
       expect(repo.libraryVersion, manifestVersion);
       expect(repo.manifest.libraryVersion, manifestVersion);
       expect(repo.manifest.schemaVersion, 1);
     });
 
-    test('has edition SR15 and the four sources, edition first', () {
+    test('has edition SR15 and the five sources, edition first', () {
       expect(repo.manifest.editions.map((e) => e.id), ['SR15']);
       final sr15 = repo.manifest.editions.single;
       expect(sr15.constructionYearFrom, 1992);
@@ -39,14 +39,20 @@ void main() {
         'SK16',
         'MCF0197',
         'OKK',
+        'MCFU',
       ]);
       expect(repo.manifest.sources.first.role, SourceRole.edition);
     });
 
     test('every source has a bundled PDF that exists on disk', () {
       for (final s in repo.manifest.sources) {
-        expect(s.assetPath, isNotNull, reason: s.id);
-        expect(File(s.assetPath!).existsSync(), isTrue, reason: s.assetPath);
+        if (s.isWeb) {
+          // A web page: no bundled file and no pages.
+          expect(s.assetPath, isNull, reason: s.id);
+        } else {
+          expect(s.assetPath, isNotNull, reason: s.id);
+          expect(File(s.assetPath!).existsSync(), isTrue, reason: s.assetPath);
+        }
         expect(s.libraryVersion, manifestVersion);
         expect(repo.source(s.id), same(s));
       }
@@ -185,7 +191,7 @@ void main() {
       final ids = [
         for (final r in raw.select('SELECT id FROM figures')) r['id'] as String,
       ];
-      expect(ids, hasLength(126));
+      expect(ids, hasLength(214));
       var images = 0;
       for (final id in ids) {
         final f = repo.figure(id);
@@ -197,7 +203,7 @@ void main() {
         expect(path, startsWith('assets/library/figures/'));
         expect(File(path).existsSync(), isTrue, reason: '$id → $path');
       }
-      expect(images, 89);
+      expect(images, 177);
     });
   });
 

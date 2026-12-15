@@ -26,6 +26,7 @@ from conftest import LIBRARY_DIR, PACKAGE_DIR, REPO_ROOT
 
 CONFIG = json.loads((LIBRARY_DIR / "sources.json").read_text(encoding="utf-8"))
 SOURCES = {s["id"]: s for s in CONFIG["sources"]}
+PDF_SOURCES = {k: v for k, v in SOURCES.items() if v.get("type", "pdf") == "pdf"}
 WORD = re.compile(r"[0-9A-Za-zÅÄÖåäöÉéÜü]+")
 
 
@@ -124,7 +125,7 @@ def _joinable(pdf_run: list[str], lib_run: list[str], allowed: set[str]) -> bool
     return ok(0, 0)
 
 
-@pytest.mark.parametrize("source_id", list(SOURCES))
+@pytest.mark.parametrize("source_id", list(PDF_SOURCES))
 def test_section_texts_are_verbatim_and_complete(db, source_id):
     """Every word of every page in the extract range is in the sections, in
     order, except running headers, page numbers and headings; and the
@@ -255,7 +256,8 @@ def _body(raw: str) -> str:
 def test_every_nonempty_section_lies_on_its_pages(db):
     bad = []
     for sid, src, ps, pe, text in db.execute(
-            "SELECT id, source_id, page_start, page_end, text FROM sections"):
+            "SELECT id, source_id, page_start, page_end, text FROM sections "
+            "WHERE page_start > 0"):  # web sources have no pages
         w = words(text)
         if not w:
             continue
@@ -299,7 +301,9 @@ def _rank(db, match):
     for (sid,) in db.execute(
             "SELECT c.section_id FROM chunks_fts JOIN chunks c ON c.seq = chunks_fts.rowid "
             "WHERE chunks_fts MATCH ? ORDER BY bm25(chunks_fts, 1.0, 10.0, 3.0)", (match,)):
-        if sid not in seen:
+        # The web page's section titles ("Skyltning", "Skyddsfilter") rank high on
+        # purpose; these checks are about the PDF sources.
+        if sid not in seen and not sid.startswith("MCFU:"):
             seen.append(sid)
     return seen
 
@@ -375,7 +379,7 @@ def test_figure_folder_matches_table_and_has_no_metadata(db):
 
 def test_figure_labels_and_captions_are_on_their_page(db):
     for fid, src, label, cap, page in db.execute(
-            "SELECT id, source_id, label, caption, page FROM figures"):
+            "SELECT id, source_id, label, caption, page FROM figures WHERE page > 0"):
         raw = norm(pdf_page(src, page))
         if src in ("SR15", "SK16"):
             assert norm(label) in raw, fid
@@ -445,6 +449,9 @@ def test_edition_year_range_agrees_with_rule_table(db):
 
 def test_manifest_sources_match_pdfs(manifest_json, db):
     for s in manifest_json["sources"]:
+        if s["kind"] == "web":
+            assert s["asset_path"] is None and s["page_count"] == 1
+            continue
         assert s["page_count"] == len(_doc(s["id"])), s["id"]
         assert s["asset_path"] == SOURCES[s["id"]]["local_path"]
     assert manifest_json["schema_version"] == 1

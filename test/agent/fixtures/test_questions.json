@@ -7,6 +7,6 @@
   {"question": "Hur ska elcentralen för fredsbruk hanteras när skyddsrummet ställs i ordning?", "query": "elcentral fredsbruk", "expectedSectionId": "MCF0197:iordningstallande:elcentral"},
   {"question": "Vad händer med skyddsrummets status när fastigheten byter ägare?", "query": "ägarbyte skyddsrumsstatus", "expectedSectionId": "SR15:4:22"},
   {"question": "Varför är det viktigt att skyddsrummet blir tätt?", "query": "skyddsrummet tätt övertryck", "expectedSectionId": "MCF0197:iordningstallande:tathet"},
-  {"question": "Vad ska kontrolleras på ventilationsaggregatet?", "query": "ventilationsaggregat", "expectedSectionId": "SK16:4:14:13"},
+  {"question": "Vad ska kontrolleras på ventilationsaggregatet?", "query": "ventilationsaggregat kontroll", "expectedSectionId": "SK16:4:14:13"},
   {"question": "Hur ska toalettutrymmena ordnas när skyddsrummet ställs i ordning?", "query": "toalettutrymmen toalettkärl", "expectedSectionId": "MCF0197:iordningstallande:toalettutrymmen"}
 ]

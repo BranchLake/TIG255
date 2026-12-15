@@ -139,7 +139,7 @@ void main() {
     expect(hit.pageStart, chunk.pageStart);
     expect(hit.pageLabelStart, chunk.pageLabelStart);
     expect(hit.printedPageStart, chunk.pageLabelStart);
-    expect(hit.libraryVersion, '2026.12.0');
+    expect(hit.libraryVersion, '2026.12.1');
     expect(hit.snippet, isNotEmpty);
     expect(
       hit.snippet.length,
@@ -194,7 +194,8 @@ void main() {
 
   test('KeywordSearch is a Retriever', () async {
     final Retriever r = search;
-    final hits = await r.retrieve('luftsluss', limit: 3);
-    expect(hits.first.sectionId, 'SK16:4:14:02');
+    final hits = await r.retrieve('luftsluss', limit: 5);
+    // The MCF web page ("Luftsluss/ gasfång") also matches and may rank first.
+    expect(hits.map((h) => h.sectionId), contains('SK16:4:14:02'));
   });
 }

@@ -4,9 +4,9 @@ Granskad av: ____________________  datum: ____________
 
 - Steglista: `assets/guide/steps_sr15.json`
 - Steglistans version: 2
-- Biblioteksversion: 2026.12.0 (bibliotekets manifest: 2026.12.0)
+- Biblioteksversion: 2026.12.1 (bibliotekets manifest: 2026.12.1)
 - Antal faser: 5, steg: 18, noteringar: 4
-- Kontrollsumma för steglistan: d12db505
+- Kontrollsumma för steglistan: 7579bf76
 
 Genererad av `tool/guide/make_review.py`. Redigera inte för hand: ändra steglistan och kör
 `python3 -I tool/guide/make_review.py` igen.

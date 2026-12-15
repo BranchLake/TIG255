@@ -15,6 +15,7 @@ import 'ai/gemma/edge_ai_runtime.dart';
 import 'ai/gemma/gemma_engine.dart';
 import 'ai/switching_analyzer.dart';
 import 'ai/gemma_service.dart';
+import 'ai/gemma_settings.dart';
 import 'ai/model_installer.dart';
 import 'equipment/equipment_controller.dart';
 import 'equipment/equipment_pickers.dart';
@@ -53,8 +54,7 @@ Future<void> main() async {
 /// - If even that fails (e.g. SQLite itself can't load), it returns a
 ///   Swedish error screen instead of crashing.
 Future<Widget> createApp({
-  Future<ShelterDatabase> Function() openDefault =
-      ShelterDatabase.openDefault,
+  Future<ShelterDatabase> Function() openDefault = ShelterDatabase.openDefault,
   ShelterDatabase Function() openInMemory = ShelterDatabase.openInMemory,
   ModelInstaller? installer,
   Future<LibraryRepository> Function() openLibrary =
@@ -74,8 +74,10 @@ Future<Widget> createApp({
   );
   // Loads in the background, so copying the library on the first launch
   // doesn't hold up the first frame. The Guide shows "Laddar guiden …".
-  final guide =
-      GuideContent.load(openLibrary: openLibrary, loadSteps: loadSteps);
+  final guide = GuideContent.load(
+    openLibrary: openLibrary,
+    loadSteps: loadSteps,
+  );
   Future<EquipmentController?> equipmentFor(ShelterDatabase db) async {
     try {
       final content = await guide;
@@ -123,11 +125,12 @@ Future<Widget> createApp({
   }
 }
 
-Future<Directory> _equipmentDirectory() async => Directory(
-    '${(await getApplicationSupportDirectory()).path}/equipment');
+Future<Directory> _equipmentDirectory() async =>
+    Directory('${(await getApplicationSupportDirectory()).path}/equipment');
 
 Future<File> _figureCacheFile() async => File(
-    '${(await getApplicationSupportDirectory()).path}/figure_vectors.json');
+  '${(await getApplicationSupportDirectory()).path}/figure_vectors.json',
+);
 
 /// The real embedder, with the download of its model inside the app.
 class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
@@ -226,8 +229,9 @@ class ShelterApp extends StatefulWidget {
 
 class _ShelterAppState extends State<ShelterApp> {
   late final _profile = ProfileController(widget.database);
-  late final _model =
-      ModelStatusController(widget.installer ?? GemmaService.instance);
+  late final _model = ModelStatusController(
+    widget.installer ?? GemmaService.instance,
+  );
   late final _cameraPickers =
       (widget.cameraPickers ?? PluginEquipmentPickers.new)();
   File? _figureCache;
@@ -272,13 +276,15 @@ class _ShelterAppState extends State<ShelterApp> {
       _analyzerLibrary = library;
       _model.removeListener(_refreshAi);
       _defaultAnalyzer?.dispose();
+      GemmaSettings.instance.load();
       final retriever = KeywordSearch(library);
       final sections = RepositorySectionSource(library);
       final version = library.libraryVersion;
       final index = _index();
       // No clean way to get the photo attached in Fråga from here yet.
       final extraTools = <AgentTool>[
-        if (index != null) FindSimilarImagesTool(index, currentPhoto: () => null),
+        if (index != null)
+          FindSimilarImagesTool(index, currentPhoto: () => null),
       ];
       _defaultAnalyzer = SwitchingAnalyzer(
         online: AgentAnalyzer(
@@ -295,6 +301,7 @@ class _ShelterAppState extends State<ShelterApp> {
           libraryVersion: version,
           extraTools: extraTools,
           maxRounds: AgentAnalyzer.onDeviceMaxRounds,
+          contextTokens: () => GemmaSettings.instance.contextTokens,
         ),
         probe: ConnectivityNetworkProbe(),
       )..start();
@@ -411,7 +418,8 @@ class _ShelterAppState extends State<ShelterApp> {
         supportedLocales: const [appLocale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: buildShelterTheme(),
-        home: widget.home ??
+        home:
+            widget.home ??
             ValueListenableBuilder<ShelterProfile>(
               valueListenable: _profile,
               builder: (context, profile, _) => profile.setupCompleted

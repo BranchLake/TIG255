@@ -75,6 +75,18 @@ PDF: each source's `asset_path` is in the manifest.
 | `SK16` | Skyddsrumskontroll SK 16 – Handbok (MSB901) | supporting | `SK16:<number>` |
 | `MCF0197` | Till dig som äger och ska underhålla ett skyddsrum (MCF0197, Oct 2026) | supporting | `MCF0197:<slug>` |
 | `OKK` | Om krisen eller kriget kommer (MSB2398, Nov 2024) | supporting | `OKK:<slug>` |
+| `MCFU` | Utrustning för skyddsrum, saved web page from mcf.se (`type: "html"`, reviewed 2 Sep 2026) | supporting | `MCFU:<slug>`, images `MCFU:bild-<file>` |
+
+## HTML (web page) sources
+
+A source with `"type": "html"` is a saved web page (`libbuild/html_source.py`, stdlib
+`html.parser`, nothing from the page is executed). Only the main content is kept (from
+`start_marker` to before `end_marker`). Sections: the intro, one per accordion title, one per
+h2/h3 inside it (ids are slugs of the titles, e.g. `MCFU:fast-luftsluss`). Images are
+downloaded once from mcf.se into `tool/library/.cache/html/` (https only, 30 s timeout),
+re-encoded as JPEG (this drops EXIF/GPS) and linked to their section; `alt` is the caption.
+A web source has no pages (all page columns are 0), no `asset_path` (the .htm is not used by
+the app) and `sources.kind = 'web'` (additive column; `'pdf'` otherwise). Figure label: `Bild N`.
 
 ## Id scheme
 

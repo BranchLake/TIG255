@@ -23,9 +23,8 @@ class GemmaRequest {
   /// Thinking on (Grundlig). Always false together with [jsonSchema].
   final bool thinking;
 
-  bool get hasPhotos => messages.any(
-    (m) => m is UserMessage && m.photos.isNotEmpty,
-  );
+  bool get hasPhotos =>
+      messages.any((m) => m is UserMessage && m.photos.isNotEmpty);
 }
 
 /// What the model said: text and/or tool calls.

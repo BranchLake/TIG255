@@ -41,10 +41,11 @@ class WrongModelFileException implements Exception {
 /// Throws [WrongModelFileException] unless [name] and [sizeBytes] fit the
 /// model file. The sha256 is not checked: hashing 2,6 GB on a phone takes
 /// minutes, and the install itself checks the size.
-void checkModelFile(
-    {required String name,
-    required int sizeBytes,
-    required int expectedSizeBytes}) {
+void checkModelFile({
+  required String name,
+  required int sizeBytes,
+  required int expectedSizeBytes,
+}) {
   if (!name.toLowerCase().endsWith('.litertlm') ||
       sizeBytes != expectedSizeBytes) {
     throw const WrongModelFileException();

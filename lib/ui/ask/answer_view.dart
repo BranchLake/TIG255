@@ -10,9 +10,18 @@ typedef PassageOpener = void Function(Passage passage);
 /// "Källa: SR 15 · 7:41" for a passage (unnumbered sections use the page).
 String passageChipLabel(Passage p) {
   final number = p.sectionNumber?.trim() ?? '';
-  final where = number.isNotEmpty ? number : 's. ${p.page}';
+  final where = number.isNotEmpty
+      ? number
+      : p.pageIndex > 0
+      ? 's. ${p.page}'
+      : p.sectionTitle; // web sources have no pages
   return 'Källa: ${sourceShortName(p.sourceId)} · $where';
 }
+
+/// The citation line under an answer. Web sources have no page number.
+String passageCitation(Passage p) => p.pageIndex > 0
+    ? p.citation
+    : '${p.sourceTitle}, ${p.sectionTitle}';
 
 abstract final class AskTexts {
   static const aiLabel = 'AI-genererat svar';
@@ -230,7 +239,7 @@ class _SourcesList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text(
-              p.citation,
+              passageCitation(p),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),

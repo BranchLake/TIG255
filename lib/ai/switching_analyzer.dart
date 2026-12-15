@@ -206,18 +206,17 @@ class SwitchingAnalyzer implements Analyzer {
     }
   }
 
-  Future<AgentAnswer> _run(_Candidate c, AskRequest r) =>
-      c.analyzer.ask(
-        AskRequest(
-          question: r.question,
-          thinkingLevel: r.thinkingLevel,
-          mode: c.mode == AiMode.online
-              ? AnalyzerMode.online
-              : AnalyzerMode.offline,
-          photos: r.photos,
-          history: r.history,
-        ),
-      );
+  Future<AgentAnswer> _run(_Candidate c, AskRequest r) => c.analyzer.ask(
+    AskRequest(
+      question: r.question,
+      thinkingLevel: r.thinkingLevel,
+      mode: c.mode == AiMode.online
+          ? AnalyzerMode.online
+          : AnalyzerMode.offline,
+      photos: r.photos,
+      history: r.history,
+    ),
+  );
 
   AgentAnswer _stamp(AgentAnswer a, AiMode mode, {required bool fellBack}) {
     final notice = mode == AiMode.onDevice

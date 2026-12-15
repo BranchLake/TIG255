@@ -44,7 +44,8 @@ CREATE TABLE sources (
   sha256             TEXT NOT NULL,
   page_count         INTEGER NOT NULL,
   id_prefix          TEXT NOT NULL,
-  id_scheme          TEXT
+  id_scheme          TEXT,
+  kind               TEXT NOT NULL DEFAULT 'pdf' CHECK (kind IN ('pdf', 'web'))
 );
 CREATE TABLE sections (
   id               TEXT PRIMARY KEY,   -- e.g. 'SR15:7:41'

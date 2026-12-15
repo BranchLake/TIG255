@@ -25,6 +25,7 @@ from libbuild import sources as srcmod  # noqa: E402
 from libbuild.chunking import chunk_lines  # noqa: E402
 from libbuild.extract import extract_lines, page_count  # noqa: E402
 from libbuild.figures import find_figures, refine_captions, render_figures  # noqa: E402
+from libbuild.html_source import build_html_source  # noqa: E402
 from libbuild.model import ParseContext, find_heading  # noqa: E402
 from libbuild.package import FTS_TOKENIZER, SCHEMA_VERSION, write_package  # noqa: E402
 from libbuild.parsers import PARSERS  # noqa: E402
@@ -151,8 +152,10 @@ def main(argv: list[str] | None = None) -> int:
         for src in cfg["sources"]:
             path = srcmod.locate(src, args.source_dir)
             print(f"[{src['id']}] {path}")
-            secs, chs, figs = build_source(src, path, fig_dir, len(all_sections) + 1,
-                                           len(all_chunks), warnings)
+            is_html = src.get("type", "pdf") == "html"
+            builder = build_html_source if is_html else build_source
+            secs, chs, figs = builder(src, path, fig_dir, len(all_sections) + 1,
+                                      len(all_chunks), warnings)
             all_sections += secs
             all_chunks += chs
             all_figures += figs
@@ -162,8 +165,9 @@ def main(argv: list[str] | None = None) -> int:
                 "issue": src.get("issue"), "year": src["year"],
                 "role": "edition" if src.get("edition") else "supporting",
                 "edition_id": src.get("edition"), "url": src.get("url"),
-                "asset_path": srcmod.asset_path(src), "sha256": src["sha256"].lower(),
-                "page_count": page_count(path), "id_prefix": src.get("id_prefix", src["id"]),
+                "asset_path": None if is_html else srcmod.asset_path(src), "sha256": src["sha256"].lower(),
+                "page_count": 1 if is_html else page_count(path),
+                "kind": "web" if is_html else "pdf", "id_prefix": src.get("id_prefix", src["id"]),
                 "id_scheme": src.get("id_scheme"),
             })
             print(f"  {len(secs)} sections, {len(chs)} chunks, {len(figs)} figures/tables "
@@ -183,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
             "editions": editions,
             "sources": [{k: s[k] for k in ("id", "title", "publisher", "publication_number",
                                            "issue", "year", "role", "edition_id", "url",
-                                           "asset_path", "sha256", "page_count", "id_prefix")}
+                                           "asset_path", "sha256", "page_count", "id_prefix", "kind")}
                         for s in source_rows],
             "fts_tokenizer": FTS_TOKENIZER,
             "counts": {"sections": len(all_sections), "chunks": len(all_chunks),

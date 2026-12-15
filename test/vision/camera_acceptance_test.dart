@@ -12,10 +12,10 @@ import 'package:shelter/ui/guide/library_lookup.dart';
 import '../ui/guide/guide_test_app.dart';
 
 void main() {
-  test('all 89 figures, real assets and real section ids', () async {
+  test('all 177 figures, real assets and real section ids', () async {
     final guide = loadRealGuide();
     final figs = await LibraryFigureSource(guide.library).figures();
-    expect(figs.length, 89);
+    expect(figs.length, 177);
     for (final f in figs) {
       expect(File(f.assetPath).existsSync(), isTrue, reason: f.assetPath);
       expect(guide.library.sectionOrNull(f.sectionId), isNotNull, reason: f.id);

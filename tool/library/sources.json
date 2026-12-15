@@ -1,6 +1,6 @@
 {
   "library": {
-    "version": "2026.12.0"
+    "version": "2026.12.1"
   },
   "editions": [
     {
@@ -226,6 +226,26 @@
           {"key": "bild-s20", "page": 20, "caption": "Skyddsrum är märkta med en skylt som har en orange fyrkant med blå triangel.",
            "label": "Bild sidan 20", "crop": "images", "bbox_pt": [0, 316, 419.5, 595.3]}
         ]
+      }
+    },
+    {
+      "id": "MCFU",
+      "type": "html",
+      "title": "Utrustning för skyddsrum (webbsida)",
+      "publisher": "Myndigheten för civilt försvar (MCF)",
+      "issue": "Senast granskad 2 september 2026",
+      "year": 2026,
+      "edition": null,
+      "url": "https://www.mcf.se/sv/amnesomraden/beredskap-for-kris-och-krig/befolkningsskydd/skyddsrum-och-andra-skyddade-platser/utrustning-for-skyddsrum/",
+      "local_path": "officielladokument/Utrustning_för_skyddsrum_MCF.htm",
+      "sha256": "1d0a5a32d2ee91a1af2e9c6b55a16c5f33306046ff4d0f2cea8a8e29b371dda1",
+      "id_scheme": "MCFU:<slug> av avsnittsrubriken, t.ex. MCFU:fast-luftsluss, MCFU:automatisk-overtrycksventil. Sidans övergripande text är MCFU:utrustning-for-skyddsrum. Bilder MCFU:bild-<filnamn>. Webbkällan har inga sidnummer (alla sidkolumner är 0).",
+      "html": {
+        "start_marker": "id=\"MainContent\"",
+        "end_marker": ["latest-reviewed", "Dela sidan med andra"],
+        "base_url": "https://www.mcf.se/",
+        "intro_key": "utrustning-for-skyddsrum",
+        "intro_title": "Utrustning för skyddsrum"
       }
     }
   ]

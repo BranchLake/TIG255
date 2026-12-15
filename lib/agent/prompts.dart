@@ -88,16 +88,19 @@ Skriv nu det slutliga svaret som JSON enligt schemat.
   static String answerMessage(
     AskRequest r,
     List<Passage> passages,
-    String draft,
-  ) {
+    String draft, {
+    List<String>? passageTexts,
+  }) {
     final b = StringBuffer(userMessage(r));
     b.writeln('\n');
     if (passages.isEmpty) {
       b.writeln('Hämtade avsnitt: inga.');
     } else {
       b.writeln('Hämtade avsnitt (de enda du får hänvisa till):');
-      for (final p in passages) {
-        b.writeln('\n[${p.chunkId}] ${p.citation}\n${p.text.trim()}');
+      for (var i = 0; i < passages.length; i++) {
+        final p = passages[i];
+        final text = passageTexts == null ? p.text : passageTexts[i];
+        b.writeln('\n[${p.chunkId}] ${p.citation}\n${text.trim()}');
       }
     }
     if (draft.trim().isNotEmpty) {

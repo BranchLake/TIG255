@@ -12,6 +12,7 @@ import '../../library/library.dart';
 /// Handbook ids like `SR15` or `SK16` get a space (`SR 15`), as printed on
 /// the handbooks. Other ids (`MCF0197`, `OKK`) are shown as they are.
 String sourceShortName(String sourceId) {
+  if (sourceId == 'MCFU') return 'MCF webb';
   final m = RegExp(r'^([A-Z]+)(\d{1,2})$').firstMatch(sourceId);
   return m == null ? sourceId : '${m.group(1)} ${m.group(2)}';
 }
@@ -25,7 +26,12 @@ String sourceIdOf(String sectionId) {
 /// `SR 15 · 7:41`, `SK 16 · 4:14:03` or `MCF0197 · s. 14`.
 String sectionRef(LibrarySection section) {
   final number = section.number?.trim() ?? '';
-  final where = number.isNotEmpty ? number : 's. ${section.printedPageStart}';
+  // Web sources have no pages: the section title says where.
+  final where = number.isNotEmpty
+      ? number
+      : hasPage(section.pageStart)
+      ? 's. ${section.printedPageStart}'
+      : section.title;
   return '${sourceShortName(section.sourceId)} · $where';
 }
 
@@ -44,6 +50,7 @@ String moreSourcesLabel(int count) =>
 
 /// `s. 105–107`, or `s. 14` for one page. Uses the printed page numbers.
 String pageRangeLabel(LibrarySection section) {
+  if (!hasPage(section.pageStart)) return 'Webbsida, inga sidnummer';
   final start = section.printedPageStart;
   final end = section.printedPageEnd;
   return start == end ? 's. $start' : 's. $start–$end';

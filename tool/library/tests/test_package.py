@@ -206,6 +206,9 @@ def test_pages_are_within_source(db):
             "(SELECT source_id FROM sections WHERE sections.id = chunks.section_id)"
         for row in db.execute(f"SELECT {src}, {', '.join(cols)} FROM {table}"):
             for p in row[1:]:
+                if row[0] == "MCFU":  # web source: no pages, every page column is 0
+                    assert p == 0, (table, p)
+                    continue
                 assert 1 <= p <= counts[row[0]], (table, row[0], p)
 
 
@@ -227,13 +230,14 @@ def test_manifest_complete_and_matches_json(db, manifest_json):
     assert edition["shelter_type"] == "Typ 3"
     assert edition["construction_year_from"] == 1992
     assert edition["construction_year_to"] is None
-    assert [s["id"] for s in table["sources"]] == ["SR15", "SK16", "MCF0197", "OKK"]
+    assert [s["id"] for s in table["sources"]] == ["SR15", "SK16", "MCF0197", "OKK", "MCFU"]
     roles = {s["id"]: (s["role"], s["edition_id"]) for s in table["sources"]}
     assert roles["SR15"] == ("edition", "SR15")
     assert roles["SK16"] == ("supporting", None)
     for s in table["sources"]:
-        for key in ("title", "publisher", "year", "sha256", "page_count", "asset_path"):
+        for key in ("title", "publisher", "year", "sha256", "page_count"):
             assert s[key], (s["id"], key)
+        assert (s["asset_path"] is None) == (s["kind"] == "web"), s["id"]
     counts = table["counts"]
     assert counts["sections"] == db.execute("SELECT count(*) FROM sections").fetchone()[0]
     assert counts["chunks"] == db.execute("SELECT count(*) FROM chunks").fetchone()[0]
@@ -246,9 +250,14 @@ def test_manifest_matches_sources_json(manifest_json):
         {s["id"]: s["sha256"] for s in cfg["sources"]}
 
 
-@pytest.mark.parametrize("idx", range(4))
+@pytest.mark.parametrize("idx", range(5))
 def test_manifest_asset_path_exists_with_sha256(manifest_json, idx):
     src = manifest_json["sources"][idx]
+    if src["kind"] == "web":  # the .htm is not bundled; sources.json points at it
+        cfg = load_config(LIBRARY_DIR / "sources.json")
+        path = REPO_ROOT / next(c for c in cfg["sources"] if c["id"] == src["id"])["local_path"]
+        assert sha256_of(path) == src["sha256"]
+        return
     path = REPO_ROOT / src["asset_path"]
     assert path.is_file(), src["asset_path"]
     assert sha256_of(path) == src["sha256"]

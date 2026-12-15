@@ -126,6 +126,7 @@ class LibraryRepository {
           pageCount: r['page_count'] as int,
           idPrefix: r['id_prefix'] as String,
           libraryVersion: version,
+          isWeb: _hasColumn(r, 'kind') && r['kind'] == 'web',
         ),
     ]..sort((a, b) => _orderIndex(order, a.id) - _orderIndex(order, b.id));
     return LibraryManifest(
@@ -136,6 +137,8 @@ class LibraryRepository {
       sources: sources,
     );
   }
+
+  static bool _hasColumn(Row r, String name) => r.keys.contains(name);
 
   static int _orderIndex(List<Object?> order, String id) {
     final i = order.indexOf(id);

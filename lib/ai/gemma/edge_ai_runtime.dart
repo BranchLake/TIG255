@@ -71,11 +71,8 @@ class EdgeAiGemmaRuntime implements GemmaRuntime {
     }
   }
 
-  static ToolCall _toCall(edge.FunctionCallResponse c) => ToolCall(
-    id: c.id,
-    name: c.name,
-    args: Map<String, Object?>.from(c.args),
-  );
+  static ToolCall _toCall(edge.FunctionCallResponse c) =>
+      ToolCall(id: c.id, name: c.name, args: Map<String, Object?>.from(c.args));
 
   static List<edge.Message> _toMessages(EngineMessage m) => switch (m) {
     UserMessage(:final text, :final photos) => [

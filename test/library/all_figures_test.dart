@@ -9,13 +9,13 @@ void main() {
   test('allFigures returns every figure of every source', () {
     final all = repo.allFigures();
     expect(all.map((f) => f.id).toSet().length, all.length);
-    // 126 rows: 36 tables, 90 figures, of which 89 have an image.
-    expect(all.length, 126);
+    // 214 rows: 36 tables, 178 figures, of which 177 have an image.
+    expect(all.length, 214);
     final withImage = all
         .where((f) => f.kind == FigureKind.figure && f.assetPath != null);
-    expect(withImage.length, 89);
+    expect(withImage.length, 177);
     final sources = withImage.map((f) => f.sourceId).toSet();
-    expect(sources, containsAll(['SR15', 'MCF0197', 'OKK']));
+    expect(sources, containsAll(['SR15', 'MCF0197', 'OKK', 'MCFU']));
   });
 
   test('is in document order: sources as in the manifest, then page', () {

@@ -5,6 +5,7 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'gemma_settings.dart';
 import 'model_installer.dart';
 
 /// Runs Gemma 4 E2B (instruction-tuned) on the device with LiteRT-LM.
@@ -17,11 +18,6 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
   static final GemmaService instance = GemmaService._();
 
   static final _variant = LiteRtLmModels.gemma4E2bIt.generic;
-
-  static const _systemInstruction =
-      'Du är en hjälpsam assistent i appen Shelter. '
-      'Svara alltid på svenska. Svara tydligt och kort, '
-      'om användaren inte ber om mer detaljer.';
 
   Future<void>? _initialized;
   InferenceModel? _model;
@@ -52,7 +48,8 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
     );
     await _ensureInitialized();
     final dir = Directory(
-        '${(await getApplicationSupportDirectory()).path}/picked_models');
+      '${(await getApplicationSupportDirectory()).path}/picked_models',
+    );
     await dir.create(recursive: true);
     final target = '${dir.path}/${_variant.file.installFilename}';
     if (path != target) {
@@ -69,9 +66,9 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
       }
     }
     await FlutterEdgeAi.installModel(
-            modelType: _variant.modelType, fileType: _variant.fileType)
-        .fromFile(target)
-        .install();
+      modelType: _variant.modelType,
+      fileType: _variant.fileType,
+    ).fromFile(target).install();
   }
 
   Future<void> _ensureInitialized() => _initialized ??=
@@ -98,31 +95,26 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
     ).withProgress(onProgress ?? (_) {}).install();
   }
 
-  /// The loaded model, loaded once. Switching [supportImage] reloads it,
-  /// because the vision encoder is chosen when the model is created.
+  /// The loaded model, loaded once. Switching [supportImage] or the AI
+  /// memory setting reloads it, because both are chosen when the model is
+  /// created.
   Future<InferenceModel> loadModel({bool supportImage = false}) async {
     await install();
-    if (_model != null && _modelHasImage != supportImage) {
+    await GemmaSettings.instance.load();
+    final tokens = GemmaSettings.instance.contextTokens;
+    if (_model != null &&
+        (_modelHasImage != supportImage || _modelTokens != tokens)) {
       await _model!.close();
       _model = null;
     }
     _modelHasImage = supportImage;
+    _modelTokens = tokens;
     return _model ??= await FlutterEdgeAi.getActiveModel(
-      maxTokens: 4096,
+      maxTokens: tokens,
       supportImage: supportImage,
     );
   }
 
   bool _modelHasImage = false;
-
-  /// Loads the model (once) and starts a new conversation.
-  /// The caller must close the returned chat when it is done with it.
-  Future<InferenceChat> openChat() async {
-    await install();
-    _model ??= await FlutterEdgeAi.getActiveModel(maxTokens: 4096);
-    return _model!.openChat(
-      systemInstruction: _systemInstruction,
-      maxOutputTokens: 1024,
-    );
-  }
+  int _modelTokens = 0;
 }

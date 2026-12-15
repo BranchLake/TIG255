@@ -123,7 +123,7 @@ void main() {
       baseDir: base,
     );
     addTearDown(repo.close);
-    expect(repo.libraryVersion, '2026.12.0');
+    expect(repo.libraryVersion, '2026.12.1');
     expect(repo.section('SK16:4:14:03')?.title, 'Skyddsdörr');
     expect(installedVersions(), ['2026.12.0']);
   });
@@ -136,7 +136,7 @@ void main() {
         baseDir: base,
       );
       addTearDown(repo.close);
-      expect(repo.libraryVersion, '2026.12.0');
+      expect(repo.libraryVersion, '2026.12.1');
       // A figure image and a source PDF are bundled too.
       final fig = repo.figure('SR15:fig7:43a')!;
       expect(

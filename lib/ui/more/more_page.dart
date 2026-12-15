@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/gemma_settings.dart';
 import '../../ai/switching_analyzer.dart';
 import '../../storage/storage.dart';
 import '../handover/handover_scope.dart';
@@ -17,18 +18,18 @@ class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
   static String modelStatusText(ModelPhase phase) => switch (phase) {
-        ModelPhase.installed => 'Installerad',
-        ModelPhase.unsupported => 'Stöds inte på den här enheten',
-        ModelPhase.downloading => 'Laddas ner',
-        ModelPhase.checking => 'Kontrollerar …',
-        ModelPhase.notInstalled || ModelPhase.failed => 'Inte nedladdad',
-      };
+    ModelPhase.installed => 'Installerad',
+    ModelPhase.unsupported => 'Stöds inte på den här enheten',
+    ModelPhase.downloading => 'Laddas ner',
+    ModelPhase.checking => 'Kontrollerar …',
+    ModelPhase.notInstalled || ModelPhase.failed => 'Inte nedladdad',
+  };
 
   static String preferenceText(AiModePreference p) => switch (p) {
-        AiModePreference.auto => 'Automatiskt',
-        AiModePreference.onlineOnly => 'Endast online',
-        AiModePreference.onDeviceOnly => 'Endast på telefonen',
-      };
+    AiModePreference.auto => 'Automatiskt',
+    AiModePreference.onlineOnly => 'Endast online',
+    AiModePreference.onDeviceOnly => 'Endast på telefonen',
+  };
 
   /// The row's value: "Auto" as in Figma; the dialog spells it out.
   static String valueText(AiModePreference p) =>
@@ -68,6 +69,44 @@ class MorePage extends StatelessWidget {
     );
   }
 
+  Widget _memoryRow(BuildContext context) {
+    final settings = GemmaSettings.instance;
+    return _Row(
+      title: 'AI-minne (offline)',
+      value: GemmaSettings.label(settings.memory.value),
+      onTap: () async {
+        final largeAllowed = await settings.largeAllowed();
+        if (!context.mounted) return;
+        final chosen = await showDialog<GemmaMemory>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('AI-minne (offline)'),
+            children: [
+              RadioGroup<GemmaMemory>(
+                groupValue: settings.memory.value,
+                onChanged: (v) => Navigator.of(context).pop(v),
+                child: Column(
+                  children: [
+                    for (final m in GemmaMemory.values)
+                      RadioListTile<GemmaMemory>(
+                        value: m,
+                        enabled: m != GemmaMemory.large || largeAllowed,
+                        title: Text(GemmaSettings.label(m)),
+                        subtitle: m == GemmaMemory.large && !largeAllowed
+                            ? const Text(GemmaSettings.largeDisabledReason)
+                            : null,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        if (chosen != null) await settings.select(chosen);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
@@ -77,6 +116,7 @@ class MorePage extends StatelessWidget {
         scope.profile,
         scope.model,
         ?scope.switching?.preference,
+        GemmaSettings.instance.memory,
       ]),
       builder: (context, _) {
         final ShelterProfile profile = scope.profile.value;
@@ -85,9 +125,9 @@ class MorePage extends StatelessWidget {
           _Row(
             title: 'Skyddsrumsprofil',
             value: name.isEmpty ? 'Inte angiven' : name,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const ProfileEditPage(),
-            )),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ProfileEditPage()),
+            ),
           ),
           if (handover == null)
             const _Row(
@@ -100,41 +140,45 @@ class MorePage extends StatelessWidget {
             _Row(
               title: 'Visa QR-kod',
               value: 'Lämna över status',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => ShowQrPage(service: handover.service),
-              )),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ShowQrPage(service: handover.service),
+                ),
+              ),
             ),
             _Row(
               title: 'Skanna QR-kod',
               value: 'Ta emot status',
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => ScanQrPage(
-                  service: handover.service,
-                  onApplied: handover.onApplied,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ScanQrPage(
+                    service: handover.service,
+                    onApplied: handover.onApplied,
+                  ),
                 ),
-              )),
+              ),
             ),
           ],
           _aiModeRow(context, scope.switching),
+          _memoryRow(context),
           const _Row(title: 'Tankenivå', value: 'Snabb'),
           _Row(
             title: 'Modellstatus',
             value: modelStatusText(scope.model.value.phase),
           ),
           _ModelCard(model: scope.model),
-          _Row(
-            title: 'Biblioteksversion',
-            value: scope.libraryVersion ?? '–',
-          ),
+          _Row(title: 'Biblioteksversion', value: scope.libraryVersion ?? '–'),
         ];
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(children: [
-            const StorageWarningBanner(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
-            ),
-            ...ListTile.divideTiles(context: context, tiles: rows),
-          ]),
+          child: Column(
+            children: [
+              const StorageWarningBanner(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+              ),
+              ...ListTile.divideTiles(context: context, tiles: rows),
+            ],
+          ),
         );
       },
     );
@@ -227,23 +271,26 @@ class _ModelCard extends StatelessWidget {
     // The "Modellstatus" row above already says it; no actions to offer.
     if (phase == ModelPhase.unsupported) return const SizedBox.shrink();
     final size = formatGb(model.downloadSizeGb);
-    final canAct = phase == ModelPhase.notInstalled || phase == ModelPhase.failed;
+    final canAct =
+        phase == ModelPhase.notInstalled || phase == ModelPhase.failed;
 
     final (String text, IconData icon) = switch (phase) {
       ModelPhase.checking => ('Kontrollerar modellen …', Icons.hourglass_empty),
-      ModelPhase.unsupported =>
-        ('Stöds inte på den här enheten', Icons.block),
+      ModelPhase.unsupported => ('Stöds inte på den här enheten', Icons.block),
       ModelPhase.notInstalled => (
-          'AI-modellen är inte nedladdad. Med den kan du fråga källorna '
-              'och använda kamerakoll även utan internet.',
-          Icons.download_outlined,
-        ),
-      ModelPhase.downloading => (
-          'Laddar ner AI-modellen',
-          Icons.downloading,
-        ),
-      ModelPhase.failed => (modelProblemText(status.problem), Icons.error_outline),
-      ModelPhase.installed => ('Modellen är installerad och klar', Icons.check_circle_outline),
+        'AI-modellen är inte nedladdad. Med den kan du fråga källorna '
+            'och använda kamerakoll även utan internet.',
+        Icons.download_outlined,
+      ),
+      ModelPhase.downloading => ('Laddar ner AI-modellen', Icons.downloading),
+      ModelPhase.failed => (
+        modelProblemText(status.problem),
+        Icons.error_outline,
+      ),
+      ModelPhase.installed => (
+        'Modellen är installerad och klar',
+        Icons.check_circle_outline,
+      ),
     };
     final failed = phase == ModelPhase.failed;
     final wrongFile = failed && status.problem == ModelProblem.wrongFile;
@@ -261,8 +308,10 @@ class _ModelCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon,
-                      color: failed ? scheme.error : scheme.onSurfaceVariant),
+                  Icon(
+                    icon,
+                    color: failed ? scheme.error : scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -278,9 +327,11 @@ class _ModelCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 LinearProgressIndicator(value: status.progress / 100),
                 const SizedBox(height: 4),
-                Text(formatPercent(status.progress),
-                    textAlign: TextAlign.end,
-                    style: theme.textTheme.labelMedium),
+                Text(
+                  formatPercent(status.progress),
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelMedium,
+                ),
               ],
               if (canAct) ...[
                 const SizedBox(height: 12),
@@ -294,9 +345,9 @@ class _ModelCard extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: model.download,
                     icon: Icon(failed ? Icons.refresh : Icons.download),
-                    label: Text(failed
-                        ? 'Försök igen'
-                        : 'Ladda ner AI-modellen ($size)'),
+                    label: Text(
+                      failed ? 'Försök igen' : 'Ladda ner AI-modellen ($size)',
+                    ),
                   ),
                 if (wrongFile) ...[
                   const SizedBox(height: 8),

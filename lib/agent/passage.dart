@@ -37,7 +37,11 @@ class Passage {
   /// Swedish citation, e.g. `Skyddsrum SR 15 – Handbok, 7:41 Grundutrustning, s. 105`.
   String get citation =>
       '$sourceTitle, ${sectionNumber == null ? '' : '$sectionNumber '}'
-      '$sectionTitle, s. $page';
+      '$sectionTitle${hasPage ? ', s. $page' : ''}';
+
+  /// False for web sources (MCFU): every page column is 0 and there is no
+  /// printed page to cite.
+  bool get hasPage => pageIndex > 0;
 
   /// The form sent to the model in tool results.
   Map<String, Object?> toToolJson() => {
@@ -45,7 +49,7 @@ class Passage {
     'sectionId': sectionId,
     'sectionTitle': sectionTitle,
     'source': sourceTitle,
-    'page': page,
+    if (hasPage) 'page': page,
     'libraryVersion': libraryVersion,
     'text': text,
   };

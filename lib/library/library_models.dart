@@ -13,6 +13,9 @@ library;
 /// The printed page number: [label] if the page has one, else [index].
 String printedPage(int index, String? label) => label ?? '$index';
 
+/// Web sources have no pages: their page columns are 0.
+bool hasPage(int index) => index > 0;
+
 /// One rule set the guide can follow (e.g. SR 15, shelter type 3).
 class LibraryEdition {
   const LibraryEdition({
@@ -60,6 +63,7 @@ class LibrarySource {
     required this.pageCount,
     required this.idPrefix,
     required this.libraryVersion,
+    this.isWeb = false,
   });
 
   final String id;
@@ -80,6 +84,10 @@ class LibrarySource {
   final int pageCount;
   final String idPrefix;
   final String libraryVersion;
+
+  /// A saved web page, not a PDF: it has no page numbers (every page column
+  /// is 0) and no bundled file.
+  final bool isWeb;
 }
 
 /// The package's manifest: version, editions and sources.

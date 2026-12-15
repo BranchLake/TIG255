@@ -173,7 +173,7 @@ void main() {
     expect(find.text('Skyddsrum SR 15 – Handbok'), findsOneWidget);
     expect(find.text('7:41 Grundutrustning'), findsOneWidget);
     expect(find.text('s. 105–107'), findsOneWidget);
-    expect(find.text('Biblioteksversion 2026.12.0'), findsOneWidget);
+    expect(find.text('Biblioteksversion 2026.12.1'), findsOneWidget);
     expect(find.text(SourcePassagePage.quoteLabel), findsOneWidget);
     final first = guide.library.chunksOf('SR15:7:41').first.text;
     expect(find.text(first), findsOneWidget);
@@ -284,7 +284,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Fas 1: Rensa och tillträde'), findsOneWidget);
       await openMer(tester);
-      expect(find.text('2026.12.0'), findsOneWidget);
+      expect(find.text('2026.12.1'), findsOneWidget);
     });
 
     testWidgets('while loading, the guide says so and nothing crashes',
