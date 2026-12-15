@@ -108,6 +108,7 @@ void main() {
         'AI-minne (offline)',
         'Tankenivå',
         'Modellstatus',
+        'Utseende',
         'Biblioteksversion',
       ]);
       expect(find.text('Källaren, Storgatan 4'), findsOneWidget);

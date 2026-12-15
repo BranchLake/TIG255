@@ -138,6 +138,17 @@ void main() {
     await saveScreenshot(tester, '5_1_mer_stods_inte');
   });
 
+  // Mer → Utseende (light/dark). Not in Figma. saveScreenshot also saves
+  // every screen in dark mode as <name>_dark.png.
+  testWidgets('5.1 Mer, välj utseende', (tester) async {
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await tester.ensureVisible(find.text('Utseende'));
+    await tapText(tester, 'Utseende');
+    await saveScreenshot(tester, '5_1_mer_utseende');
+  });
+
   // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)
   testWidgets('5.1 Mer, redigera profil', (tester) async {
     await pumpPhone(tester, app(db(saved: profile)));

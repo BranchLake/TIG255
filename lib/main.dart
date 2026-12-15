@@ -36,11 +36,14 @@ import 'ui/state/app_scope.dart';
 import 'ui/state/guide_controller.dart';
 import 'ui/state/model_status.dart';
 import 'ui/state/profile_controller.dart';
+import 'ui/state/theme_settings.dart';
 import 'ui/storage_error_app.dart';
 import 'ui/theme/shelter_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Before the first frame, so a saved "Mörkt" doesn't flash light.
+  await ThemeSettings.instance.load();
   runApp(await createApp());
 }
 
@@ -318,6 +321,8 @@ class _ShelterAppState extends State<ShelterApp> {
   @override
   void initState() {
     super.initState();
+    // Already done in main(); here for tests that build the app directly.
+    ThemeSettings.instance.load();
     _model.refresh();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
@@ -409,25 +414,29 @@ class _ShelterAppState extends State<ShelterApp> {
       analyzer: analyzer,
       switching: analyzer is SwitchingAnalyzer ? analyzer : null,
       equipment: _equipment,
-      child: MaterialApp(
-        title: appTitle,
-        debugShowCheckedModeBanner: false,
-        // The app is Swedish only: this also makes Flutter's own texts
-        // (tooltips, dialogs, date pickers) Swedish.
-        locale: appLocale,
-        supportedLocales: const [appLocale],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ShelterTheme.light,
-        darkTheme: ShelterTheme.dark,
-        themeMode: ThemeMode.system,
-        home:
-            widget.home ??
-            ValueListenableBuilder<ShelterProfile>(
-              valueListenable: _profile,
-              builder: (context, profile, _) => profile.setupCompleted
-                  ? const MainShell()
-                  : const SetupFlow(),
-            ),
+      // "Utseende" in Mer: follow the phone, light or dark.
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: ThemeSettings.instance.mode,
+        builder: (context, themeMode, _) => MaterialApp(
+          title: appTitle,
+          debugShowCheckedModeBanner: false,
+          // The app is Swedish only: this also makes Flutter's own texts
+          // (tooltips, dialogs, date pickers) Swedish.
+          locale: appLocale,
+          supportedLocales: const [appLocale],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: ShelterTheme.light,
+          darkTheme: ShelterTheme.dark,
+          themeMode: themeMode,
+          home:
+              widget.home ??
+              ValueListenableBuilder<ShelterProfile>(
+                valueListenable: _profile,
+                builder: (context, profile, _) => profile.setupCompleted
+                    ? const MainShell()
+                    : const SetupFlow(),
+              ),
+        ),
       ),
     );
   }
