@@ -24,6 +24,8 @@ import 'handover/handover.dart';
 import 'library/library.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
+import 'vision/embedder_foreground.dart';
+import 'vision/embedder_install_runner.dart';
 import 'vision/figure_index.dart';
 import 'vision/find_similar_images_tool.dart';
 import 'vision/image_embedder.dart';
@@ -149,8 +151,15 @@ class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
     }
   }
 
+  // One download at a time, shared by every caller.
+  static final _runner = EmbedderInstallRunner(_download);
+
   @override
-  Future<void> install(void Function(int percent) onProgress) async {
+  Future<void> install(void Function(int percent) onProgress) =>
+      _runner.run(onProgress);
+
+  static Future<void> _download(void Function(int percent) onProgress) async {
+    await enableForegroundDownloads();
     await edge.FlutterEdgeAi.installEmbedder()
         .fromCatalog(_variant)
         .withProgress(onProgress)

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../../library/library.dart';
+import '../state/model_status.dart';
 import '../../vision/figure_index.dart';
 import '../guide/guide_widgets.dart';
 import '../guide/library_lookup.dart';
@@ -58,6 +59,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   List<FigureMatch> _matches = const [];
   int _percent = 0;
   bool _installFailed = false;
+  ModelProblem? _problem;
 
   FigureIndex? _index;
   LibraryRepository? _library;
@@ -94,12 +96,24 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             : _Phase.unsupported);
   }
 
+  static String _failedText(ModelProblem? p) => switch (p) {
+        ModelProblem.noInternet =>
+          'Ingen internetanslutning. Anslut till wifi och försök igen.',
+        ModelProblem.noSpace =>
+          'Det finns för lite ledigt utrymme på telefonen. Frigör lagring '
+              'och försök igen.',
+        ModelProblem.interrupted => 'Nedladdningen avbröts. Försök igen.',
+        _ => 'Nedladdningen misslyckades. Försök igen.',
+      };
+
   Future<void> _install() async {
+    if (_phase == _Phase.installing) return;
     final e = _index!.embedder as InstallableEmbedder;
     setState(() {
       _phase = _Phase.installing;
       _percent = 0;
       _installFailed = false;
+      _problem = null;
     });
     try {
       await e.install((p) {
@@ -112,6 +126,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       }
     } catch (err) {
       debugPrint('Kamerakoll: nedladdningen misslyckades: $err');
+      _problem = classifyModelError(err);
     }
     if (mounted) {
       setState(() {
@@ -188,7 +203,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
               key: const ValueKey('camera-install-prompt')),
           if (_installFailed) ...[
             const SizedBox(height: 8),
-            Text('Nedladdningen misslyckades. Försök igen.',
+            Text(_failedText(_problem),
                 key: const ValueKey('camera-install-failed'),
                 style: TextStyle(color: theme.colorScheme.error)),
           ],
@@ -197,7 +212,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             key: const ValueKey('camera-install'),
             onPressed: _install,
             icon: const Icon(Icons.download_outlined),
-            label: const Text('Ladda ner'),
+            label: Text(_installFailed ? 'Försök igen' : 'Ladda ner'),
           ),
         ];
       case _Phase.unsupported:
