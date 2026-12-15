@@ -15,7 +15,11 @@ Future<void> _openTab(WidgetTester tester, String label) async {
 }
 
 String _appBarTitle(WidgetTester tester) {
-  final title = tester.widget<AppBar>(find.byType(AppBar)).title! as Text;
+  final appBar = tester.widget<AppBar>(find.byType(AppBar));
+  final title = tester.widget<Text>(find.descendant(
+    of: find.byWidget(appBar.title!),
+    matching: find.byType(Text),
+  ));
   return title.data!;
 }
 
@@ -54,7 +58,8 @@ void main() {
         database: openTestDatabase(
             profile: const ShelterProfile(setupCompleted: true)));
     expect(find.text('Byggår okänt'), findsOneWidget);
-    expect(find.text('Guidens steg finns inte i appen än'), findsOneWidget);
+    // No library in this test app: the Guide shows its error state.
+    expect(find.text('Biblioteket kunde inte öppnas.'), findsOneWidget);
   });
 
   testWidgets('Fråga has no input that pretends to work', (tester) async {

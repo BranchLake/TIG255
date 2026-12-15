@@ -81,4 +81,48 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('Mer rows are readable, 360 dp, x$scale', (tester) async {
+      tester.view.physicalSize = const Size(360, 640) * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpShelterApp(tester,
+          database: openTestDatabase(
+              profile: completedProfile.copyWith(
+                  name: 'Brf Solgläntan, Långa vägen 12, källarplan')),
+          installer: FakeModelInstaller(isSupportedHere: false));
+      await tester.tap(find.descendant(
+          of: find.byType(NavigationBar), matching: find.text('Mer')));
+      await tester.pumpAndSettle();
+
+      for (final text in [
+        'Skyddsrumsprofil',
+        'Överlämning med QR',
+        'Visa / skanna',
+        'Kommer senare',
+        'Modellstatus',
+        'Stöds inte på den här enheten',
+      ]) {
+        // At large text the list is taller than the screen.
+        await tester.scrollUntilVisible(find.text(text), 100,
+            scrollable: find.byType(Scrollable).first);
+        expect(_isCut(tester, find.text(text)), isFalse, reason: text);
+      }
+      if (scale > 1.3) {
+        // The value moves under the title, with no trailing slot.
+        for (final tile in tester.widgetList<ListTile>(find.byType(ListTile))) {
+          expect(tile.trailing, isNull);
+        }
+        final name = find.text('Brf Solgläntan, Långa vägen 12, källarplan');
+        await tester.scrollUntilVisible(name, -100,
+            scrollable: find.byType(Scrollable).first);
+        expect(_isCut(tester, name), isFalse);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

@@ -88,6 +88,40 @@ void main() {
     });
   }
 
+  // Round 2: the compact chip (a dot only) is a last resort. At the default
+  // text size the chip's label must stay visible when it fits (criterion 5).
+  testWidgets('chip label "Ingen AI" visible in setup, 360 dp, x1.0',
+      (tester) async {
+    await smallPhone(tester, 1.0);
+    await pumpShelterApp(tester, database: openTestDatabase());
+    expect(find.text('Ingen AI').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('chip label "Ingen AI" visible in the profile editor, '
+      'Pixel 6 (411 dp), x1.0', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await pumpShelterApp(tester,
+        database: openTestDatabase(profile: completedProfile));
+    await tester.tap(find.text('Mer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skyddsrumsprofil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ingen AI').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('compact chip still tells screen readers the AI state',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await smallPhone(tester, 2.0);
+    await pumpShelterApp(tester, database: openTestDatabase());
+    expect(find.byType(Chip), findsNothing, reason: 'expected compact chip');
+    expect(find.bySemanticsLabel('AI-läge: Ingen AI'), findsOneWidget);
+    expect(find.byTooltip('Ingen AI'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('no layout overflow at x2.0 on 360 dp, setup and every tab',
       (tester) async {
     await smallPhone(tester, 2.0);

@@ -33,7 +33,7 @@ class _SetupFlowState extends State<SetupFlow> {
     final scope = AppScope.of(context);
     final current = scope.profile.value;
     try {
-      // editionId is left alone: the edition rule is Issue #10.
+      // editionId stays SR15: the rule set is derived from the year.
       scope.profile.save(current.copyWith(
         name: values.name,
         places: values.places,

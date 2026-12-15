@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
+import 'package:shelter/ui/storage_error_app.dart';
 
 import '../test/ui/fake_model_installer.dart';
 import 'screenshot_helper.dart';
@@ -239,6 +240,26 @@ void main() {
     await tester.enterText(find.byType(TextField).at(2), '1900');
     await tapText(tester, 'Fortsätt');
     await saveScreenshot(tester, 't_1_2_liten_text_1_0_fel');
+  });
+
+  testWidgets('T lagring saknas, steg 1', (tester) async {
+    await pumpPhone(tester,
+        ShelterApp(database: db(), installer: FakeModelInstaller(),
+            storageAvailable: false));
+    await saveScreenshot(tester, 't_lagring_steg1');
+  });
+
+  testWidgets('T lagring saknas, Mer', (tester) async {
+    await pumpPhone(tester,
+        ShelterApp(database: db(saved: profile),
+            installer: FakeModelInstaller(), storageAvailable: false));
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, 't_lagring_mer');
+  });
+
+  testWidgets('T ingen databas alls', (tester) async {
+    await pumpPhone(tester, const StorageErrorApp());
+    await saveScreenshot(tester, 't_lagring_fel');
   });
 
   testWidgets('T 1.2 tangentbord öppet, liten skärm', (tester) async {

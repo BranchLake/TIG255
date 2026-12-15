@@ -32,6 +32,7 @@ ThemeData buildShelterTheme() {
       border: OutlineInputBorder(),
       // Validation errors must be readable in full, also with large text.
       errorMaxLines: 4,
+      hintMaxLines: 2,
     ),
   );
 }

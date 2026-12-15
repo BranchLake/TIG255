@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../state/app_scope.dart';
 import '../theme.dart';
 import 'ai_status_chip.dart';
 
@@ -48,7 +49,7 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     final titleWidth = width(title, style, maxTitleScale);
-    final chipWidth = width(AiStatusChip.widestLabel,
+    final chipWidth = width(AiStatusChip.label(AppScope.of(context).model.aiMode),
             Theme.of(context).textTheme.labelMedium, AiStatusChip.maxLabelScale) +
         AiStatusChip.chromeWidth;
     final leading = showSymbol
