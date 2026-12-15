@@ -106,8 +106,6 @@ class SwitchingAnalyzer implements Analyzer {
   static const onlineNotice = 'Svar från online-AI';
   static const fellBackToDeviceNotice =
       'Svar från AI på telefonen (offline). Online-AI kunde inte nås.';
-  static const fellBackToOnlineNotice =
-      'Svar från online-AI. AI på telefonen kunde inte svara.';
   static const noAiText =
       'Ingen AI är tillgänglig just nu. Guiden fungerar ändå.';
 
@@ -276,9 +274,11 @@ class SwitchingAnalyzer implements Analyzer {
     _mode.value = usable.first.mode;
     final first = usable.first;
     try {
-      return _stamp(await _run(first, request), first.mode, fellBack: false);
+      return _stamp(await _run(first, request), _noticeFor(first.mode));
     } on AiException catch (e) {
       // One fallback, only for network-like failures, only in auto mode.
+      // Auto offers the phone after online, never the other way round, so
+      // the fallback always lands on the phone.
       if (!_isNetworkError(e) ||
           usable.length < 2 ||
           preference.value != AiModePreference.auto) {
@@ -286,7 +286,7 @@ class SwitchingAnalyzer implements Analyzer {
       }
       final second = usable[1];
       _mode.value = second.mode;
-      return _stamp(await _run(second, request), second.mode, fellBack: true);
+      return _stamp(await _run(second, request), fellBackToDeviceNotice);
     }
   }
 
@@ -302,10 +302,10 @@ class SwitchingAnalyzer implements Analyzer {
     ),
   );
 
-  AgentAnswer _stamp(AgentAnswer a, AiMode mode, {required bool fellBack}) {
-    final notice = mode == AiMode.onDevice
-        ? (fellBack ? fellBackToDeviceNotice : onDeviceNotice)
-        : (fellBack ? fellBackToOnlineNotice : onlineNotice);
+  static String _noticeFor(AiMode mode) =>
+      mode == AiMode.onDevice ? onDeviceNotice : onlineNotice;
+
+  AgentAnswer _stamp(AgentAnswer a, String notice) {
     return AgentAnswer(
       status: a.status,
       paragraphs: a.paragraphs,

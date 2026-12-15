@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/ai_mode_settings.dart';
 import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/ai/gemma_settings.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
@@ -35,11 +36,15 @@ void main() {
     ShelterDatabase database, {
     FakeModelInstaller? installer,
     String? libraryVersion,
+    bool withLibrary = false,
   }) =>
       ShelterApp(
         database: database,
         installer: installer ?? FakeModelInstaller(),
         libraryVersion: libraryVersion,
+        // The bundled step list and library: Mer then shows the library
+        // version and the QR handover, as in the real app.
+        guide: withLibrary ? loadRealGuide() : null,
       );
 
   Future<void> tapText(WidgetTester tester, String text) async {
@@ -128,8 +133,10 @@ void main() {
 
   // Figma 5.1 Mer
   testWidgets('5.1 Mer', (tester) async {
-    await pumpPhone(tester,
-        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await pumpPhone(
+        tester,
+        app(db(saved: profile),
+            installer: FakeModelInstaller(installed: true), withLibrary: true));
     await tapText(tester, 'Mer');
     await saveScreenshot(tester, '5_1_mer');
   });
@@ -239,7 +246,8 @@ void main() {
     await pumpPhone(
         tester,
         app(db(saved: const ShelterProfile(setupCompleted: true)),
-            installer: FakeModelInstaller(isSupportedHere: false)));
+            installer: FakeModelInstaller(isSupportedHere: false),
+            withLibrary: true));
     await tapText(tester, 'Mer');
     await saveScreenshot(tester, '5_1_mer_stods_inte');
   });
@@ -374,4 +382,39 @@ void main() {
     await tapText(tester, 'Hoppa över');
     await saveScreenshot(tester, 't_1_2_tangentbord');
   });
+
+  // Mer → AI-minne (offline): the dialog on an 8 GB and a 4 GB phone, and
+  // the row after choosing Stort. Real Mer (library, QR rows).
+  Future<void> memoryApp(WidgetTester tester, int ram) async {
+    final old = GemmaSettings.instance;
+    addTearDown(() => GemmaSettings.instance = old);
+    GemmaSettings.instance =
+        GemmaSettings(store: _MemoryStore(), readRam: () async => ram);
+    await GemmaSettings.instance.load();
+    await pumpPhone(
+        tester,
+        app(db(saved: profile),
+            installer: FakeModelInstaller(installed: true), withLibrary: true));
+    await tapText(tester, 'Mer');
+    await tapText(tester, 'AI-minne (offline)');
+  }
+
+  testWidgets('AI-minne, dialog 8 GB', (tester) async {
+    await memoryApp(tester, 8000000000);
+    await saveScreenshot(tester, 'ai_minne_01_dialog');
+    await tapText(tester, 'Stort (8 192)');
+    await saveScreenshot(tester, 'ai_minne_02_stort_valt');
+  });
+
+  testWidgets('AI-minne, dialog 4 GB', (tester) async {
+    await memoryApp(tester, 4000000000);
+    await saveScreenshot(tester, 'ai_minne_03_stort_avstangt');
+  });
+}
+
+class _MemoryStore implements GemmaMemoryStore {
+  @override
+  Future<int?> read() async => null;
+  @override
+  Future<void> write(int tokens) async {}
 }

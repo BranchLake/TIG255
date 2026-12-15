@@ -64,6 +64,11 @@ class AiModePicker extends StatefulWidget {
   State<AiModePicker> createState() => _AiModePickerState();
 }
 
+/// Material's dialog side padding (SimpleDialog's default title inset). The
+/// radio in each option row (16 dp tile padding plus the radio's own inset)
+/// lines up with it.
+const double _inset = 24;
+
 class _AiModePickerState extends State<AiModePicker> {
   Map<AiModePreference, String?>? _reasons;
 
@@ -110,11 +115,19 @@ class _AiModePickerState extends State<AiModePicker> {
   Widget build(BuildContext context) {
     final reasons = _reasons;
     return SimpleDialog(
-      title: const Text(AiModePicker.title),
+      // SimpleDialog shrinks its title padding as the text grows (to a third
+      // at 2.0), but the list tiles keep theirs, so the title would drift
+      // left of the radio column. Keep the side inset fixed instead; only the
+      // top inset still scales with the dialog.
+      titlePadding: const EdgeInsets.only(top: _inset),
+      title: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: _inset),
+        child: Text(AiModePicker.title),
+      ),
       children: [
         if (reasons == null)
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: EdgeInsets.symmetric(horizontal: _inset, vertical: 16),
             child: Row(
               children: [
                 SizedBox.square(
