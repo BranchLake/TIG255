@@ -17,6 +17,9 @@ class FakeGemini {
   final replies = <(int, Object)>[];
   Duration delay = Duration.zero;
 
+  /// Delays only requests whose path contains this text (e.g. a model).
+  String? slowPath;
+
   Uri get base => Uri.parse('http://127.0.0.1:${_server.port}/v1beta/');
 
   Future<void> start() async {
@@ -28,7 +31,8 @@ class FakeGemini {
         key: req.headers.value('x-goog-api-key'),
         body: (jsonDecode(body) as Map).cast<String, Object?>(),
       ));
-      if (delay > Duration.zero) await Future<void>.delayed(delay);
+      final slow = slowPath == null || req.uri.path.contains(slowPath!);
+      if (delay > Duration.zero && slow) await Future<void>.delayed(delay);
       final (status, reply) = replies.isEmpty
           ? (200, text('ok'))
           : replies.removeAt(0);
@@ -42,13 +46,25 @@ class FakeGemini {
 
   Future<void> stop() => _server.close(force: true);
 
-  GeminiEngine engine({String key = 'test-key', Duration? timeout}) =>
-      GeminiEngine(
-        apiKey: key,
-        baseUri: base,
-        snabbTimeout: timeout ?? const Duration(seconds: 5),
-        grundligTimeout: timeout ?? const Duration(seconds: 5),
-      );
+  GeminiEngine engine({
+    String key = 'test-key',
+    Duration? timeout,
+    String? fallbackModel = GeminiConfig.fallbackModel,
+    DateTime Function()? now,
+  }) => GeminiEngine(
+    apiKey: key,
+    baseUri: base,
+    fallbackModel: fallbackModel,
+    snabbTimeout: timeout ?? const Duration(seconds: 5),
+    grundligTimeout: timeout ?? const Duration(seconds: 5),
+    serviceRetryDelay: Duration.zero,
+    now: now,
+  );
+
+  /// The model of each request, in order.
+  List<String> get models => [
+    for (final r in requests) r.path.split('/models/').last.split(':').first,
+  ];
 
   static Map<String, Object?> parts(List<Map<String, Object?>> parts) => {
     'candidates': [
@@ -98,6 +114,7 @@ void main() {
 
   test('config: model id and default endpoint', () {
     expect(GeminiConfig.model, 'gemini-3.8-flash');
+    expect(GeminiConfig.fallbackModel, 'gemini-3.5-flash');
     expect(
       GeminiConfig.baseUri
           .resolve('models/${GeminiConfig.model}:generateContent')
@@ -265,12 +282,15 @@ void main() {
       (503, AiErrorKind.serviceError),
     ]) {
       test('HTTP $status → $kind', () async {
-        server.replies.add((
-          status,
-          {
-            'error': {'code': status, 'message': 'x'},
-          },
-        ));
+        // Enough for every retry and the fallback model.
+        for (var i = 0; i < 3; i++) {
+          server.replies.add((
+            status,
+            {
+              'error': {'code': status, 'message': 'x'},
+            },
+          ));
+        }
         final e = await failure(server.engine());
         expect(e.kind, kind);
         expect(e.message, isNot(contains('HTTP')));
@@ -321,7 +341,7 @@ void main() {
     });
 
     test('500 says "AI-tjänsten svarade inte. Försök igen."', () async {
-      server.replies.add((500, '{}'));
+      server.replies.addAll([(500, '{}'), (500, '{}'), (500, '{}')]);
       expect(
         (await failure(server.engine())).message,
         'AI-tjänsten svarade inte. Försök igen.',
@@ -376,6 +396,108 @@ void main() {
       expect(e.kind, AiErrorKind.noConnection);
       expect(e.message, 'Ingen internetanslutning.');
       await server.start(); // for tearDown
+    });
+  });
+
+  group('an overloaded model', () {
+    const primary = GeminiConfig.model;
+    const fallback = GeminiConfig.fallbackModel;
+    const overloaded = (
+      503,
+      {
+        'error': {'code': 503, 'status': 'UNAVAILABLE'},
+      },
+    );
+
+    Future<String> ask(GeminiEngine engine) async => (await engine.toolTurn(
+      conversation(),
+      tools: const [],
+      thinking: ThinkingLevel.snabb,
+    )).text;
+
+    test('HTTP 503 is retried once on the same model', () async {
+      server.replies
+        ..add(overloaded)
+        ..add((200, FakeGemini.text('Andra försöket.')));
+      expect(await ask(server.engine()), 'Andra försöket.');
+      expect(server.models, [primary, primary]);
+    });
+
+    test('HTTP 503 twice goes to the fallback model', () async {
+      server.replies
+        ..add(overloaded)
+        ..add(overloaded)
+        ..add((200, FakeGemini.text('Från reservmodellen.')));
+      expect(await ask(server.engine()), 'Från reservmodellen.');
+      expect(server.models, [primary, primary, fallback]);
+    });
+
+    test('a timeout goes straight to the fallback model', () async {
+      server
+        ..slowPath = primary
+        ..delay = const Duration(milliseconds: 500)
+        ..replies.add((200, FakeGemini.text('Från reservmodellen.')));
+      final engine = server.engine(timeout: const Duration(milliseconds: 100));
+      expect(await ask(engine), 'Från reservmodellen.');
+      expect(server.models, [primary, fallback]);
+    });
+
+    test(
+      'after a failure, calls skip the main model for the cooldown',
+      () async {
+        var now = DateTime(2026, 12, 15, 12);
+        final engine = server.engine(now: () => now);
+        server.replies
+          ..add(overloaded)
+          ..add(overloaded)
+          ..add((200, FakeGemini.text('1')))
+          ..add((200, FakeGemini.text('2')))
+          ..add((200, FakeGemini.text('3')));
+        expect(await ask(engine), '1');
+        now = now.add(const Duration(minutes: 4));
+        expect(await ask(engine), '2');
+        now = now.add(const Duration(minutes: 2));
+        expect(await ask(engine), '3');
+        expect(server.models, [primary, primary, fallback, fallback, primary]);
+      },
+    );
+
+    test('an HTTP 4xx is not retried and not sent to the fallback', () async {
+      server.replies.add((401, '{}'));
+      await expectLater(
+        ask(server.engine()),
+        throwsA(
+          isA<AiException>().having(
+            (e) => e.kind,
+            'kind',
+            AiErrorKind.accessDenied,
+          ),
+        ),
+      );
+      expect(server.models, [primary]);
+    });
+
+    test('without a fallback, 503 and timeouts retry the same model', () async {
+      server.replies
+        ..add(overloaded)
+        ..add((200, FakeGemini.text('Andra försöket.')));
+      expect(await ask(server.engine(fallbackModel: null)), 'Andra försöket.');
+      expect(server.models, [primary, primary]);
+
+      server
+        ..requests.clear()
+        ..delay = const Duration(milliseconds: 300);
+      final slow = server.engine(
+        fallbackModel: null,
+        timeout: const Duration(milliseconds: 100),
+      );
+      await expectLater(
+        ask(slow),
+        throwsA(
+          isA<AiException>().having((e) => e.kind, 'kind', AiErrorKind.timeout),
+        ),
+      );
+      expect(server.models, [primary, primary]);
     });
   });
 

@@ -9,24 +9,45 @@ import 'gemini_config.dart';
 /// with `dart:io` [HttpClient]. Field names follow the generateContent
 /// reference: `generationConfig.responseMimeType`, `.responseJsonSchema`,
 /// `.thinkingConfig.thinkingLevel` (`LOW` / `HIGH`).
+///
+/// When [model] is overloaded, a call is retried once: an HTTP 5xx on
+/// [model] after [serviceRetryDelay], then on [fallbackModel]; a timeout
+/// straight on [fallbackModel] (waiting out a hung model again costs a whole
+/// timeout). After such a failure, calls go to [fallbackModel] for
+/// [fallbackCooldown]. Thought signatures from one model are accepted by
+/// the other, so a question may switch models between rounds.
 class GeminiEngine implements ChatEngine {
   GeminiEngine({
     this.apiKey = GeminiConfig.apiKey,
     this.model = GeminiConfig.model,
+    this.fallbackModel = GeminiConfig.fallbackModel,
     Uri? baseUri,
     HttpClient Function()? httpClient,
     this.snabbTimeout = GeminiConfig.snabbTimeout,
     this.grundligTimeout = GeminiConfig.grundligTimeout,
+    this.serviceRetryDelay = GeminiConfig.serviceRetryDelay,
+    this.fallbackCooldown = GeminiConfig.fallbackCooldown,
+    DateTime Function()? now,
   }) : baseUri = baseUri ?? GeminiConfig.baseUri,
-       _httpClient = httpClient ?? HttpClient.new;
+       _httpClient = httpClient ?? HttpClient.new,
+       _now = now ?? DateTime.now;
 
   /// Never log or show it.
   final String apiKey;
   final String model;
+
+  /// Null (or equal to [model]) turns the fallback off.
+  final String? fallbackModel;
   final Uri baseUri;
   final HttpClient Function() _httpClient;
   final Duration snabbTimeout;
   final Duration grundligTimeout;
+  final Duration serviceRetryDelay;
+  final Duration fallbackCooldown;
+  final DateTime Function() _now;
+
+  /// Until then, calls skip [model] and go to [fallbackModel].
+  DateTime? _primaryDownUntil;
 
   bool get hasKey => apiKey.trim().isNotEmpty;
 
@@ -225,14 +246,57 @@ class GeminiEngine implements ChatEngine {
     Map<String, Object?> body,
     ThinkingLevel thinking,
   ) async {
+    final fallback = fallbackModel;
+    if (fallback == null || fallback == model) {
+      return _postModel(model, body, thinking, retryTimeout: true);
+    }
+    final downUntil = _primaryDownUntil;
+    if (downUntil != null && _now().isBefore(downUntil)) {
+      return _postModel(fallback, body, thinking, retryTimeout: false);
+    }
     try {
-      return await _postOnce(body, thinking);
+      return await _postModel(model, body, thinking, retryTimeout: false);
     } on AiException catch (e) {
-      // One retry when the service says how long to wait (quota per minute).
-      final delay = e.cause is Duration ? e.cause as Duration : null;
-      if (e.kind != AiErrorKind.rateLimited || delay == null) rethrow;
+      if (e.kind != AiErrorKind.serviceError && e.kind != AiErrorKind.timeout) {
+        rethrow;
+      }
+      _primaryDownUntil = _now().add(fallbackCooldown);
+      return _postModel(
+        fallback,
+        body,
+        thinking,
+        retryTimeout: false,
+        retryServiceError: false,
+      );
+    }
+  }
+
+  /// One call to [model] with its retries: HTTP 429 with a short
+  /// `retryDelay` once, HTTP 5xx once if [retryServiceError], a timeout
+  /// once if [retryTimeout].
+  Future<Map<String, Object?>> _postModel(
+    String model,
+    Map<String, Object?> body,
+    ThinkingLevel thinking, {
+    required bool retryTimeout,
+    bool retryServiceError = true,
+  }) async {
+    try {
+      return await _postOnce(model, body, thinking);
+    } on AiException catch (e) {
+      final Duration delay;
+      if (e.kind == AiErrorKind.rateLimited && e.cause is Duration) {
+        // The service says how long to wait (quota per minute).
+        delay = e.cause as Duration;
+      } else if (e.kind == AiErrorKind.serviceError && retryServiceError) {
+        delay = serviceRetryDelay;
+      } else if (e.kind == AiErrorKind.timeout && retryTimeout) {
+        delay = Duration.zero;
+      } else {
+        rethrow;
+      }
       await Future<void>.delayed(delay);
-      return _postOnce(body, thinking);
+      return _postOnce(model, body, thinking);
     }
   }
 
@@ -247,6 +311,7 @@ class GeminiEngine implements ChatEngine {
   }
 
   Future<Map<String, Object?>> _postOnce(
+    String model,
     Map<String, Object?> body,
     ThinkingLevel thinking,
   ) async {

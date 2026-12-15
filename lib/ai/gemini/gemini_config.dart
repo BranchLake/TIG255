@@ -7,6 +7,9 @@ abstract final class GeminiConfig {
 
   static const model = 'gemini-3.8-flash';
 
+  /// Used when [model] is overloaded (HTTP 5xx) or does not answer in time.
+  static const fallbackModel = 'gemini-3.5-flash';
+
   static final baseUri = Uri.parse(
     'https://generativelanguage.googleapis.com/v1beta/',
   );
@@ -15,4 +18,10 @@ abstract final class GeminiConfig {
   static const snabbTimeout = Duration(seconds: 60);
   static const grundligTimeout = Duration(seconds: 180);
   static const connectTimeout = Duration(seconds: 15);
+
+  /// The wait before the one retry after an HTTP 5xx.
+  static const serviceRetryDelay = Duration(seconds: 2);
+
+  /// After [model] fails, requests go straight to [fallbackModel] this long.
+  static const fallbackCooldown = Duration(minutes: 5);
 }
