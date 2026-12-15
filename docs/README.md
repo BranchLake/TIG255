@@ -1,0 +1,17 @@
+# Shelter (Skyddsrum 48h): user guides
+
+One guide per feature. UI texts are quoted exactly as they appear in the app (Swedish), with an English translation the first time.
+
+- [Getting the app ready](features/first-launch.md): the three set-up steps (AI model, profile, construction year, including "Gissa byggåret").
+- [Guide](features/guide.md): phases, steps, sources, ticking steps and the AI detail steps.
+- [Camera check](features/camera-check.md): compare a photo with the library's figures from a step.
+- [Ask the sources](features/ask.md): ask a question and get a cited answer.
+- [Equipment](features/equipment.md): your own photos and documents, kept on the phone.
+- [QR handover](features/qr-handover.md): move your ticked steps to another phone.
+- [Settings (More)](features/settings.md): profile, AI mode, model status and library version.
+
+Limits that apply across the app:
+- The on-device AI (Gemma) and Kamerakoll need an ARM64 phone. On other devices (such as the x86 emulator) they show **Stöds inte på den här enheten** (Not supported on this device).
+- The online AI needs a Gemini key built into the app. Without it the app says online AI is unavailable and the guide still works.
+- QR scanning needs a real camera.
+- The AI never says a shelter is safe or approved.
