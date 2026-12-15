@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
+import '../../ai/switching_analyzer.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../guide/source_passage_page.dart';
@@ -56,19 +57,34 @@ class _AskPageState extends State<AskPage> {
   bool _started = false;
   String? _unavailable;
 
+  /// The AI mode and the user's choice; a change re-checks availability.
+  Listenable? _aiMode;
+
   EquipmentPickers get pickers =>
       widget.pickers ?? (_pickers ??= PluginEquipmentPickers());
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final analyzer = AppScope.of(context).analyzer;
+    final scope = AppScope.of(context);
+    final analyzer = scope.analyzer;
     if (!_started || !identical(analyzer, _checked)) {
       _started = true;
       _checked = analyzer;
       _unavailable = analyzer == null ? AskPage.unavailableNotice : null;
       if (analyzer != null) _checkAvailability(analyzer);
+      _aiMode?.removeListener(_recheck);
+      final switching = scope.switching;
+      _aiMode = switching == null
+          ? null
+          : (Listenable.merge([switching.mode, switching.preference])
+              ..addListener(_recheck));
     }
+  }
+
+  void _recheck() {
+    final analyzer = _checked;
+    if (analyzer != null && mounted) _checkAvailability(analyzer);
   }
 
   Future<void> _checkAvailability(Analyzer analyzer) async {
@@ -83,6 +99,7 @@ class _AskPageState extends State<AskPage> {
 
   @override
   void dispose() {
+    _aiMode?.removeListener(_recheck);
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -115,6 +132,13 @@ class _AskPageState extends State<AskPage> {
 
   bool get _busy => _turns.isNotEmpty && _turns.last.loading;
 
+  /// The user turned AI off ("Ingen AI"): a choice, not a failure.
+  bool get _aiOff =>
+      AppScope.of(context).switching?.preference.value ==
+      AiModePreference.none;
+
+  Widget _banner() => _UnavailableBanner(_unavailable!, neutral: _aiOff);
+
   Future<void> _run(_Turn turn) async {
     final analyzer = AppScope.of(context).analyzer;
     if (analyzer == null) return;
@@ -144,6 +168,7 @@ class _AskPageState extends State<AskPage> {
   }
 
   void _retry(_Turn turn) {
+    if (_unavailable != null || _busy) return;
     setState(() => turn.error = null);
     _run(turn);
   }
@@ -214,7 +239,7 @@ class _AskPageState extends State<AskPage> {
               ? ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    if (_unavailable != null) _UnavailableBanner(_unavailable!),
+                    if (_unavailable != null) _banner(),
                     const SizedBox(height: 16),
                     const EmptyState(
                       icon: Icons.forum_outlined,
@@ -232,13 +257,16 @@ class _AskPageState extends State<AskPage> {
                   separatorBuilder: (_, _) => const SizedBox(height: 16),
                   itemBuilder: (context, i) {
                     if (_unavailable != null) {
-                      if (i == 0) return _UnavailableBanner(_unavailable!);
+                      if (i == 0) return _banner();
                       i -= 1;
                     }
                     return _TurnView(
                       turn: _turns[i],
                       onOpen: _open,
-                      onRetry: () => _retry(_turns[i]),
+                      // No retry while no AI can answer.
+                      onRetry: _unavailable != null
+                          ? null
+                          : () => _retry(_turns[i]),
                     );
                   },
                 ),
@@ -379,30 +407,35 @@ class _Thumb extends StatelessWidget {
 }
 
 class _UnavailableBanner extends StatelessWidget {
-  const _UnavailableBanner(this.text);
+  const _UnavailableBanner(this.text, {this.neutral = false});
 
   final String text;
+
+  /// Informational look, for a deliberate choice rather than a failure.
+  final bool neutral;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fg = neutral ? scheme.onSurfaceVariant : scheme.onErrorContainer;
     return Container(
       key: const ValueKey('ask-unavailable'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
+        color: neutral ? scheme.surfaceContainerHigh : scheme.errorContainer,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.cloud_off, color: theme.colorScheme.onErrorContainer),
+          Icon(neutral ? Icons.info_outline : Icons.cloud_off, color: fg),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
+                color: neutral ? scheme.onSurface : fg,
               ),
             ),
           ),
@@ -421,7 +454,7 @@ class _TurnView extends StatelessWidget {
 
   final _Turn turn;
   final PassageOpener onOpen;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -507,7 +540,9 @@ class _ErrorCard extends StatelessWidget {
   const _ErrorCard({required this.message, required this.onRetry});
 
   final String message;
-  final VoidCallback onRetry;
+
+  /// Null: retry is disabled (no AI can answer now).
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {

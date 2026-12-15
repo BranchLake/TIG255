@@ -5,7 +5,10 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 import '../agent/agent_analyzer.dart';
+import 'ai_mode_settings.dart';
 import 'analyzer.dart';
+
+export 'ai_mode_settings.dart' show AiModePreference;
 
 /// Which AI answers now. Feeds the AI status chip (README §5).
 enum AiMode {
@@ -24,8 +27,8 @@ enum AiMode {
   final String label;
 }
 
-/// The user's choice in *Mer*.
-enum AiModePreference { auto, onlineOnly, onDeviceOnly }
+/// Why an engine can't be picked right now, in Swedish; null when it can.
+typedef AiChoiceBlockers = ({String? online, String? onDevice});
 
 /// Tells whether the internet works. Injectable, so tests don't need a network.
 abstract interface class NetworkProbe {
@@ -87,7 +90,9 @@ class SwitchingAnalyzer implements Analyzer {
     required this.online,
     required this.onDevice,
     required this.probe,
-  });
+    AiModeSettings? settings,
+  }) : _ownsSettings = settings == null,
+       settings = settings ?? AiModeSettings(store: MemoryAiModeStore());
 
   /// Gemini (an `AgentAnalyzer` over `GeminiEngine`).
   /// Without a Gemini key it is simply unavailable.
@@ -106,8 +111,27 @@ class SwitchingAnalyzer implements Analyzer {
   static const noAiText =
       'Ingen AI är tillgänglig just nu. Guiden fungerar ändå.';
 
+  /// Online-AI is chosen, but there is no internet.
+  static const onlineOfflineText =
+      'Ingen internetanslutning. Online-AI kan inte användas just nu. '
+      'Guiden fungerar ändå.';
+
+  /// The Ask page's notice when the user has chosen "Ingen AI".
+  static const aiOffText =
+      'AI är avstängd (Ingen AI). Guiden och källorna fungerar som vanligt.';
+
+  /// Picker reasons for Online-AI.
+  static const noInternetReason = 'Ingen internetanslutning';
+  static const noKeyReason = 'Finns inte i den här versionen av appen';
+
   final _mode = ValueNotifier<AiMode>(AiMode.none);
-  final preference = ValueNotifier<AiModePreference>(AiModePreference.auto);
+
+  /// The saved AI choice. Shared with the chip's picker and *Mer*.
+  final AiModeSettings settings;
+  final bool _ownsSettings;
+
+  /// The user's choice; see [settings].
+  ValueNotifier<AiModePreference> get preference => settings.preference;
   StreamSubscription<void>? _sub;
 
   /// The engine that would answer now. Updated by [refresh] and by [ask].
@@ -135,37 +159,101 @@ class SwitchingAnalyzer implements Analyzer {
     _sub?.cancel();
     preference.removeListener(refresh);
     _mode.dispose();
-    preference.dispose();
+    if (_ownsSettings) settings.dispose();
   }
 
-  Future<List<_Candidate>> _candidates() async {
+  /// Applies and saves [value]; [mode] follows.
+  Future<void> select(AiModePreference value) => settings.select(value);
+
+  /// Checks the network and both engines, for the picker. Never throws.
+  Future<AiChoiceBlockers> blockers() async {
+    final results = await Future.wait([
+      probe.isOnline().catchError((_) => false),
+      _reasonOf(online),
+      _reasonOf(onDevice),
+    ]);
+    final isOnline = results[0] as bool;
+    final onlineReason = results[1] as String?;
+    return (
+      online: onlineReason != null
+          ? noKeyReason
+          : (isOnline ? null : noInternetReason),
+      onDevice: results[2] as String?,
+    );
+  }
+
+  /// The engines that can answer now, in order, with the Swedish reason
+  /// to show when there is none. Online-AI needs the internet: Gemini's own
+  /// check only looks at the key, so the probe decides (README §5).
+  Future<_Check> _check() async {
+    final pref = preference.value;
+    if (pref == AiModePreference.none) {
+      return const _Check([], aiOffText, AiErrorKind.notConfigured);
+    }
     final isOnline = await probe.isOnline().catchError((_) => false);
     final online = _Candidate(AiMode.online, this.online);
     final device = _Candidate(AiMode.onDevice, onDevice);
-    final order = switch (preference.value) {
+    final order = switch (pref) {
       AiModePreference.onlineOnly => [online],
       AiModePreference.onDeviceOnly => [device],
-      AiModePreference.auto => isOnline ? [online, device] : [device, online],
+      AiModePreference.auto => isOnline ? [online, device] : [device],
+      AiModePreference.none => <_Candidate>[],
     };
     final usable = <_Candidate>[];
+    String? firstReason;
     for (final c in order) {
-      final a = await c.analyzer.availability();
-      if (a.isAvailable) usable.add(c);
+      if (c.mode == AiMode.online && !isOnline) continue;
+      final reason = await _reasonOf(c.analyzer);
+      if (reason == null) {
+        usable.add(c);
+      } else {
+        firstReason ??= reason;
+      }
     }
-    return usable;
+    return switch (pref) {
+      AiModePreference.onlineOnly when !isOnline => _Check(
+        usable,
+        onlineOfflineText,
+        AiErrorKind.noConnection,
+      ),
+      AiModePreference.onlineOnly || AiModePreference.onDeviceOnly => _Check(
+        usable,
+        firstReason ?? noAiText,
+        AiErrorKind.notConfigured,
+      ),
+      _ => _Check(usable, noAiText, AiErrorKind.noConnection),
+    };
+  }
+
+  /// Null when [a] can answer, else its Swedish reason. Never throws.
+  static Future<String?> _reasonOf(Analyzer a) async {
+    try {
+      final av = await a.availability();
+      return av.isAvailable ? null : (av.reason ?? noAiText);
+    } catch (_) {
+      return noAiText;
+    }
   }
 
   /// Checks the network and the engines and updates [mode].
   Future<void> refresh() async {
-    final usable = await _candidates();
-    _mode.value = usable.isEmpty ? AiMode.none : usable.first.mode;
+    await _refresh();
+  }
+
+  Future<_Check?> _refresh() async {
+    final asked = preference.value;
+    final check = await _check();
+    // The choice changed while checking: that change's refresh decides.
+    if (preference.value != asked) return null;
+    _mode.value = check.usable.isEmpty ? AiMode.none : check.usable.first.mode;
+    return check;
   }
 
   @override
   Future<EngineAvailability> availability() async {
-    await refresh();
-    return _mode.value == AiMode.none
-        ? const EngineAvailability.unavailable(noAiText)
+    final check = await _refresh() ?? await _check();
+    return check.usable.isEmpty
+        ? EngineAvailability.unavailable(check.reason)
         : const EngineAvailability.available();
   }
 
@@ -179,15 +267,11 @@ class SwitchingAnalyzer implements Analyzer {
 
   @override
   Future<AgentAnswer> ask(AskRequest request) async {
-    final usable = await _candidates();
+    final check = await _check();
+    final usable = check.usable;
     if (usable.isEmpty) {
       _mode.value = AiMode.none;
-      throw AiException(
-        preference.value == AiModePreference.onDeviceOnly
-            ? AiErrorKind.notConfigured
-            : AiErrorKind.noConnection,
-        cause: 'no engine available',
-      );
+      throw AiUnavailableException(check.kind, check.reason);
     }
     _mode.value = usable.first.mode;
     final first = usable.first;
@@ -235,6 +319,27 @@ class SwitchingAnalyzer implements Analyzer {
       droppedClaims: a.droppedClaims,
     );
   }
+}
+
+/// No engine can answer; [message] says why, in Swedish.
+class AiUnavailableException extends AiException {
+  const AiUnavailableException(super.kind, this.reason)
+    : super(cause: 'no engine available');
+
+  final String reason;
+
+  @override
+  String get message => reason;
+}
+
+class _Check {
+  const _Check(this.usable, this.reason, this.kind);
+
+  final List<_Candidate> usable;
+
+  /// Why [usable] is empty, in Swedish.
+  final String reason;
+  final AiErrorKind kind;
 }
 
 class _Candidate {

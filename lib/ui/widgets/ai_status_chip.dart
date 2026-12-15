@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/ai_mode_settings.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
+import 'ai_mode_picker.dart';
 
 /// "AI-lägesmärke" from Figma: which engine answers (README §5).
 /// One shared widget for every top bar; it follows the shared model state.
+/// Tapping it opens the [AiModePicker].
 class AiStatusChip extends StatelessWidget {
   const AiStatusChip({super.key, this.compact = false});
 
@@ -22,8 +25,15 @@ class AiStatusChip extends StatelessWidget {
   /// the gap between dot and label.
   static const chromeWidth = 50.0;
 
-  /// Width of the compact chip.
+  /// Width of the compact chip's circle. The compact chip itself is a
+  /// [tapTarget] square; the top bar gives it the room.
   static const compactWidth = 28.0;
+
+  /// Tap target around the chip (Material minimum).
+  static const tapTarget = 48.0;
+
+  /// What screen readers say a double tap does.
+  static const tapHint = 'byta AI-läge';
 
   static String label(AiMode mode) => switch (mode) {
         AiMode.none => 'Ingen AI',
@@ -40,14 +50,22 @@ class AiStatusChip extends StatelessWidget {
     );
   }
 
-  /// The mode to show: the switching analyzer's, else the model's.
-  static AiMode currentMode(AppScope scope) =>
-      scope.switching?.mode.value ?? scope.model.aiMode;
+  /// The mode to show: the switching analyzer's, else the model's
+  /// (unless the user has turned AI off).
+  static AiMode currentMode(AppScope scope) {
+    final switching = scope.switching;
+    if (switching != null) return switching.mode.value;
+    return AiModePicker.settingsOf(scope).preference.value ==
+            AiModePreference.none
+        ? AiMode.none
+        : scope.model.aiMode;
+  }
 
   /// What the chip depends on.
   static Listenable listenableFor(AppScope scope) => Listenable.merge([
         scope.model,
         ?scope.switching?.mode,
+        AiModePicker.settingsOf(scope).preference,
       ]);
 
   Widget _chip(BuildContext context, AiMode mode) {
@@ -69,33 +87,70 @@ class AiStatusChip extends StatelessWidget {
     final text = label(mode);
     final dotBox = Container(width: 8, height: 8, decoration: dot);
 
+    void open() => AiModePicker.show(context);
+
     final Widget chip = compact
         ? Tooltip(
             message: text,
-            child: Container(
-              width: compactWidth,
-              height: compactWidth,
-              decoration: ShapeDecoration(
-                shape: CircleBorder(side: BorderSide(color: scheme.outline)),
+            child: SizedBox.square(
+              dimension: tapTarget,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: open,
+                child: Center(
+                  child: Container(
+                    width: compactWidth,
+                    height: compactWidth,
+                    decoration: ShapeDecoration(
+                      shape: CircleBorder(
+                        side: BorderSide(color: scheme.outline),
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: dotBox,
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              child: dotBox,
             ),
           )
         : MediaQuery.withClampedTextScaling(
             maxScaleFactor: maxLabelScale,
-            child: Chip(
-              avatar: dotBox,
-              label: Text(text),
-              labelStyle: Theme.of(context).textTheme.labelMedium,
-              shape: const StadiumBorder(),
-              side: BorderSide(color: scheme.outline),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            // The whole 48 dp high strip around the chip takes the tap;
+            // the ripple stays inside the chip.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: open,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: tapTarget),
+                child: Center(
+                  widthFactor: 1,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: open,
+                      child: Chip(
+                        avatar: dotBox,
+                        label: Text(text),
+                        labelStyle: Theme.of(context).textTheme.labelMedium,
+                        shape: const StadiumBorder(),
+                        side: BorderSide(color: scheme.outline),
+                        // See-through, so the InkWell's ripple shows.
+                        backgroundColor: Colors.transparent,
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           );
     return Semantics(
       label: 'AI-läge: $text',
+      button: true,
+      onTapHint: tapHint,
+      onTap: open,
       excludeSemantics: true,
       child: chip,
     );

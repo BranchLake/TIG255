@@ -1,10 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ai/ai_mode_settings.dart';
+import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/ai/switching_analyzer.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
 import 'package:shelter/ui/storage_error_app.dart';
 
+import '../test/ai/switching_analyzer_test.dart' show FakeAnalyzer, FakeProbe;
 import '../test/ui/fake_model_installer.dart';
+import '../test/ui/guide/guide_test_app.dart' show loadRealGuide;
 import 'screenshot_helper.dart';
 
 /// One PNG per screen in build/screenshots/. Look at them, and compare them
@@ -127,6 +132,107 @@ void main() {
         app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
     await tapText(tester, 'Mer');
     await saveScreenshot(tester, '5_1_mer');
+  });
+
+  // AI-läge: the picker from the AI status chip. No Gemini key and the
+  // model isn't downloaded, so two choices are greyed out with a reason.
+  testWidgets('AI-läge, väljare', (tester) async {
+    final switching = SwitchingAnalyzer(
+      online: FakeAnalyzer(available: false),
+      onDevice: FakeAnalyzer(available: false),
+      probe: FakeProbe(true),
+      settings: AiModeSettings(store: MemoryAiModeStore()),
+    );
+    addTearDown(switching.dispose);
+    await switching.start();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: db(saved: profile),
+        installer: FakeModelInstaller(),
+        guide: loadRealGuide(),
+        analyzer: switching,
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel(RegExp('^AI-läge: ')));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_valjare');
+  });
+
+  // AI-läge: everything works, so all four choices can be picked; then
+  // Ingen AI is picked and Mer and Fråga show it.
+  testWidgets('AI-läge, alla val, Ingen AI i Mer och Fråga', (tester) async {
+    final switching = SwitchingAnalyzer(
+      online: FakeAnalyzer(),
+      onDevice: FakeAnalyzer(),
+      probe: FakeProbe(true),
+      settings: AiModeSettings(store: MemoryAiModeStore()),
+    );
+    addTearDown(switching.dispose);
+    await switching.start();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: db(saved: profile),
+        installer: FakeModelInstaller(installed: true),
+        guide: loadRealGuide(),
+        analyzer: switching,
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel(RegExp('^AI-läge: ')));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_valjare_alla');
+    await tester.tap(find.text('Ingen AI').last);
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_ingen_ai_guide');
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, 'ai_lage_ingen_ai_mer');
+    await tapText(tester, 'Fråga');
+    await saveScreenshot(tester, 'ai_lage_ingen_ai_fraga');
+  });
+
+  // Ingen AI after a failed answer: neutral banner, retry disabled. Then the
+  // same at 360 dp and text x2.0, where the top bar has the compact chip.
+  testWidgets('AI-läge, Ingen AI efter fel, och kompakt chip', (tester) async {
+    final switching = SwitchingAnalyzer(
+      online: FakeAnalyzer(error: const AiException(AiErrorKind.timeout)),
+      onDevice: FakeAnalyzer(error: const AiException(AiErrorKind.timeout)),
+      probe: FakeProbe(true),
+      settings: AiModeSettings(store: MemoryAiModeStore()),
+    );
+    addTearDown(switching.dispose);
+    await switching.start();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: db(saved: profile),
+        installer: FakeModelInstaller(installed: true),
+        guide: loadRealGuide(),
+        analyzer: switching,
+      ),
+    );
+    await tapText(tester, 'Fråga');
+    await tester.enterText(find.byType(TextField), 'Hur många platser?');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_fraga_fel_auto');
+    await tester.tap(find.bySemanticsLabel(RegExp('^AI-läge: ')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ingen AI').last);
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_fraga_fel_ingen_ai');
+    tester.view.physicalSize = const Size(360, 640) * phonePixelRatio;
+    tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_kompakt_chip_fraga');
+    await tester.tap(find.descendant(
+        of: find.byType(NavigationBar), matching: find.text('Guide')));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_kompakt_chip_guide');
+    await tester.tap(find.bySemanticsLabel(RegExp('^AI-läge: ')));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_kompakt_chip_valjare');
   });
 
   testWidgets('5.1 Mer, stöds inte och tom profil', (tester) async {

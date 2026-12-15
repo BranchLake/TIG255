@@ -8,6 +8,7 @@ One guide per feature. UI texts are quoted exactly as they appear in the app (Sw
 - [Ask the sources](features/ask.md): ask a question and get a cited answer.
 - [Equipment](features/equipment.md): your own photos and documents, kept on the phone.
 - [QR handover](features/qr-handover.md): move your ticked steps to another phone.
+- [Choosing the AI mode](features/ai-mode.md): tap the AI chip or Mer → AI-läge to pick Automatiskt, Online-AI, AI på telefonen or Ingen AI.
 - [Settings (More)](features/settings.md): profile, AI mode, model status and library version.
 
 Limits that apply across the app:

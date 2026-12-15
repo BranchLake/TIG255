@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/ai_mode_settings.dart';
 import '../../ai/gemma_settings.dart';
-import '../../ai/switching_analyzer.dart';
 import '../../storage/storage.dart';
 import '../handover/handover_scope.dart';
 import '../handover/scan_qr_page.dart';
@@ -9,6 +9,7 @@ import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
 import '../format.dart';
 import '../state/model_status.dart';
+import '../widgets/ai_mode_picker.dart';
 import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
 
@@ -25,49 +26,16 @@ class MorePage extends StatelessWidget {
     ModelPhase.notInstalled || ModelPhase.failed => 'Inte nedladdad',
   };
 
-  static String preferenceText(AiModePreference p) => switch (p) {
-    AiModePreference.auto => 'Automatiskt',
-    AiModePreference.onlineOnly => 'Endast online',
-    AiModePreference.onDeviceOnly => 'Endast på telefonen',
-  };
-
-  /// The row's value: "Auto" as in Figma; the dialog spells it out.
+  /// The row's value: "Auto" as in Figma; the picker spells it out.
   static String valueText(AiModePreference p) =>
-      p == AiModePreference.auto ? 'Auto' : preferenceText(p);
+      p == AiModePreference.auto ? 'Auto' : p.label;
 
-  Widget _aiModeRow(BuildContext context, SwitchingAnalyzer? switching) {
-    if (switching == null) {
-      return const _Row(title: 'AI-läge', value: 'Auto');
-    }
-    return _Row(
-      title: 'AI-läge',
-      value: valueText(switching.preference.value),
-      onTap: () async {
-        final chosen = await showDialog<AiModePreference>(
-          context: context,
-          builder: (context) => SimpleDialog(
-            title: const Text('AI-läge'),
-            children: [
-              RadioGroup<AiModePreference>(
-                groupValue: switching.preference.value,
-                onChanged: (v) => Navigator.of(context).pop(v),
-                child: Column(
-                  children: [
-                    for (final p in AiModePreference.values)
-                      RadioListTile<AiModePreference>(
-                        value: p,
-                        title: Text(preferenceText(p)),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-        if (chosen != null) switching.preference.value = chosen;
-      },
-    );
-  }
+  /// Opens the same picker as the AI status chip.
+  Widget _aiModeRow(BuildContext context, AiModeSettings settings) => _Row(
+    title: AiModePicker.title,
+    value: valueText(settings.preference.value),
+    onTap: () => AiModePicker.show(context),
+  );
 
   Widget _memoryRow(BuildContext context) {
     final settings = GemmaSettings.instance;
@@ -115,7 +83,7 @@ class MorePage extends StatelessWidget {
       listenable: Listenable.merge([
         scope.profile,
         scope.model,
-        ?scope.switching?.preference,
+        AiModePicker.settingsOf(scope).preference,
         GemmaSettings.instance.memory,
       ]),
       builder: (context, _) {
@@ -159,7 +127,7 @@ class MorePage extends StatelessWidget {
               ),
             ),
           ],
-          _aiModeRow(context, scope.switching),
+          _aiModeRow(context, AiModePicker.settingsOf(scope)),
           _memoryRow(context),
           const _Row(title: 'Tankenivå', value: 'Snabb'),
           _Row(

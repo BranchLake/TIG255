@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'ai/analyzer.dart';
 import 'agent/agent_analyzer.dart';
 import 'agent/tools.dart';
+import 'ai/ai_mode_settings.dart';
 import 'ai/gemini/gemini_config.dart';
 import 'ai/gemini/gemini_engine.dart';
 import 'ai/gemma/edge_ai_runtime.dart';
@@ -277,6 +278,7 @@ class _ShelterAppState extends State<ShelterApp> {
       _model.removeListener(_refreshAi);
       _defaultAnalyzer?.dispose();
       GemmaSettings.instance.load();
+      AiModeSettings.instance.load();
       final retriever = KeywordSearch(library);
       final sections = RepositorySectionSource(library);
       final version = library.libraryVersion;
@@ -304,6 +306,7 @@ class _ShelterAppState extends State<ShelterApp> {
           contextTokens: () => GemmaSettings.instance.contextTokens,
         ),
         probe: ConnectivityNetworkProbe(),
+        settings: AiModeSettings.instance,
       )..start();
       _model.addListener(_refreshAi);
     }
@@ -319,6 +322,9 @@ class _ShelterAppState extends State<ShelterApp> {
   void initState() {
     super.initState();
     _model.refresh();
+    // Early, so the chip and the picker show the saved AI choice from the
+    // start, before the library (and the analyzer) is ready.
+    AiModeSettings.instance.load();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
         // The analyzer is made on the next build and picks the index up.
