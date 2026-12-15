@@ -55,12 +55,28 @@ class ShelterDatabase {
       // Wait up to 5 s for a lock held by another connection (e.g. a later
       // background isolate) instead of failing at once with SQLITE_BUSY.
       db.execute('PRAGMA busy_timeout = 5000');
+      // The bundled SQLite is built without HAVE_USLEEP, so its own busy
+      // handler sleeps in whole seconds and, on the Linux CI runner, gave up
+      // after ~60 ms. Install our own handler (it replaces the pragma's
+      // handler) that sleeps in short steps and retries for the same 5 s.
+      db.busyHandler = _waitForLock;
       migrate(db);
     } catch (_) {
       db.close();
       rethrow;
     }
     return ShelterDatabase._(db, clock ?? DateTime.now);
+  }
+
+  static const _busyLimit = Duration(milliseconds: 5000);
+  static const _busyStep = Duration(milliseconds: 10);
+
+  /// Called by SQLite while another connection holds a lock. Returning true
+  /// makes SQLite retry; [count] is the number of earlier retries.
+  static bool _waitForLock(int count) {
+    if (_busyStep * count >= _busyLimit) return false;
+    sleep(_busyStep);
+    return true;
   }
 
   /// The schema version of the open database.
