@@ -16,16 +16,14 @@ class SourceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Shape, border and type come from the theme's chipTheme; the book
+    // icon in civil defence blue marks a library source everywhere.
     final scheme = Theme.of(context).colorScheme;
     return ActionChip(
-      avatar: Icon(Icons.menu_book_outlined, size: 16, color: scheme.primary),
+      avatar: Icon(Icons.menu_book_outlined, size: 18, color: scheme.primary),
       label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelMedium,
       tooltip: tooltip,
       onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
-      side: BorderSide(color: scheme.outlineVariant),
-      shape: const StadiumBorder(),
     );
   }
 }

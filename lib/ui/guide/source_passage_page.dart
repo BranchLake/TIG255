@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../library/library.dart';
+import '../theme/shelter_theme.dart';
+import '../widgets/ruled_panel.dart';
 import '../widgets/shelter_app_bar.dart';
 import 'library_lookup.dart';
 import 'source_format.dart';
@@ -32,7 +34,7 @@ class SourcePassagePage extends StatelessWidget {
       return Scaffold(
         appBar: const ShelterAppBar(title: title, showSymbol: false),
         body: const Padding(
-          padding: EdgeInsets.all(16),
+          padding: Space.page,
           child: Text('Avsnittet finns inte i biblioteket.'),
         ),
       );
@@ -46,30 +48,32 @@ class SourcePassagePage extends StatelessWidget {
     final parts = text.parts;
 
     final header = <Widget>[
-      Text(section.sourceTitle, style: theme.textTheme.titleSmall),
-      const SizedBox(height: 4),
-      Text(sectionHeading(section), style: theme.textTheme.titleLarge),
-      const SizedBox(height: 4),
+      Text(section.sourceTitle,
+          style: theme.textTheme.titleSmall
+              ?.copyWith(color: theme.colorScheme.primary)),
+      const SizedBox(height: Space.xs),
+      Text(sectionHeading(section), style: theme.textTheme.headlineSmall),
+      const SizedBox(height: Space.s),
       Text(pageRangeLabel(section), style: muted),
       Text(libraryVersionLabel(section.libraryVersion), style: muted),
-      const SizedBox(height: 16),
+      const SizedBox(height: Space.xl),
       Row(
         children: [
-          Icon(Icons.format_quote, size: 18, color: theme.colorScheme.primary),
-          const SizedBox(width: 6),
+          Icon(Icons.format_quote, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: Space.s - 2),
           Expanded(
-            child: Text(quoteLabel, style: theme.textTheme.labelLarge),
+            child: Text(quoteLabel, style: theme.textTheme.titleSmall),
           ),
         ],
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: Space.s),
     ];
 
     final figureWidgets = <Widget>[
       if (figures.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Text('Bilder och tabeller', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: Space.xl),
+        Text('Bilder och tabeller', style: theme.textTheme.titleMedium),
+        const SizedBox(height: Space.s),
       ],
       for (final f in figures) _PassageFigure(figure: f),
     ];
@@ -87,7 +91,8 @@ class SourcePassagePage extends StatelessWidget {
       appBar: const ShelterAppBar(title: title, showSymbol: false),
       body: SelectionArea(
         child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          padding: const EdgeInsets.fromLTRB(
+              Space.l, Space.l, Space.l, Space.xxl),
           itemCount: items.length,
           itemBuilder: (_, i) => items[i],
         ),
@@ -104,15 +109,19 @@ class _QuoteBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: scheme.primary, width: 3)),
-      ),
-      padding: const EdgeInsets.fromLTRB(12, 2, 0, 2),
-      child: DefaultTextStyle.merge(
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4),
-        child: child,
+    // The library's own words: the blue library rule, as in answers.
+    return RuledPanel(
+      voice: PanelVoice.library,
+      filled: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: DefaultTextStyle.merge(
+          style: Theme.of(context)
+              .textTheme
+              .bodyMedium
+              ?.copyWith(height: 1.55),
+          child: child,
+        ),
       ),
     );
   }
@@ -129,28 +138,44 @@ class _PassageFigure extends StatelessWidget {
     final asset = figure.assetPath;
     final caption = figure.caption?.trim() ?? '';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: Space.l),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (asset != null)
-            Image.asset(
-              asset,
-              fit: BoxFit.contain,
-              semanticLabel: figure.label,
-              errorBuilder: (_, _, _) => const SizedBox(
-                height: 60,
-                child: Center(child: Icon(Icons.broken_image_outlined)),
+            // Figures are black on white: a white frame in both themes.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: ShelterPalette.paper,
+                borderRadius: BorderRadius.circular(Radii.chip),
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s),
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.contain,
+                  semanticLabel: figure.label,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    height: 60,
+                    child: Center(
+                        child: Icon(Icons.broken_image_outlined,
+                            color: ShelterPalette.inkMuted)),
+                  ),
+                ),
               ),
             ),
-          const SizedBox(height: 4),
+          const SizedBox(height: Space.s - 2),
           Text(
             hasPage(figure.page)
                 ? '${figure.label} · s. ${figure.printedPageNumber}'
                 : figure.label,
             style: theme.textTheme.labelMedium,
           ),
-          if (caption.isNotEmpty) Text(caption, style: theme.textTheme.bodySmall),
+          if (caption.isNotEmpty)
+            Text(caption,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
     );

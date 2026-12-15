@@ -9,6 +9,9 @@ import '../../vision/figure_index.dart';
 import '../guide/guide_widgets.dart';
 import '../guide/library_lookup.dart';
 import '../guide/source_format.dart';
+import '../theme/shelter_theme.dart';
+import '../widgets/ruled_panel.dart';
+import '../widgets/shelter_app_bar.dart';
 import '../widgets/source_chip.dart';
 import 'camera_scope.dart';
 
@@ -144,21 +147,26 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(CameraCheckPage.title)),
+      appBar: AppBar(
+        title: const Text(CameraCheckPage.title),
+        bottom: const SignalBand(),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+            Space.l, Space.l, Space.l, Space.xl),
         children: [
-          Card(
+          RuledPanel(
             key: const ValueKey('camera-disclaimer'),
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
-            child: const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(CameraCheckPage.disclaimer),
+            voice: PanelVoice.app,
+            child: Text(
+              CameraCheckPage.disclaimer,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSecondaryContainer,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.l),
           ..._body(theme),
         ],
       ),
@@ -203,8 +211,8 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       case _Phase.unsupported:
         return [
           Row(children: [
-            const Icon(Icons.info_outline),
-            const SizedBox(width: 8),
+            Icon(Icons.info_outline, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: Space.m),
             Expanded(
               child: Text(CameraCheckPage.unsupportedText,
                   key: const ValueKey('camera-unsupported'),
@@ -222,7 +230,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       case _Phase.ready:
         return _buttons();
       case _Phase.done:
-        return [..._buttons(), const SizedBox(height: 16), ..._results(theme)];
+        return [..._buttons(), const SizedBox(height: Space.xl), ..._results(theme)];
     }
   }
 
@@ -233,7 +241,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           icon: const Icon(Icons.photo_camera_outlined),
           label: const Text('Ta foto'),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Space.s),
         OutlinedButton.icon(
           key: const ValueKey('camera-gallery'),
           onPressed: () => _pick(PhotoSource.gallery),
@@ -248,18 +256,15 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       return [const Text('Hittade inget i källorna', key: ValueKey('camera-none'))];
     }
     return [
-      Text('Liknar', style: theme.textTheme.titleMedium),
-      const SizedBox(height: 8),
+      Text('Liknar', style: theme.textTheme.titleLarge),
+      const SizedBox(height: Space.s),
       for (final m in _matches)
         Padding(
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: Space.m),
           child: Card(
             key: ValueKey('match-${m.figureId}'),
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(Space.m),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -269,30 +274,42 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                       Expanded(
                         child: Column(children: [
                           Expanded(
-                              child: Image.memory(_photo!, fit: BoxFit.contain)),
-                          Text('Ditt foto', style: theme.textTheme.labelSmall),
+                              child: _frame(theme,
+                                  Image.memory(_photo!, fit: BoxFit.contain))),
+                          const SizedBox(height: Space.xs),
+                          Text('Ditt foto', style: theme.textTheme.labelMedium),
                         ]),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: Space.s),
                       Expanded(
                         child: Column(children: [
                           Expanded(
-                            child: Image.asset(m.assetPath,
-                                fit: BoxFit.contain,
-                                semanticLabel: m.label,
-                                errorBuilder: (_, _, _) => const Icon(
-                                    Icons.broken_image_outlined)),
+                            child: _frame(
+                              theme,
+                              Image.asset(m.assetPath,
+                                  fit: BoxFit.contain,
+                                  semanticLabel: m.label,
+                                  errorBuilder: (_, _, _) => const Icon(
+                                      Icons.broken_image_outlined,
+                                      color: ShelterPalette.inkMuted)),
+                            ),
                           ),
-                          Text(m.label, style: theme.textTheme.labelSmall),
+                          const SizedBox(height: Space.xs),
+                          Text(m.label, style: theme.textTheme.labelMedium),
                         ]),
                       ),
                     ]),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Space.m),
                   Text('Liknar ${m.label}: ${m.level.label}',
-                      style: theme.textTheme.titleSmall),
+                      style: theme.textTheme.titleMedium),
                   if (m.caption != null && m.caption!.trim().isNotEmpty)
-                    Text(m.caption!, style: theme.textTheme.bodySmall),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: Space.xs),
+                      child: Text(m.caption!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant)),
+                    ),
                   if (library != null)
                     SourceChip(
                       label: sourceChipLabel(
@@ -308,3 +325,17 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     ];
   }
 }
+
+/// A white frame for a photo or library figure: figures are drawn black on
+/// white, so the frame stays white in the dark theme too.
+Widget _frame(ThemeData theme, Widget image) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: ShelterPalette.paper,
+        borderRadius: BorderRadius.circular(Radii.chip),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xs),
+        child: SizedBox.expand(child: image),
+      ),
+    );

@@ -67,7 +67,7 @@ void main() {
         find.byKey(YearGuessPage.describeKey), 'Tjock stålgasdörr med handtag');
     await tester.tap(find.text('Föreslå byggår'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
     await tester.pumpAndSettle();
     await saveScreenshot(tester, 'year-guess-cards');
   });

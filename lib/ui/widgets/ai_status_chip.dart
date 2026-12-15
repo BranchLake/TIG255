@@ -25,6 +25,11 @@ class AiStatusChip extends StatelessWidget {
   /// Width of the compact chip.
   static const compactWidth = 28.0;
 
+  /// The label's style. The top bar measures with it, so the chip's own
+  /// style and padding are fixed here rather than taken from chipTheme.
+  static TextStyle? labelStyle(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall;
+
   static String label(AiMode mode) => switch (mode) {
         AiMode.none => 'Ingen AI',
         AiMode.onDevice => 'AI på telefonen',
@@ -87,7 +92,10 @@ class AiStatusChip extends StatelessWidget {
             child: Chip(
               avatar: dotBox,
               label: Text(text),
-              labelStyle: Theme.of(context).textTheme.labelMedium,
+              labelStyle:
+                  labelStyle(context)?.copyWith(color: scheme.onSurface),
+              padding: const EdgeInsets.all(8),
+              backgroundColor: scheme.surface,
               shape: const StadiumBorder(),
               side: BorderSide(color: scheme.outline),
               visualDensity: VisualDensity.compact,

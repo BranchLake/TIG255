@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ui/handover/qr_scanner.dart';
 import 'package:shelter/ui/handover/scan_qr_page.dart';
 import 'package:shelter/ui/handover/show_qr_page.dart';
+import 'package:shelter/ui/theme/shelter_theme.dart';
 
 import '../test/ui/handover/handover_test_support.dart';
 import 'screenshot_helper.dart';
@@ -14,7 +15,10 @@ void main() {
     final service = serviceFor(phoneA(n: 18));
     await pumpPhone(
       tester,
-      MaterialApp(home: ShowQrPage(service: service, clock: () => fixedNow)),
+      MaterialApp(
+          theme: ShelterTheme.light,
+          darkTheme: ShelterTheme.dark,
+          home: ShowQrPage(service: service, clock: () => fixedNow)),
     );
     await saveScreenshot(tester, 'handover_show');
   });
@@ -24,6 +28,8 @@ void main() {
     await pumpPhone(
       tester,
       MaterialApp(
+        theme: ShelterTheme.light,
+        darkTheme: ShelterTheme.dark,
         home: ScanQrPage(
           service: serviceFor(phoneA(n: 1)),
           scannerBuilder: scanner.build,

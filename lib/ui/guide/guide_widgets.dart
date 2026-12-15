@@ -5,6 +5,8 @@ import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
 import '../../library/library.dart';
 import '../state/guide_controller.dart';
+import '../theme/shelter_theme.dart';
+import '../widgets/ruled_panel.dart';
 import '../widgets/source_chip.dart';
 import '../ask/answer_view.dart' show passageChipLabel;
 import 'library_lookup.dart';
@@ -66,8 +68,8 @@ class _SourceChipsState extends State<SourceChips> {
     final shown = all ? ids : [ids.first];
     final hidden = ids.length - shown.length;
     return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+      spacing: Space.s,
+      runSpacing: 0,
       children: [
         for (final id in shown)
           SourceChip(
@@ -77,10 +79,7 @@ class _SourceChipsState extends State<SourceChips> {
         if (hidden > 0)
           ActionChip(
             label: Text(moreSourcesLabel(hidden)),
-            labelStyle: Theme.of(context).textTheme.labelMedium,
             tooltip: 'Visa alla källor',
-            visualDensity: VisualDensity.compact,
-            shape: const StadiumBorder(),
             side: BorderSide(
                 color: Theme.of(context).colorScheme.outlineVariant),
             onPressed: widget.onMore ?? () => setState(() => _expanded = true),
@@ -99,36 +98,21 @@ class NoteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: scheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info, size: 20, color: scheme.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    note.title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w500),
-                  ),
-                  const SizedBox(height: 6),
-                  SourceChips(library: library, sourceIds: note.sourceIds),
-                ],
-              ),
-            ),
-          ],
-        ),
+    final theme = Theme.of(context);
+    return RuledPanel(
+      voice: PanelVoice.library,
+      padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.m, Space.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            note.title,
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: Space.xs),
+          SourceChips(library: library, sourceIds: note.sourceIds),
+        ],
       ),
     );
   }
@@ -166,11 +150,12 @@ class DependsOnHint extends StatelessWidget {
       children: [
         for (final t in titles)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: Space.xs),
             child: Text(
               'Gör först: $t',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -200,9 +185,9 @@ class ConditionText extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 1, right: 4),
+              padding: const EdgeInsets.only(top: 2, right: Space.xs + 2),
               child: Icon(Icons.help_outline,
-                  size: 14, color: theme.colorScheme.onSurfaceVariant),
+                  size: 16, color: theme.colorScheme.onSurfaceVariant),
             ),
             Expanded(child: Text(condition.text, style: style)),
           ],
@@ -401,14 +386,15 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
     }
   }
 
-  Widget _panel(ColorScheme scheme, Widget child) => Container(
+  Widget _panel(ColorScheme scheme, Widget child) => SizedBox(
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: scheme.tertiaryContainer.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(12),
+        child: RuledPanel(
+          voice: PanelVoice.ai,
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: scheme.onTertiaryContainer),
+            child: child,
+          ),
         ),
-        child: child,
       );
 }
 
@@ -424,35 +410,33 @@ class DetailStepCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
+    return RuledPanel(
       key: const ValueKey('detail-step'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: scheme.tertiaryContainer.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.5)),
-      ),
+      voice: PanelVoice.ai,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, size: 14, color: scheme.tertiary),
-              const SizedBox(width: 4),
-              Text(
-                DetailTexts.label,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: scheme.tertiary),
+              Icon(Icons.auto_awesome, size: 16, color: scheme.tertiary),
+              const SizedBox(width: Space.xs + 2),
+              Expanded(
+                child: Text(
+                  DetailTexts.label,
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: scheme.tertiary),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(detail.text, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 6),
+          const SizedBox(height: Space.s),
+          Text(detail.text,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onTertiaryContainer)),
+          const SizedBox(height: Space.xs),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: Space.s,
+            runSpacing: 0,
             children: [
               for (final p in detail.citations)
                 SourceChip(

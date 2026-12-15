@@ -8,6 +8,7 @@ import '../../equipment/photo_sanitizer.dart';
 import '../ask/answer_view.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/info_banner.dart';
 import '../widgets/shelter_app_bar.dart';
 import '../widgets/source_chip.dart';
@@ -242,7 +243,15 @@ class _YearGuessPageState extends State<YearGuessPage> {
     return Scaffold(
       appBar: const ShelterAppBar(title: YearGuessTexts.title, showSymbol: false),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.all(16), children: children),
+        // Not lazy: a handful of cards, and every suggestion must be
+        // reachable by screen readers.
+        child: SingleChildScrollView(
+          padding: Space.page,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
       ),
     );
   }
@@ -293,7 +302,9 @@ class _YearGuessPageState extends State<YearGuessPage> {
       Text(
         'Bibliotek ${result.libraryVersion}. Förslagen är gissningar, '
         'inte ett besked.',
-        style: Theme.of(context).textTheme.bodySmall,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
       ),
       for (final g in result.guesses) ...[
         const SizedBox(height: 12),
@@ -326,11 +337,8 @@ class YearGuessCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final sets = guess.ruleSets.map((s) => s.name).join(' · ');
     return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: scheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(Space.m),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -339,7 +347,9 @@ class YearGuessCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${guess.from}–${guess.to}',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
                 Chip(
@@ -348,12 +358,12 @@ class YearGuessCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s),
             Text(guess.evidence, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.xs),
             Wrap(
-              spacing: 8,
-              runSpacing: 4,
+              spacing: Space.s,
+              runSpacing: 0,
               children: [
                 for (final p in guess.citations)
                   SourceChip(
@@ -366,7 +376,8 @@ class YearGuessCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 'Regelverk: $sets',
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
             if (guess.spansRuleSets) ...[
@@ -374,7 +385,7 @@ class YearGuessCard extends StatelessWidget {
               Row(
                 children: [
                   Icon(Icons.warning_amber_outlined,
-                      size: 18, color: scheme.tertiary),
+                      size: 20, color: scheme.onSurface),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -385,10 +396,12 @@ class YearGuessCard extends StatelessWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
+            const SizedBox(height: Space.s),
+            SizedBox(
+              width: double.infinity,
               child: FilledButton.tonal(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(Targets.min)),
                 onPressed: onPick,
                 child: Text('${YearGuessTexts.pick} (${guess.suggestedYear})'),
               ),

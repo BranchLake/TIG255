@@ -17,15 +17,15 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: theme.colorScheme.outline),
-          const SizedBox(height: 12),
+          Icon(icon, size: 56, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(height: 16),
           Text(
             title,
-            style: theme.textTheme.titleMedium,
+            style: theme.textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
           if (message != null) ...[

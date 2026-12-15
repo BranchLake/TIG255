@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
 import '../guide/source_format.dart';
+import '../theme/shelter_theme.dart';
+import '../widgets/ruled_panel.dart';
 import '../widgets/source_chip.dart';
 
 /// Opens the verbatim passage behind a citation.
@@ -65,18 +67,22 @@ class AnswerView extends StatelessWidget {
       ],
       AnswerStatus.refusedStructural => _refused(context),
     };
+    // The whole answer is AI output: a violet edge along the card. Quotes
+    // inside it keep the blue library rule.
     return Card(
-      margin: EdgeInsets.zero,
-      color: theme.colorScheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Radii.card),
+        side: BorderSide(color: theme.colorScheme.tertiary.withValues(alpha: 0.5)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const _AiBadge(),
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.l),
             ...children,
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.s),
             Text(
               answer.versionStamp,
               key: const ValueKey('version-stamp'),
@@ -94,21 +100,21 @@ class AnswerView extends StatelessWidget {
     final theme = Theme.of(context);
     return [
       if (answer.quotes.isNotEmpty) ...[
-        Text(AskTexts.quotesHeading, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
+        Text(AskTexts.quotesHeading, style: theme.textTheme.titleMedium),
+        const SizedBox(height: Space.s),
         for (final q in answer.quotes)
           _Quote(text: q.text, passage: q.passage, onOpen: onOpen),
       ],
       if (answer.paragraphs.isNotEmpty) ...[
         if (answer.explanationLabel != null) ...[
-          Text(answer.explanationLabel!, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
+          Text(answer.explanationLabel!, style: theme.textTheme.titleMedium),
+          const SizedBox(height: Space.s),
         ],
         for (final p in answer.paragraphs) ...[
-          Text(p.text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
-          const SizedBox(height: 6),
+          Text(p.text, style: theme.textTheme.bodyLarge),
+          const SizedBox(height: Space.xs),
           _Chips(passages: p.citations, onOpen: onOpen),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.m),
         ],
       ],
       if (answer.conflict != null)
@@ -147,19 +153,32 @@ class _AiBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(Icons.auto_awesome, size: 16, color: theme.colorScheme.primary),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            AskTexts.aiLabel,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.primary,
+    final s = theme.colorScheme;
+    // A tag, not a heading: it marks the whole card as AI output.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: s.tertiaryContainer,
+        borderRadius: BorderRadius.circular(Radii.chip),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: Space.m - 2, vertical: Space.xs + 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.auto_awesome, size: 16, color: s.onTertiaryContainer),
+            const SizedBox(width: Space.s - 2),
+            Flexible(
+              child: Text(
+                AskTexts.aiLabel,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: s.onTertiaryContainer,
+                ),
+              ),
             ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -179,8 +198,8 @@ class _StatusHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: theme.colorScheme.outline),
-          const SizedBox(width: 12),
+          Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: Space.m),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,7 +207,10 @@ class _StatusHeader extends StatelessWidget {
                 Text(title, style: theme.textTheme.titleMedium),
                 if (message != null) ...[
                   const SizedBox(height: 4),
-                  Text(message!, style: theme.textTheme.bodyMedium),
+                  Text(message!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )),
                 ],
               ],
             ),
@@ -208,8 +230,8 @@ class _Chips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 4,
+      spacing: Space.s,
+      runSpacing: 0,
       children: [
         for (final p in passages)
           SourceChip(label: passageChipLabel(p), onPressed: () => onOpen(p)),
@@ -230,17 +252,20 @@ class _SourcesList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const Divider(height: Space.xl),
         Text(
           AskTexts.sourcesHeading,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Space.xs),
         for (final p in passages)
           Padding(
-            padding: const EdgeInsets.only(bottom: 4),
+            padding: const EdgeInsets.only(bottom: Space.xs),
             child: Text(
               passageCitation(p),
-              style: Theme.of(context).textTheme.bodySmall,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             ),
           ),
       ],
@@ -263,16 +288,14 @@ class _Quote extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(color: theme.colorScheme.primary, width: 3),
-              ),
-            ),
-            padding: const EdgeInsets.only(left: 12),
-            child: Text('”$text”', style: theme.textTheme.bodyMedium),
+          RuledPanel(
+            voice: PanelVoice.library,
+            filled: false,
+            child: Text('”$text”',
+                style: theme.textTheme.bodyLarge
+                    ?.copyWith(fontStyle: FontStyle.italic)),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: Space.xs),
           _Chips(passages: [passage], onOpen: onOpen),
         ],
       ),
@@ -291,10 +314,10 @@ class _Conflict extends StatelessWidget {
     final theme = Theme.of(context);
     Widget side(Passage p) => Expanded(
       child: Container(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.all(Space.s),
         decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: theme.colorScheme.outline),
+          borderRadius: BorderRadius.circular(Radii.chip),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,13 +379,9 @@ class _Notice extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(8),
-        ),
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: RuledPanel(
+        voice: PanelVoice.app,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

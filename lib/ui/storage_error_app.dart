@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'theme.dart';
+import 'theme/shelter_theme.dart';
 import 'widgets/shelter_app_bar.dart';
 
 /// The app's name, as on the Android launcher.
@@ -22,7 +22,8 @@ class StorageErrorApp extends StatelessWidget {
       locale: appLocale,
       supportedLocales: const [appLocale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: buildShelterTheme(),
+      theme: ShelterTheme.light,
+      darkTheme: ShelterTheme.dark,
       home: Builder(builder: (context) {
         final theme = Theme.of(context);
         return Scaffold(

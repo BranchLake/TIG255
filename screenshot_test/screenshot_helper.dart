@@ -54,8 +54,32 @@ Future<void> pumpPhone(WidgetTester tester, Widget app) async {
   await tester.pumpAndSettle();
 }
 
-/// Writes the current screen to build/screenshots/[name].png.
+/// Writes the current screen to build/screenshots/[name].png, and, when
+/// the app has a dark theme, the same screen in dark mode to
+/// build/screenshots/[name]_dark.png.
 Future<void> saveScreenshot(WidgetTester tester, String name) async {
+  await _capture(tester, name);
+  final apps = find.byType(MaterialApp);
+  if (apps.evaluate().isEmpty ||
+      tester.widget<MaterialApp>(apps.first).darkTheme == null) {
+    return;
+  }
+  tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+  await _settleTheme(tester);
+  await _capture(tester, '${name}_dark');
+  tester.platformDispatcher.clearPlatformBrightnessTestValue();
+  await _settleTheme(tester);
+}
+
+/// Lets the theme animation finish. Not pumpAndSettle: some screens show
+/// a spinner that never settles.
+Future<void> _settleTheme(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _capture(WidgetTester tester, String name) async {
   final boundary =
       _boundaryKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   await tester.runAsync(() async {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/info_banner.dart';
 import 'step_layout.dart';
 
@@ -39,7 +40,9 @@ class ModelStep extends StatelessWidget {
                 'dator från Hugging Face (litert-community/'
                 'gemma-4-E2B-it-litert-lm), kopiera den till telefonen och '
                 'välj den här.',
-                style: Theme.of(context).textTheme.bodySmall,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
             const InfoBanner(
               'Guiden med steg, bockar och källor fungerar fullt ut även '
@@ -121,37 +124,38 @@ class _DownloadPanel extends StatelessWidget {
       ModelPhase.installed =>
         ('Modellen är nedladdad', 1, Icons.check_circle_outline),
     };
+    final installed = status.phase == ModelPhase.installed;
     return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: scheme.surfaceContainerHigh,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 120),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Space.l),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
                 Icon(
                   icon,
+                  size: 32,
                   color: status.phase == ModelPhase.failed
                       ? scheme.error
-                      : scheme.onSurfaceVariant,
+                      : installed
+                          ? ShelterColors.of(context).success
+                          : scheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.s),
               ],
               Text(
                 text,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
+                style: theme.textTheme.titleMedium?.copyWith(
                   color: status.phase == ModelPhase.failed
                       ? scheme.error
-                      : scheme.onSurfaceVariant,
+                      : scheme.onSurface,
                 ),
               ),
               if (progress != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Space.m),
                 LinearProgressIndicator(value: progress),
               ],
             ],

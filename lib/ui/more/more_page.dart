@@ -9,6 +9,7 @@ import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
 import '../format.dart';
 import '../state/model_status.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
 
@@ -169,14 +170,24 @@ class MorePage extends StatelessWidget {
           _ModelCard(model: scope.model),
           _Row(title: 'Biblioteksversion', value: scope.libraryVersion ?? '–'),
         ];
+        // One paper sheet of settings on the concrete background.
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.fromLTRB(
+              Space.l, Space.l, Space.l, Space.xl),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const StorageWarningBanner(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: EdgeInsets.only(bottom: Space.m),
               ),
-              ...ListTile.divideTiles(context: context, tiles: rows),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children:
+                      ListTile.divideTiles(context: context, tiles: rows)
+                          .toList(),
+                ),
+              ),
             ],
           ),
         );
@@ -295,13 +306,14 @@ class _ModelCard extends StatelessWidget {
     final failed = phase == ModelPhase.failed;
     final wrongFile = failed && status.problem == ModelProblem.wrongFile;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Card(
-        margin: EdgeInsets.zero,
-        elevation: 0,
-        color: scheme.surfaceContainerHigh,
+      padding: const EdgeInsets.fromLTRB(Space.m, Space.xs, Space.m, Space.m),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: ShelterTheme.insetColor(scheme),
+          borderRadius: BorderRadius.circular(Radii.control),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Space.l),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -310,9 +322,13 @@ class _ModelCard extends StatelessWidget {
                 children: [
                   Icon(
                     icon,
-                    color: failed ? scheme.error : scheme.onSurfaceVariant,
+                    color: failed
+                        ? scheme.error
+                        : phase == ModelPhase.installed
+                            ? ShelterColors.of(context).success
+                            : scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Space.m),
                   Expanded(
                     child: Text(
                       text,

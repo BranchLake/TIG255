@@ -4,7 +4,9 @@ import '../../guide/step_list.dart';
 import '../../storage/storage.dart';
 import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/step_meter.dart';
 import 'guide_widgets.dart';
 import 'phase_page.dart';
 
@@ -46,15 +48,16 @@ class GuidePage extends StatelessWidget {
         final guide = scope.guide;
         final content = guide.content;
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(
+              Space.l, Space.l, Space.l, Space.xl),
           children: [
             Text(
               profileLine(scope.profile.value),
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.titleSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.l),
             if (guide.loading)
               // Static on purpose: no spinner, the load takes a moment.
               const EmptyState(icon: Icons.checklist, title: loadingTitle)
@@ -68,12 +71,12 @@ class GuidePage extends StatelessWidget {
             else ...[
               for (final note in content.steps.notesFor(null)) ...[
                 NoteCard(note: note, library: content.library),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.s),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.m),
               for (final phase in content.steps.phases) ...[
                 _PhaseCard(phase: phase, content: content, guide: guide),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.m),
               ],
             ],
           ],
@@ -83,7 +86,7 @@ class GuidePage extends StatelessWidget {
   }
 }
 
-/// "Fasrad" in Figma: the phase title, "X av Y" and a progress bar.
+/// "Fasrad" in Figma: the phase title, "X av Y" and the step meter.
 class _PhaseCard extends StatelessWidget {
   const _PhaseCard({
     required this.phase,
@@ -101,16 +104,17 @@ class _PhaseCard extends StatelessWidget {
     final steps = content.steps.stepsIn(phase.id);
     final done = guide.doneCount(steps);
     final total = steps.length;
+    final complete = total > 0 && done == total;
     return Card(
       key: ValueKey('phase-${phase.id}'),
-      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => PhasePage(phaseId: phase.id),
         )),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          padding: const EdgeInsets.fromLTRB(
+              Space.l, Space.l, Space.m, Space.l),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -123,22 +127,28 @@ class _PhaseCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Space.m),
+                  if (complete)
+                    Padding(
+                      padding: const EdgeInsets.only(right: Space.xs),
+                      child: Icon(Icons.check_circle,
+                          size: 20, color: ShelterColors.of(context).success),
+                    ),
                   Text(
                     GuidePage.countLabel(done, total),
-                    style: theme.textTheme.bodyMedium?.copyWith(
+                    style: theme.textTheme.titleSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
+                  Icon(Icons.chevron_right,
+                      color: theme.colorScheme.onSurfaceVariant),
                 ],
               ),
-              const SizedBox(height: 10),
-              ExcludeSemantics(
-                child: LinearProgressIndicator(
-                  value: total == 0 ? 0 : done / total,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
-                ),
+              const SizedBox(height: Space.m),
+              Padding(
+                padding: const EdgeInsets.only(right: Space.xs),
+                child: StepMeter(done: done, total: total),
               ),
             ],
           ),

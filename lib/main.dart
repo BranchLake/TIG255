@@ -37,7 +37,7 @@ import 'ui/state/guide_controller.dart';
 import 'ui/state/model_status.dart';
 import 'ui/state/profile_controller.dart';
 import 'ui/storage_error_app.dart';
-import 'ui/theme.dart';
+import 'ui/theme/shelter_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -417,7 +417,9 @@ class _ShelterAppState extends State<ShelterApp> {
         locale: appLocale,
         supportedLocales: const [appLocale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: buildShelterTheme(),
+        theme: ShelterTheme.light,
+        darkTheme: ShelterTheme.dark,
+        themeMode: ThemeMode.system,
         home:
             widget.home ??
             ValueListenableBuilder<ShelterProfile>(

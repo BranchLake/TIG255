@@ -18,7 +18,7 @@ class StorageWarningBanner extends StatelessWidget {
     if (AppScope.of(context).storageAvailable) return const SizedBox.shrink();
     return Padding(
       padding: padding,
-      child: const InfoBanner(text, icon: Icons.warning_amber),
+      child: const InfoBanner(text, icon: Icons.warning_amber, warning: true),
     );
   }
 }

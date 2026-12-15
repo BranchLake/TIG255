@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../library/library.dart';
 import '../state/app_scope.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/shelter_app_bar.dart';
 import '../camera/camera_check_page.dart';
 import 'guide_widgets.dart';
@@ -45,11 +46,12 @@ class StepDetailPage extends StatelessWidget {
         return Scaffold(
           appBar: ShelterAppBar(title: phase.title, showSymbol: false),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            padding: const EdgeInsets.fromLTRB(
+                Space.l, Space.l, Space.l, Space.xl),
             children: [
               Text(step.title, style: theme.textTheme.headlineSmall),
               if (figure != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: Space.l),
                 _FigureView(
                   figure: figure,
                   onTap: () => openSourcePassage(
@@ -62,15 +64,15 @@ class StepDetailPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 ConditionText(condition: condition),
               ],
-              const SizedBox(height: 16),
-              Text('Källor', style: theme.textTheme.titleSmall),
-              const SizedBox(height: 6),
+              const SizedBox(height: Space.xl),
+              Text('Källor', style: theme.textTheme.titleMedium),
+              const SizedBox(height: Space.xs),
               SourceChips(
                 library: content.library,
                 sourceIds: step.sourceIds,
                 showAll: true,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Space.xl),
               OutlinedButton.icon(
                 key: const ValueKey('open-camera-check'),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -79,13 +81,15 @@ class StepDetailPage extends StatelessWidget {
                 icon: const Icon(Icons.photo_camera_outlined),
                 label: const Text('Kamerakoll'),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: Space.s),
               Text(
                 'Resultatet är en jämförelse med bibliotekets bilder. '
                 'Kamerakoll bockar aldrig av själv.',
-                style: theme.textTheme.bodySmall,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: Space.l),
               DetailStepsSection(
                 key: ValueKey('detail-${step.id}'),
                 step: step,
@@ -96,21 +100,36 @@ class StepDetailPage extends StatelessWidget {
           ),
           bottomNavigationBar: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              padding: const EdgeInsets.fromLTRB(
+                  Space.l, Space.s, Space.l, Space.m),
               child: Card(
-                margin: EdgeInsets.zero,
-                elevation: 0,
+                // Ticked: the success colors. Open: an outlined action.
+                color: done
+                    ? ShelterColors.of(context).successContainer
+                    : null,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: theme.colorScheme.outline),
+                  borderRadius: BorderRadius.circular(Radii.control),
+                  side: BorderSide(
+                    color: done
+                        ? ShelterColors.of(context).success
+                        : theme.colorScheme.primary,
+                    width: 1.5,
+                  ),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: CheckboxListTile(
                   key: const ValueKey('mark-done'),
                   value: done,
+                  minTileHeight: Targets.primary + 8,
+                  activeColor: done ? ShelterColors.of(context).success : null,
+                  checkColor: done ? ShelterColors.of(context).successContainer : null,
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(markDoneLabel,
-                      style: theme.textTheme.titleMedium),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: done
+                            ? ShelterColors.of(context).onSuccessContainer
+                            : null,
+                      )),
                   onChanged: (v) =>
                       toggleStep(context, guide, step, v ?? false),
                 ),
@@ -134,15 +153,15 @@ class _FigureView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final label = figureLabel(figure);
+    // Library figures are drawn black on white, so the frame stays white
+    // in the dark theme too.
     return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
+      color: ShelterPalette.paper,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(Space.s),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -160,8 +179,10 @@ class _FigureView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(label, style: theme.textTheme.labelMedium),
+              const SizedBox(height: Space.s),
+              Text(label,
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: ShelterPalette.ink)),
             ],
           ),
         ),

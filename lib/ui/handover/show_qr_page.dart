@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 import '../../handover/handover.dart';
+import '../theme/shelter_theme.dart';
+import '../widgets/shelter_app_bar.dart';
 import 'handover_scope.dart';
 
 /// "Visa QR-kod": the code that hands this phone's status to another phone.
@@ -38,16 +40,20 @@ class _ShowQrPageState extends State<ShowQrPage> {
     final theme = Theme.of(context);
     final code = _code;
     return Scaffold(
-      appBar: AppBar(title: const Text('Visa QR-kod')),
+      appBar: AppBar(
+        title: const Text('Visa QR-kod'),
+        bottom: const SignalBand(),
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+            Space.l, Space.l, Space.l, Space.xl),
         children: [
           Text(
             'Låt den andra telefonen skanna koden. Då får den samma status som '
             'den här telefonen.',
             style: theme.textTheme.bodyLarge,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.l),
           if (code == null)
             Text(
               'Det gick inte att skapa koden. Försök igen.',
@@ -61,10 +67,15 @@ class _ShowQrPageState extends State<ShowQrPage> {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: AspectRatio(
                     aspectRatio: 1,
+                    // Pure black on white in both themes: that scans best.
                     child: Container(
                       key: const Key('handover-qr'),
-                      color: Colors.white,
-                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(Radii.card),
+                        border: Border.all(color: theme.colorScheme.outlineVariant),
+                      ),
+                      padding: const EdgeInsets.all(Space.m),
                       child: PrettyQrView.data(
                         data: code,
                         errorCorrectLevel: QrErrorCorrectLevel.M,
@@ -79,20 +90,30 @@ class _ShowQrPageState extends State<ShowQrPage> {
                 ),
               ),
             ),
-          const SizedBox(height: 16),
-          Text(
-            'Biblioteksversion: ${widget.service.libraryVersion}',
-            style: theme.textTheme.bodyMedium,
+          const SizedBox(height: Space.l),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.l),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Biblioteksversion: ${widget.service.libraryVersion}',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  Text(
+                    'Skapad: ${formatHandoverTime(_createdAt)}',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  Text(
+                    'Klara steg: $_doneCount',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
           ),
-          Text(
-            'Skapad: ${formatHandoverTime(_createdAt)}',
-            style: theme.textTheme.bodyMedium,
-          ),
-          Text(
-            'Klara steg: $_doneCount',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.l),
           Text(
             'Bara de steg du har bockat av i guiden följer med. Anteckningar, '
             'foton och egna steg lämnas inte över.',

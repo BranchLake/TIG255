@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../handover/handover.dart';
 import '../../storage/storage.dart';
+import '../theme/shelter_theme.dart';
+import '../widgets/shelter_app_bar.dart';
 import 'handover_scope.dart';
 import 'qr_scanner.dart';
 
@@ -90,7 +92,10 @@ class _ScanQrPageState extends State<ScanQrPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Skanna QR-kod')),
+      appBar: AppBar(
+        title: const Text('Skanna QR-kod'),
+        bottom: const SignalBand(),
+      ),
       body: switch (_phase) {
         _Phase.scanning => _scanning(context),
         _Phase.preview => _PreviewView(
@@ -143,7 +148,7 @@ class _ScanQrPageState extends State<ScanQrPage> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(Space.l),
           child: Text(
             'Rikta kameran mot QR-koden på den andra telefonen.',
             textAlign: TextAlign.center,
@@ -171,15 +176,21 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final color = switch (icon) {
+      Icons.error_outline => theme.colorScheme.error,
+      Icons.check_circle_outline => ShelterColors.of(context).success,
+      _ => theme.colorScheme.onSurfaceVariant,
+    };
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(
+          Space.xl, Space.xxl, Space.xl, Space.xl),
       children: [
-        Icon(icon, size: 48, color: theme.colorScheme.primary),
-        const SizedBox(height: 16),
-        Text(title, style: theme.textTheme.titleLarge),
-        const SizedBox(height: 8),
+        Icon(icon, size: 56, color: color),
+        const SizedBox(height: Space.l),
+        Text(title, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: Space.s),
         Text(text, style: theme.textTheme.bodyLarge),
-        const SizedBox(height: 24),
+        const SizedBox(height: Space.xl),
         Align(alignment: Alignment.centerLeft, child: action),
       ],
     );
@@ -224,23 +235,36 @@ class _PreviewView extends StatelessWidget {
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Space.l),
             children: [
               Text('Koden innehåller', style: theme.textTheme.titleLarge),
-              const SizedBox(height: 12),
-              _Fact('Klara steg', '${preview.doneCount}'),
-              _Fact(
-                'Senast klart',
-                latest == null ? '–' : formatHandoverTime(latest),
+              const SizedBox(height: Space.m),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: Space.l, vertical: Space.s),
+                  child: Column(
+                    children: [
+                      _Fact('Klara steg', '${preview.doneCount}'),
+                      _Fact(
+                        'Senast klart',
+                        latest == null ? '–' : formatHandoverTime(latest),
+                      ),
+                      _Fact('Biblioteksversion', preview.libraryVersion),
+                      _Fact('Utgåva', preview.editionId ?? '–'),
+                    ],
+                  ),
+                ),
               ),
-              _Fact('Biblioteksversion', preview.libraryVersion),
-              _Fact('Utgåva', preview.editionId ?? '–'),
-              const SizedBox(height: 16),
+              const SizedBox(height: Space.l),
               for (final w in warnings)
                 Card(
+                  margin: const EdgeInsets.only(bottom: Space.s),
                   color: theme.colorScheme.errorContainer,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(Radii.control)),
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(Space.m),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -266,7 +290,8 @@ class _PreviewView extends StatelessWidget {
         ),
         SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+                Space.l, Space.s, Space.l, Space.l),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,10 +323,13 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: Space.s - 2),
       child: Row(
         children: [
-          Expanded(child: Text(label)),
+          Expanded(
+            child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          ),
+          const SizedBox(width: Space.m),
           Text(value, style: Theme.of(context).textTheme.titleMedium),
         ],
       ),

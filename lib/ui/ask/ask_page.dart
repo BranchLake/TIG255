@@ -7,6 +7,7 @@ import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/empty_state.dart';
 import 'answer_view.dart';
 
@@ -243,20 +244,29 @@ class _AskPageState extends State<AskPage> {
                   },
                 ),
         ),
-        Material(
-          elevation: 2,
-          color: theme.colorScheme.surface,
+        // The composer: a paper strip with a hairline above, no shadow.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: ShelterTheme.cardColor(theme.colorScheme),
+            border: Border(
+                top: BorderSide(color: theme.colorScheme.outlineVariant)),
+          ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(
+                  Space.s, Space.s, Space.s, Space.s),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _LevelToggle(
-                    value: _thinking,
-                    onChanged: (v) => setState(() => _thinking = v),
+                  Padding(
+                    padding: const EdgeInsets.only(
+                        left: Space.xs, bottom: Space.xs),
+                    child: _LevelToggle(
+                      value: _thinking,
+                      onChanged: (v) => setState(() => _thinking = v),
+                    ),
                   ),
                   if (_photos.isNotEmpty)
                     SizedBox(
@@ -274,7 +284,7 @@ class _AskPageState extends State<AskPage> {
                       ),
                     ),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       IconButton(
                         tooltip: 'Lägg till foto',
@@ -290,13 +300,18 @@ class _AskPageState extends State<AskPage> {
                           textInputAction: TextInputAction.newline,
                           decoration: const InputDecoration(
                             hintText: AskPage.hint,
-                            border: OutlineInputBorder(),
-                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(
+                                horizontal: Space.l, vertical: Space.m),
                           ),
                         ),
                       ),
+                      const SizedBox(width: Space.xs),
                       IconButton.filled(
                         tooltip: 'Skicka',
+                        iconSize: 22,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size.square(Targets.min + 4),
+                        ),
                         icon: const Icon(Icons.send),
                         onPressed: _unavailable != null ? null : _send,
                       ),
@@ -322,7 +337,11 @@ class _LevelToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return SegmentedButton<ThinkingLevel>(
       showSelectedIcon: false,
-      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      style: const ButtonStyle(
+        minimumSize: WidgetStatePropertyAll(Size(0, Targets.min - 8)),
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
       segments: const [
         ButtonSegment(value: ThinkingLevel.snabb, label: Text('Snabb')),
         ButtonSegment(value: ThinkingLevel.grundlig, label: Text('Grundlig')),
@@ -388,10 +407,10 @@ class _UnavailableBanner extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       key: const ValueKey('ask-unavailable'),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(Radii.control),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,10 +451,18 @@ class _TurnView extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: Container(
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(left: Space.xxl),
+            padding: const EdgeInsets.symmetric(
+                horizontal: Space.l, vertical: Space.m),
+            // The user's own words: blue, squared toward the speaker.
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(Radii.card),
+                topRight: Radius.circular(Radii.card),
+                bottomLeft: Radius.circular(Radii.card),
+                bottomRight: Radius.circular(Radii.mark),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,7 +493,7 @@ class _TurnView extends StatelessWidget {
                   ),
                 Text(
                   turn.question,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onPrimaryContainer,
                   ),
                 ),
@@ -514,10 +541,11 @@ class _ErrorCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       key: const ValueKey('ask-error'),
-      margin: EdgeInsets.zero,
       color: theme.colorScheme.errorContainer,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.card)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.l),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -539,6 +567,9 @@ class _ErrorCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.onErrorContainer,
+              ),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
               label: const Text(AskPage.retry),

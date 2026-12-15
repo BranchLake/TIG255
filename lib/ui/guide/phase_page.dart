@@ -4,8 +4,10 @@ import '../../guide/step_list.dart';
 import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
 import '../state/model_status.dart';
+import '../theme/shelter_theme.dart';
 import '../widgets/info_banner.dart';
 import '../widgets/shelter_app_bar.dart';
+import '../widgets/step_meter.dart';
 import 'guide_widgets.dart';
 import 'step_detail_page.dart';
 
@@ -46,21 +48,27 @@ class PhasePage extends StatelessWidget {
           final guide = scope.guide;
           final steps = content.steps.stepsIn(phase.id);
           final notes = content.steps.notesFor(phase.id);
+          final done = guide.doneCount(steps);
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+                Space.l, Space.l, Space.l, Space.xl),
             children: [
               if (scope.model.aiMode == AiMode.none) ...[
                 const InfoBanner(noAiBanner),
-                const SizedBox(height: 12),
+                const SizedBox(height: Space.l),
               ],
               Text(
-                doneLabel(guide.doneCount(steps), steps.length),
-                style: theme.textTheme.titleSmall,
+                doneLabel(done, steps.length),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Space.s),
+              StepMeter(done: done, total: steps.length, height: 12),
+              const SizedBox(height: Space.l),
               for (final note in notes) ...[
                 NoteCard(note: note, library: content.library),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.s),
               ],
               for (final step in steps) ...[
                 _StepCard(
@@ -69,7 +77,7 @@ class PhasePage extends StatelessWidget {
                   content: content,
                   guide: guide,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.s),
               ],
             ],
           );
@@ -103,14 +111,16 @@ class _StepCard extends StatelessWidget {
     final theme = Theme.of(context);
     final done = guide.isDone(step.id);
     final condition = step.appliesTo;
+    final scheme = theme.colorScheme;
     return Card(
       key: ValueKey('step-${step.id}'),
-      margin: EdgeInsets.zero,
+      // A ticked step steps back: no fill, so open steps stand out.
+      color: done ? scheme.surface : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _openDetail(context),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+          padding: const EdgeInsets.fromLTRB(Space.xs, Space.xs, Space.xs, Space.s),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -128,19 +138,18 @@ class _StepCard extends StatelessWidget {
                     children: [
                       Text(
                         step.title,
-                        style: theme.textTheme.bodyLarge?.copyWith(
+                        style: theme.textTheme.titleMedium?.copyWith(
                           decoration:
                               done ? TextDecoration.lineThrough : null,
-                          color: done
-                              ? theme.colorScheme.onSurfaceVariant
-                              : null,
+                          color: done ? scheme.onSurfaceVariant : null,
+                          fontWeight: done ? FontWeight.w500 : null,
                         ),
                       ),
                       DependsOnHint(
                           step: step, steps: content.steps, guide: guide),
                       if (condition != null)
                         ConditionText(condition: condition),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: Space.xs),
                       SourceChips(
                         library: content.library,
                         sourceIds: step.sourceIds,
@@ -153,7 +162,7 @@ class _StepCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Icon(Icons.chevron_right,
-                    color: theme.colorScheme.onSurfaceVariant),
+                    color: scheme.onSurfaceVariant),
               ),
             ],
           ),

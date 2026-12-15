@@ -7,6 +7,7 @@ import 'package:shelter/equipment/equipment_pickers.dart';
 import 'package:shelter/library/library.dart';
 import 'package:shelter/ui/camera/camera_check_page.dart';
 import 'package:shelter/ui/camera/camera_scope.dart';
+import 'package:shelter/ui/theme/shelter_theme.dart';
 import 'package:shelter/vision/figure_index.dart';
 
 import '../../vision/vision_fakes.dart';
@@ -34,6 +35,8 @@ Widget cameraApp({
   Uint8List? photo,
 }) =>
     MaterialApp(
+      theme: ShelterTheme.light,
+      darkTheme: ShelterTheme.dark,
       home: CameraScope(
         index: index,
         pickers: FakePickers(photo),
