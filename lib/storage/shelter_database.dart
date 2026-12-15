@@ -66,6 +66,34 @@ class ShelterDatabase {
   /// The schema version of the open database.
   int get schemaVersionOnDisk => _db.userVersion;
 
+  /// Runs [body] as one all-or-nothing transaction (BEGIN IMMEDIATE). It
+  /// commits when [body] returns and rolls back when it throws, then
+  /// rethrows. Nested calls just run [body] in the outer transaction.
+  ///
+  /// Do not call store methods that start their own transaction inside
+  /// [body] (for example `progress.replaceAll`).
+  T transaction<T>(T Function() body) {
+    if (_inTransaction) return body();
+    _db.execute('BEGIN IMMEDIATE');
+    _inTransaction = true;
+    try {
+      final result = body();
+      _db.execute('COMMIT');
+      return result;
+    } catch (_) {
+      try {
+        _db.execute('ROLLBACK');
+      } catch (_) {
+        // Keep the original error.
+      }
+      rethrow;
+    } finally {
+      _inTransaction = false;
+    }
+  }
+
+  bool _inTransaction = false;
+
   /// Closes the database. The object must not be used afterwards.
   void close() => _db.close();
 }

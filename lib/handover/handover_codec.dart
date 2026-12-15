@@ -99,7 +99,14 @@ abstract final class HandoverCodec {
 
   /// Encodes [payload]. Throws [ArgumentError] if it has duplicate or empty
   /// step ids, or if the result would not fit in a QR code.
-  static String encode(HandoverPayload payload) {
+  ///
+  /// So that [decode] always accepts what this writes, a doneAt before 1970
+  /// or after [now] (the sender's clock, default the current time) is
+  /// clamped into that range, and a construction year outside what
+  /// [decode] accepts is left out.
+  static String encode(HandoverPayload payload, {DateTime? now}) {
+    final nowSeconds = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+    final nowYear = (now ?? DateTime.now()).toUtc().year;
     final ids = <String>{};
     for (final e in payload.steps) {
       if (e.stepId.isEmpty || !ids.add(e.stepId)) {
@@ -107,15 +114,22 @@ abstract final class HandoverCodec {
       }
     }
     final seconds = [
-      for (final e in payload.steps) e.doneAt.millisecondsSinceEpoch ~/ 1000,
+      for (final e in payload.steps)
+        (e.doneAt.millisecondsSinceEpoch ~/ 1000).clamp(
+          0,
+          nowSeconds < 0 ? 0 : nowSeconds,
+        ),
     ];
+    final year = payload.constructionYear;
+    final yearOk =
+        year != null && year >= firstConstructionYear && year <= nowYear + 1;
     final base = seconds.isEmpty
         ? 0
         : seconds.reduce((a, b) => a < b ? a : b);
     final json = jsonEncode({
       'l': payload.libraryVersion,
       'e': ?payload.editionId,
-      'y': ?payload.constructionYear,
+      'y': ?(yearOk ? year : null),
       't': base,
       's': [
         for (var i = 0; i < payload.steps.length; i++)

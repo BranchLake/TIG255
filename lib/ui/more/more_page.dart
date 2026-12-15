@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/switching_analyzer.dart';
 import '../../storage/storage.dart';
+import '../handover/handover_scope.dart';
+import '../handover/scan_qr_page.dart';
+import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
 import '../widgets/storage_warning_banner.dart';
@@ -19,11 +23,60 @@ class MorePage extends StatelessWidget {
         ModelPhase.notInstalled || ModelPhase.failed => 'Inte nedladdad',
       };
 
+  static String preferenceText(AiModePreference p) => switch (p) {
+        AiModePreference.auto => 'Automatiskt',
+        AiModePreference.onlineOnly => 'Endast online',
+        AiModePreference.onDeviceOnly => 'Endast på telefonen',
+      };
+
+  /// The row's value: "Auto" as in Figma; the dialog spells it out.
+  static String valueText(AiModePreference p) =>
+      p == AiModePreference.auto ? 'Auto' : preferenceText(p);
+
+  Widget _aiModeRow(BuildContext context, SwitchingAnalyzer? switching) {
+    if (switching == null) {
+      return const _Row(title: 'AI-läge', value: 'Auto');
+    }
+    return _Row(
+      title: 'AI-läge',
+      value: valueText(switching.preference.value),
+      onTap: () async {
+        final chosen = await showDialog<AiModePreference>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('AI-läge'),
+            children: [
+              RadioGroup<AiModePreference>(
+                groupValue: switching.preference.value,
+                onChanged: (v) => Navigator.of(context).pop(v),
+                child: Column(
+                  children: [
+                    for (final p in AiModePreference.values)
+                      RadioListTile<AiModePreference>(
+                        value: p,
+                        title: Text(preferenceText(p)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        if (chosen != null) switching.preference.value = chosen;
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
+    final handover = HandoverScope.maybeOf(context);
     return ListenableBuilder(
-      listenable: Listenable.merge([scope.profile, scope.model]),
+      listenable: Listenable.merge([
+        scope.profile,
+        scope.model,
+        ?scope.switching?.preference,
+      ]),
       builder: (context, _) {
         final ShelterProfile profile = scope.profile.value;
         final name = profile.name?.trim() ?? '';
@@ -35,13 +88,33 @@ class MorePage extends StatelessWidget {
               builder: (_) => const ProfileEditPage(),
             )),
           ),
-          const _Row(
-            title: 'Överlämning med QR',
-            subtitle: 'Kommer senare',
-            value: 'Visa / skanna',
-            enabled: false,
-          ),
-          const _Row(title: 'AI-läge', value: 'Auto'),
+          if (handover == null)
+            const _Row(
+              title: 'Överlämning med QR',
+              subtitle: 'Kommer senare',
+              value: 'Visa / skanna',
+              enabled: false,
+            )
+          else ...[
+            _Row(
+              title: 'Visa QR-kod',
+              value: 'Lämna över status',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ShowQrPage(service: handover.service),
+              )),
+            ),
+            _Row(
+              title: 'Skanna QR-kod',
+              value: 'Ta emot status',
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ScanQrPage(
+                  service: handover.service,
+                  onApplied: handover.onApplied,
+                ),
+              )),
+            ),
+          ],
+          _aiModeRow(context, scope.switching),
           const _Row(title: 'Tankenivå', value: 'Snabb'),
           _Row(
             title: 'Modellstatus',

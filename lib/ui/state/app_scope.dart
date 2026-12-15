@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
+import '../../ai/switching_analyzer.dart';
 import '../../equipment/equipment_controller.dart';
 import 'guide_controller.dart';
 import 'model_status.dart';
@@ -17,6 +18,7 @@ class AppScope extends InheritedWidget {
     required this.libraryVersion,
     this.storageAvailable = true,
     this.analyzer,
+    this.switching,
     this.equipment,
     required super.child,
   });
@@ -37,6 +39,11 @@ class AppScope extends InheritedWidget {
   /// (no key in this build, or the library didn't load).
   final Analyzer? analyzer;
 
+  /// The analyzer when it switches between Gemini and Gemma. Feeds the AI
+  /// status chip and the AI mode setting in Mer. Null: the chip follows the
+  /// model status.
+  final SwitchingAnalyzer? switching;
+
   /// The user's photos and documents, or null while they aren't ready
   /// (the step list is still loading) or in tests.
   final EquipmentController? equipment;
@@ -55,5 +62,6 @@ class AppScope extends InheritedWidget {
       libraryVersion != oldWidget.libraryVersion ||
       storageAvailable != oldWidget.storageAvailable ||
       analyzer != oldWidget.analyzer ||
+      switching != oldWidget.switching ||
       equipment != oldWidget.equipment;
 }

@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../../ai/model_installer.dart';
+import '../../ai/switching_analyzer.dart' show AiMode;
+
+export '../../ai/switching_analyzer.dart' show AiMode;
 
 /// Where the on-device model is.
 enum ModelPhase {
@@ -35,10 +38,6 @@ class ModelStatus {
   /// Technical error from the last failed download. Never shown as is.
   final Object? error;
 }
-
-/// The engine the AI-status chip shows (README §5). Online AI (Gemini)
-/// doesn't exist yet, and mode switching comes in Issue #7.
-enum AiMode { none, onDevice, online }
 
 /// Shared model state: read by the setup flow, the AI-status chip and Mer.
 ///

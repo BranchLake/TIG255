@@ -21,6 +21,7 @@ class AgentAnalyzer implements Analyzer {
     required SectionSource sections,
     required this.libraryVersion,
     List<AgentTool> extraTools = const [],
+    this.maxRounds,
   }) : tools = [
          SearchLibraryTool(retriever, sections),
          GetSectionTool(sections),
@@ -30,6 +31,14 @@ class AgentAnalyzer implements Analyzer {
   final ChatEngine engine;
   final String libraryVersion;
   final List<AgentTool> tools;
+
+  /// Upper limit on tool rounds per thinking level. Null: the search cap
+  /// plus [extraRounds] (Gemini). Gemma passes [onDeviceMaxRounds].
+  final int Function(ThinkingLevel level)? maxRounds;
+
+  /// Offline caps (README §3): Snabb 2 rounds, Grundlig 10.
+  static int onDeviceMaxRounds(ThinkingLevel level) =>
+      level == ThinkingLevel.snabb ? 2 : 10;
 
   /// Tool rounds allowed beyond the search cap (for `get_section`).
   static const extraRounds = 3;
@@ -52,7 +61,8 @@ class AgentAnalyzer implements Analyzer {
 
     var searches = 0;
     var draft = '';
-    for (var round = 0; round < cap + extraRounds; round++) {
+    final limit = maxRounds?.call(request.thinkingLevel) ?? cap + extraRounds;
+    for (var round = 0; round < limit; round++) {
       final reply = await engine.toolTurn(
         conversation,
         tools: specs,

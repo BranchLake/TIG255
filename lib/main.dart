@@ -4,16 +4,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'ai/analyzer.dart';
-import 'ai/gemini/gemini_analyzer.dart';
+import 'agent/agent_analyzer.dart';
+import 'agent/tools.dart';
 import 'ai/gemini/gemini_config.dart';
+import 'ai/gemini/gemini_engine.dart';
+import 'ai/gemma/edge_ai_runtime.dart';
+import 'ai/gemma/gemma_engine.dart';
+import 'ai/switching_analyzer.dart';
 import 'ai/gemma_service.dart';
 import 'ai/model_installer.dart';
 import 'equipment/equipment_controller.dart';
 import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
+import 'handover/handover.dart';
 import 'library/library.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
+import 'ui/handover/handover_scope.dart';
 import 'ui/setup/setup_flow.dart';
 import 'ui/shell/main_shell.dart';
 import 'ui/state/app_scope.dart';
@@ -163,23 +170,48 @@ class _ShelterAppState extends State<ShelterApp> {
     pending: widget.loadingGuide,
   );
 
-  Analyzer? _defaultAnalyzer;
+  SwitchingAnalyzer? _defaultAnalyzer;
   LibraryRepository? _analyzerLibrary;
 
-  /// Gemini on the bundled library; null without a key or a library.
+  /// Gemini when online, Gemma on the phone otherwise. Null without a
+  /// library. Without a Gemini key the online side is unavailable.
   Analyzer? _analyzer() {
     if (widget.analyzer != null) return widget.analyzer;
     final library = _guide.content?.library;
-    if (library == null || GeminiConfig.apiKey.isEmpty) return null;
+    if (library == null) return null;
+    // A fake installer (tests) and no Gemini key: no engine can answer, and
+    // the real Gemma runtime would only report "unsupported".
+    if (widget.installer != null && GeminiConfig.apiKey.isEmpty) return null;
     if (!identical(library, _analyzerLibrary)) {
       _analyzerLibrary = library;
-      _defaultAnalyzer = GeminiAnalyzer(
-        library: library,
-        retriever: KeywordSearch(library),
-      );
+      _model.removeListener(_refreshAi);
+      _defaultAnalyzer?.dispose();
+      final retriever = KeywordSearch(library);
+      final sections = RepositorySectionSource(library);
+      final version = library.libraryVersion;
+      _defaultAnalyzer = SwitchingAnalyzer(
+        online: AgentAnalyzer(
+          engine: GeminiEngine(),
+          retriever: retriever,
+          sections: sections,
+          libraryVersion: version,
+        ),
+        onDevice: AgentAnalyzer(
+          engine: GemmaEngine(EdgeAiGemmaRuntime()),
+          retriever: retriever,
+          sections: sections,
+          libraryVersion: version,
+          maxRounds: AgentAnalyzer.onDeviceMaxRounds,
+        ),
+        probe: ConnectivityNetworkProbe(),
+      )..start();
+      _model.addListener(_refreshAi);
     }
     return _defaultAnalyzer;
   }
+
+  /// The model may have been downloaded: let the chip notice.
+  void _refreshAi() => _defaultAnalyzer?.refresh();
 
   late EquipmentController? _equipment = widget.equipment;
 
@@ -201,6 +233,8 @@ class _ShelterAppState extends State<ShelterApp> {
   @override
   void dispose() {
     _profile.dispose();
+    _model.removeListener(_refreshAi);
+    _defaultAnalyzer?.dispose();
     _model.dispose();
     _guide.dispose();
     if (widget.equipment == null) _equipment?.dispose();
@@ -216,6 +250,38 @@ class _ShelterAppState extends State<ShelterApp> {
   }
 
   Widget _build(BuildContext context) {
+    final app = _appScope(context);
+    final content = _guide.content;
+    final version = widget.libraryVersion ?? content?.library.libraryVersion;
+    if (content == null || version == null) return app;
+    return HandoverScope(
+      service: _handover(content, version),
+      onApplied: (p) {
+        _profile.value = p;
+        _guide.reload();
+      },
+      child: app,
+    );
+  }
+
+  HandoverService? _handoverService;
+
+  HandoverService _handover(GuideContent content, String version) {
+    final old = _handoverService;
+    if (old != null &&
+        identical(old.stepList, content.steps) &&
+        old.libraryVersion == version) {
+      return old;
+    }
+    return _handoverService = HandoverService(
+      database: widget.database,
+      stepList: content.steps,
+      libraryVersion: version,
+    );
+  }
+
+  Widget _appScope(BuildContext context) {
+    final analyzer = _analyzer();
     return AppScope(
       profile: _profile,
       model: _model,
@@ -223,7 +289,8 @@ class _ShelterAppState extends State<ShelterApp> {
       libraryVersion:
           widget.libraryVersion ?? _guide.content?.library.libraryVersion,
       storageAvailable: widget.storageAvailable,
-      analyzer: _analyzer(),
+      analyzer: analyzer,
+      switching: analyzer is SwitchingAnalyzer ? analyzer : null,
       equipment: _equipment,
       child: MaterialApp(
         title: appTitle,

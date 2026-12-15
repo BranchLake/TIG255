@@ -10,6 +10,7 @@ class HandoverPreview {
     required this.payload,
     required List<ProgressEntry> entries,
     required this.libraryVersionDiffers,
+    required this.editionDiffers,
     required List<String> unknownStepIds,
     required this.addedCount,
     required this.changedCount,
@@ -39,6 +40,10 @@ class HandoverPreview {
   /// True when the sender's library version differs from this phone's.
   /// Warn, but importing is still allowed.
   final bool libraryVersionDiffers;
+
+  /// True when the code has an edition that differs from this phone's step
+  /// list. Warn: the steps may not match. Importing is still allowed.
+  final bool editionDiffers;
 
   /// Step ids in the code that this phone's step list does not have. They
   /// are dropped.
@@ -101,7 +106,8 @@ class HandoverService {
   }
 
   /// The string to show as a QR code.
-  String buildCode() => HandoverCodec.encode(currentPayload());
+  String buildCode() =>
+      HandoverCodec.encode(currentPayload(), now: _clock());
 
   /// Decodes [scanned] and compares it with this phone's state. Writes
   /// nothing. Throws [HandoverException] if the code can't be used.
@@ -141,6 +147,8 @@ class HandoverService {
       payload: payload,
       entries: known,
       libraryVersionDiffers: payload.libraryVersion != libraryVersion,
+      editionDiffers:
+          payload.editionId != null && payload.editionId != stepList.edition,
       unknownStepIds: unknown,
       addedCount: added,
       changedCount: changed,
@@ -152,28 +160,25 @@ class HandoverService {
   /// the sender's construction year and edition when the code has them.
   /// Name, places and setup state are kept. Returns the saved profile.
   ///
-  /// All or nothing: the progress is replaced in one transaction, and if
-  /// saving the profile then fails, the old progress is put back before
-  /// the error is rethrown.
+  /// All or nothing: progress and profile are written in one database
+  /// transaction, so if anything fails, this phone is left unchanged.
   ShelterProfile apply(HandoverPreview preview) {
-    final before = database.progress.all();
-    database.progress.replaceAll(preview.entries);
-
-    final year = preview.constructionYear;
-    final edition = preview.editionId;
-    if (year == null && edition == null) return database.profile.read();
-    try {
+    return database.transaction(() {
+      database.progress.clear();
+      for (final e in preview.entries) {
+        database.progress.markDone(e.stepId, at: e.doneAt);
+      }
+      final year = preview.constructionYear;
+      final edition = preview.editionId;
       final profile = database.profile.read();
+      if (year == null && edition == null) return profile;
       return database.profile.save(
         profile.copyWith(
           constructionYear: year ?? profile.constructionYear,
           editionId: edition ?? profile.editionId,
         ),
       );
-    } catch (_) {
-      database.progress.replaceAll(before);
-      rethrow;
-    }
+    });
   }
 
   static int _seconds(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;

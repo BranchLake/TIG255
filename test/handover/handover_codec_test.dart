@@ -36,7 +36,7 @@ void main() {
   group('encode and decode', () {
     test('round trip keeps every field', () {
       final payload = allStepsDone();
-      final code = HandoverCodec.encode(payload);
+      final code = HandoverCodec.encode(payload, now: now.add(const Duration(days: 2)));
       expect(code, startsWith('SR48H1:'));
       expect(code, matches(RegExp(r'^SR48H1:[A-Za-z0-9_-]+$')));
 

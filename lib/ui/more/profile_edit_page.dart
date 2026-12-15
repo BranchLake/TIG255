@@ -20,6 +20,7 @@ class ProfileEditPage extends StatelessWidget {
       body: ProfileForm(
         initial: profile.value,
         submitLabel: 'Spara',
+        guessYearInForm: true,
         onSubmit: (values) {
           final messenger = ScaffoldMessenger.of(context);
           try {

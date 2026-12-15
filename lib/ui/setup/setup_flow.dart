@@ -97,6 +97,11 @@ class _SetupFlowState extends State<SetupFlow> {
         ),
       _ => ConstructionYearStep(
           onBack: () => _goTo(1),
+          onYearChosen: (year) => _finish((
+            name: draft.name,
+            places: draft.places,
+            constructionYear: year,
+          )),
           onContinueWithoutYear: () => _finish((
             name: draft.name,
             places: draft.places,

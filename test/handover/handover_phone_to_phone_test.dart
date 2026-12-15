@@ -269,28 +269,17 @@ void main() {
       expect(b.progress.asMap().keys, [list.steps[0].id]);
     });
 
-    test(
-      'a doneAt before 1970 builds a code the receiver refuses (finding)',
-      () {
-        final a =
-            mem()
-              ..progress.markDone(
-                list.steps[0].id,
-                at: DateTime.utc(1969, 12, 31),
-              );
-        final code = svc(a).buildCode(); // encode accepts it ...
-        expect(
-          () => svc(mem()).preview(code), // ... decode refuses it.
-          throwsA(
-            isA<HandoverException>().having(
-              (e) => e.kind,
-              'kind',
-              HandoverErrorKind.corrupt,
-            ),
-          ),
-        );
-      },
-    );
+    test('a doneAt before 1970 is clamped, so the receiver accepts it', () {
+      final a =
+          mem()
+            ..progress.markDone(
+              list.steps[0].id,
+              at: DateTime.utc(1969, 12, 31),
+            );
+      final preview = svc(mem()).preview(svc(a).buildCode());
+      expect(preview.entries.single.stepId, list.steps[0].id);
+      expect(preview.entries.single.doneAt, DateTime.utc(1970));
+    });
 
     test(
       'an edition the receiver has no step list for is copied (finding)',
@@ -417,7 +406,7 @@ void main() {
       expect(again.progress.asMap().keys, [list.steps[4].id]);
     });
 
-    test('if the restore also fails, B is left half-applied (finding)', () {
+    test('when both a progress insert and a profile update fail, B is unchanged (transaction)', () {
       b.profile.save(const ShelterProfile(constructionYear: 2001));
       b.progress.markDone(list.steps[4].id, at: now);
       raw.execute(
@@ -429,8 +418,8 @@ void main() {
       );
       final p = svc(b).preview(codeFromA());
       expect(() => svc(b).apply(p), throwsA(isA<SqliteException>()));
-      // Expected: progress unchanged. Actual: A's progress, old profile.
-      expect(b.progress.asMap().keys, [list.steps[0].id]);
+      // The transaction rolls everything back: B keeps its own state.
+      expect(b.progress.asMap().keys, [list.steps[4].id]);
       expect(b.profile.read().constructionYear, 2001);
     });
   });

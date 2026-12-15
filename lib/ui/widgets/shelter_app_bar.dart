@@ -49,7 +49,7 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     final titleWidth = width(title, style, maxTitleScale);
-    final chipWidth = width(AiStatusChip.label(AppScope.of(context).model.aiMode),
+    final chipWidth = width(AiStatusChip.label(AiStatusChip.currentMode(AppScope.of(context))),
             Theme.of(context).textTheme.labelMedium, AiStatusChip.maxLabelScale) +
         AiStatusChip.chromeWidth;
     final leading = showSymbol
@@ -63,7 +63,12 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: AiStatusChip.listenableFor(AppScope.of(context)),
+        builder: (context, _) => _build(context),
+      );
+
+  Widget _build(BuildContext context) {
     final titleStyle = Theme.of(context)
         .textTheme
         .titleLarge!

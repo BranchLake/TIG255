@@ -84,6 +84,19 @@ class GuideController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reads the ticked steps from the database again, e.g. after a QR
+  /// handover replaced them.
+  void reload() {
+    try {
+      _done
+        ..clear()
+        ..addAll(_progress.asMap().keys);
+    } catch (e) {
+      debugPrint('Could not read progress: $e');
+    }
+    notifyListeners();
+  }
+
   bool isDone(String stepId) => _done.contains(stepId);
 
   /// How many of [steps] are ticked.

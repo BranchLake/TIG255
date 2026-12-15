@@ -55,6 +55,23 @@ class GemmaService implements ModelInstaller {
     ).withProgress(onProgress ?? (_) {}).install();
   }
 
+  /// The loaded model, loaded once. Switching [supportImage] reloads it,
+  /// because the vision encoder is chosen when the model is created.
+  Future<InferenceModel> loadModel({bool supportImage = false}) async {
+    await install();
+    if (_model != null && _modelHasImage != supportImage) {
+      await _model!.close();
+      _model = null;
+    }
+    _modelHasImage = supportImage;
+    return _model ??= await FlutterEdgeAi.getActiveModel(
+      maxTokens: 4096,
+      supportImage: supportImage,
+    );
+  }
+
+  bool _modelHasImage = false;
+
   /// Loads the model (once) and starts a new conversation.
   /// The caller must close the returned chat when it is done with it.
   Future<InferenceChat> openChat() async {

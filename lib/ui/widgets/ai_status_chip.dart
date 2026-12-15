@@ -33,12 +33,22 @@ class AiStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final model = AppScope.of(context).model;
-    return ValueListenableBuilder<ModelStatus>(
-      valueListenable: model,
-      builder: (context, _, _) => _chip(context, model.aiMode),
+    final scope = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: listenableFor(scope),
+      builder: (context, _) => _chip(context, currentMode(scope)),
     );
   }
+
+  /// The mode to show: the switching analyzer's, else the model's.
+  static AiMode currentMode(AppScope scope) =>
+      scope.switching?.mode.value ?? scope.model.aiMode;
+
+  /// What the chip depends on.
+  static Listenable listenableFor(AppScope scope) => Listenable.merge([
+        scope.model,
+        ?scope.switching?.mode,
+      ]);
 
   Widget _chip(BuildContext context, AiMode mode) {
     final scheme = Theme.of(context).colorScheme;

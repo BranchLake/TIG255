@@ -178,12 +178,26 @@ void main() {
       return db;
     }
 
-    testWidgets('shows no invented guesses', (tester) async {
+    testWidgets('without AI shows the Swedish notice and no invented guesses', (
+      tester,
+    ) async {
       await goToStep3(tester);
 
       expect(find.text('Steg 3 av 3'), findsOneWidget);
       expect(find.text('Vilket byggår stämmer bäst?'), findsOneWidget);
-      expect(find.textContaining('finns inte i appen än'), findsOneWidget);
+      expect(find.text('Gissa byggåret'), findsOneWidget);
+      await tester.tap(find.text('Gissa byggåret'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('inte tillgänglig just nu'),
+        findsOneWidget,
+      );
+      expect(find.text('Hoppa över'), findsOneWidget);
+      expect(find.text('Föreslå byggår'), findsNothing);
+      expect(
+        find.text('Kontrollera – skiljer sig mellan årgångar'),
+        findsNothing,
+      );
       for (final word in ['Hög', 'Medel', 'Låg']) {
         expect(find.text(word), findsNothing);
       }

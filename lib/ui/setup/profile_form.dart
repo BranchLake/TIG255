@@ -1,6 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../guide/edition_rule.dart';
+import '../guide/source_passage_page.dart';
+import '../state/app_scope.dart';
+import '../widgets/source_chip.dart';
+import 'year_guess_page.dart';
+
 import '../../storage/storage.dart';
 import 'profile_validation.dart';
 import 'step_layout.dart';
@@ -19,7 +25,13 @@ class ProfileForm extends StatefulWidget {
     required this.onSubmit,
     this.stepLabel,
     this.onUnknownYear,
+    this.guessYearInForm = false,
   });
+
+  /// In the profile editor: "Vet inte byggåret" opens the guess flow and
+  /// puts the chosen year in the field, and the rule set for the year is
+  /// shown under it. Takes the place of [onUnknownYear].
+  final bool guessYearInForm;
 
   /// Values to start with.
   final ShelterProfile initial;
@@ -51,6 +63,20 @@ class _ProfileFormState extends State<ProfileForm> {
       text: widget.initial.constructionYear?.toString() ?? '');
 
   bool _skipYearCheck = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _year.addListener(() {
+      if (widget.guessYearInForm) setState(() {});
+    });
+  }
+
+  Future<void> _guessYear() async {
+    final year = await pickYearWithGuess(context);
+    if (year == null || !mounted) return;
+    _year.text = year.toString();
+  }
 
   @override
   void dispose() {
@@ -132,7 +158,13 @@ class _ProfileFormState extends State<ProfileForm> {
               decoration: const InputDecoration(hintText: 'T.ex. 1972'),
             ),
           ),
-          if (widget.onUnknownYear != null)
+          if (widget.guessYearInForm) ...[
+            _RuleSetInfo(year: int.tryParse(_year.text.trim())),
+            OutlinedButton(
+              onPressed: _guessYear,
+              child: const Text('Hjälp mig gissa byggåret'),
+            ),
+          ] else if (widget.onUnknownYear != null)
             OutlinedButton(
               onPressed: _unknownYear,
               child: const Text('Vet inte byggåret'),
@@ -169,6 +201,61 @@ class _LabeledField extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         child,
+      ],
+    );
+  }
+}
+
+/// "Byggt enligt TB 78 (typ 2)" with the SK16:1 source chip, for a valid
+/// year. Nothing for an empty or out-of-range year.
+class _RuleSetInfo extends StatelessWidget {
+  const _RuleSetInfo({required this.year});
+
+  final int? year;
+
+  static const ruleSetKey = Key('profile-rule-set');
+
+  @override
+  Widget build(BuildContext context) {
+    final y = year;
+    final match = y == null || y < 1000 ? null : EditionRule.forYear(y);
+    if (match == null) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final library = AppScope.of(context).guide.content?.library;
+    return Column(
+      key: ruleSetKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Byggt enligt ${match.ruleSetName} (typ ${match.shelterType})',
+          style: theme.textTheme.titleSmall,
+        ),
+        if (match.ambiguous)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Kontrollera – skiljer sig mellan årgångar '
+              '(${match.otherCandidate!.name} eller ${match.ruleSetName})',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        const SizedBox(height: 6),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SourceChip(
+            label: 'Källa: SK 16 · 1',
+            onPressed: library == null
+                ? null
+                : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SourcePassagePage(
+                          library: library,
+                          sectionId: match.sourceSectionId,
+                        ),
+                      ),
+                    ),
+          ),
+        ),
       ],
     );
   }

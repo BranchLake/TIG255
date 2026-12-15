@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../agent/detail_steps.dart';
+import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
 import '../../library/library.dart';
 import '../state/guide_controller.dart';
 import '../widgets/source_chip.dart';
+import '../ask/answer_view.dart' show passageChipLabel;
 import 'library_lookup.dart';
 import 'source_format.dart';
 import 'source_passage_page.dart';
@@ -204,6 +207,261 @@ class ConditionText extends StatelessWidget {
             Expanded(child: Text(condition.text, style: style)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+// ------------------------------------------------------ AI detail steps
+
+abstract final class DetailTexts {
+  static const button = 'Visa detaljsteg (AI)';
+  static const label = 'AI-genererad detalj';
+  static const heading = 'Detaljsteg (AI)';
+  static const loading = 'Läser källorna …';
+  static const retry = 'Försök igen';
+  static const none = 'Inga detaljsteg i källorna';
+  static const noAi =
+      'AI är inte tillgänglig just nu, så detaljsteg kan inte skapas. '
+      'Steget ovan fungerar som vanligt.';
+  static const disclaimer =
+      'Detaljerna är AI-genererade ur källorna och ersätter inte steget. '
+      'De räknas inte som klara.';
+}
+
+/// Detail steps generated this session, per library step id.
+abstract final class DetailStepCache {
+  static final _steps = <String, List<DetailStep>>{};
+
+  static List<DetailStep>? of(String stepId) => _steps[stepId];
+  static void put(String stepId, List<DetailStep> steps) =>
+      _steps[stepId] = steps;
+
+  /// For tests.
+  static void clear() => _steps.clear();
+}
+
+enum _DetailState { idle, loading, done, error, noAi }
+
+/// "Visa detaljsteg (AI)" and the generated detail steps (README §2,
+/// rules 1-4). The steps have no checkbox, never count as progress and
+/// never go into the QR code.
+class DetailStepsSection extends StatefulWidget {
+  const DetailStepsSection({
+    super.key,
+    required this.step,
+    required this.library,
+    required this.analyzer,
+  });
+
+  final GuideStep step;
+  final LibraryRepository library;
+  final Analyzer? analyzer;
+
+  @override
+  State<DetailStepsSection> createState() => _DetailStepsSectionState();
+}
+
+class _DetailStepsSectionState extends State<DetailStepsSection> {
+  late _DetailState _state;
+  List<DetailStep> _steps = const [];
+  String _message = DetailTexts.noAi;
+
+  @override
+  void initState() {
+    super.initState();
+    final cached = DetailStepCache.of(widget.step.id);
+    _state = cached == null ? _DetailState.idle : _DetailState.done;
+    _steps = cached ?? const [];
+  }
+
+  Future<void> _load() async {
+    final generator = DetailStepGenerator.fromAnalyzer(widget.analyzer);
+    if (generator == null) {
+      setState(() {
+        _message = DetailTexts.noAi;
+        _state = _DetailState.noAi;
+      });
+      return;
+    }
+    setState(() => _state = _DetailState.loading);
+    try {
+      final availability = await widget.analyzer!.availability();
+      if (!availability.isAvailable) {
+        if (!mounted) return;
+        setState(() {
+          _message = availability.reason ?? DetailTexts.noAi;
+          _state = _DetailState.noAi;
+        });
+        return;
+      }
+      final steps = await generator.generate(widget.step);
+      DetailStepCache.put(widget.step.id, steps);
+      if (!mounted) return;
+      setState(() {
+        _steps = steps;
+        _state = _DetailState.done;
+      });
+    } on AiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _message = e.message;
+        _state = _DetailState.error;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _message = const AiException(AiErrorKind.badResponse).message;
+        _state = _DetailState.error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    switch (_state) {
+      case _DetailState.idle:
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            key: const ValueKey('show-details'),
+            onPressed: _load,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: const Text(DetailTexts.button),
+          ),
+        );
+      case _DetailState.loading:
+        return _panel(
+          scheme,
+          Row(
+            children: [
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 12),
+              Text(DetailTexts.loading, style: theme.textTheme.bodyMedium),
+            ],
+          ),
+        );
+      case _DetailState.noAi:
+        return _panel(
+          scheme,
+          Text(_message, key: const ValueKey('detail-notice')),
+        );
+      case _DetailState.error:
+        return _panel(
+          scheme,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_message, key: const ValueKey('detail-error')),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                key: const ValueKey('detail-retry'),
+                onPressed: _load,
+                child: const Text(DetailTexts.retry),
+              ),
+            ],
+          ),
+        );
+      case _DetailState.done:
+        if (_steps.isEmpty) {
+          return _panel(
+            scheme,
+            Text(DetailTexts.none, key: const ValueKey('detail-none')),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(DetailTexts.heading, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              DetailTexts.disclaimer,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            for (final d in _steps)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: DetailStepCard(
+                  detail: d,
+                  onOpen: (p) =>
+                      openSourcePassage(context, widget.library, p.sectionId),
+                ),
+              ),
+          ],
+        );
+    }
+  }
+
+  Widget _panel(ColorScheme scheme, Widget child) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.tertiaryContainer.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: child,
+      );
+}
+
+/// One AI detail step: tinted, dashed-look border, marked "AI-genererad
+/// detalj", with source chips and no checkbox.
+class DetailStepCard extends StatelessWidget {
+  const DetailStepCard({super.key, required this.detail, required this.onOpen});
+
+  final DetailStep detail;
+  final void Function(Passage passage) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      key: const ValueKey('detail-step'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.auto_awesome, size: 14, color: scheme.tertiary),
+              const SizedBox(width: 4),
+              Text(
+                DetailTexts.label,
+                style: theme.textTheme.labelMedium
+                    ?.copyWith(color: scheme.tertiary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(detail.text, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final p in detail.citations)
+                SourceChip(
+                  label: passageChipLabel(p),
+                  onPressed: () => onOpen(p),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
