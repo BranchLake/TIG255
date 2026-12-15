@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
+import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart'
+    show LiteRtEmbedders;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -20,6 +23,11 @@ import 'handover/handover.dart';
 import 'library/library.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
+import 'vision/figure_index.dart';
+import 'vision/find_similar_images_tool.dart';
+import 'vision/image_embedder.dart';
+import 'ui/camera/camera_check_page.dart';
+import 'ui/camera/camera_scope.dart';
 import 'ui/handover/handover_scope.dart';
 import 'ui/setup/setup_flow.dart';
 import 'ui/shell/main_shell.dart';
@@ -54,7 +62,16 @@ Future<Widget> createApp({
   Future<StepList> Function() loadSteps = GuideContent.loadBundledSteps,
   Future<Directory> Function() equipmentDirectory = _equipmentDirectory,
   EquipmentPickers Function() equipmentPickers = PluginEquipmentPickers.new,
+  Future<File> Function() figureCacheFile = _figureCacheFile,
 }) async {
+  // Not awaited: the support directory is only needed once Kamerakoll runs.
+  final Future<File?> figureCache = figureCacheFile().then<File?>(
+    (f) => f,
+    onError: (Object e) {
+      debugPrint('No cache file for Kamerakoll: $e');
+      return null;
+    },
+  );
   // Loads in the background, so copying the library on the first launch
   // doesn't hold up the first frame. The Guide shows "Laddar guiden …".
   final guide =
@@ -83,6 +100,8 @@ Future<Widget> createApp({
       installer: installer,
       loadingGuide: guide,
       loadingEquipment: equipmentFor(db),
+      loadingFigureCache: figureCache,
+      cameraPickers: equipmentPickers,
     );
   } catch (e) {
     debugPrint('Could not open the database file, using memory: $e');
@@ -94,6 +113,8 @@ Future<Widget> createApp({
       installer: installer,
       loadingGuide: guide,
       loadingEquipment: equipmentFor(db),
+      loadingFigureCache: figureCache,
+      cameraPickers: equipmentPickers,
       storageAvailable: false,
     );
   } catch (e) {
@@ -104,6 +125,35 @@ Future<Widget> createApp({
 
 Future<Directory> _equipmentDirectory() async => Directory(
     '${(await getApplicationSupportDirectory()).path}/equipment');
+
+Future<File> _figureCacheFile() async => File(
+    '${(await getApplicationSupportDirectory()).path}/figure_vectors.json');
+
+/// The real embedder, with the download of its model inside the app.
+class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
+    implements InstallableEmbedder {
+  static final _variant = LiteRtEmbedders.embeddinggemma2TextVision440m.generic;
+
+  @override
+  int get downloadBytes => _variant.model.sizeBytes;
+
+  @override
+  Future<bool> isSupported() async {
+    try {
+      return _variant.backendsHere.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> install(void Function(int percent) onProgress) async {
+    await edge.FlutterEdgeAi.installEmbedder()
+        .fromCatalog(_variant)
+        .withProgress(onProgress)
+        .install();
+  }
+}
 
 class ShelterApp extends StatefulWidget {
   const ShelterApp({
@@ -118,7 +168,21 @@ class ShelterApp extends StatefulWidget {
     this.storageAvailable = true,
     this.home,
     this.analyzer,
+    this.figureCacheFile,
+    this.loadingFigureCache,
+    this.cameraPickers,
   });
+
+  /// Where Kamerakoll caches the figure vectors. Null (tests): no figure
+  /// index, so Kamerakoll says "Stöds inte på den här enheten" and the
+  /// agent has no image tool.
+  final File? figureCacheFile;
+
+  /// [figureCacheFile] while it is found, when that is null.
+  final Future<File?>? loadingFigureCache;
+
+  /// Photo pickers for Kamerakoll. Defaults to the plugin pickers.
+  final EquipmentPickers Function()? cameraPickers;
 
   final ShelterDatabase database;
 
@@ -164,6 +228,28 @@ class _ShelterAppState extends State<ShelterApp> {
   late final _profile = ProfileController(widget.database);
   late final _model =
       ModelStatusController(widget.installer ?? GemmaService.instance);
+  late final _cameraPickers =
+      (widget.cameraPickers ?? PluginEquipmentPickers.new)();
+  File? _figureCache;
+  FigureIndex? _figureIndex;
+  LibraryRepository? _indexLibrary;
+
+  FigureIndex? _index() {
+    final cache = widget.figureCacheFile ?? _figureCache;
+    final content = _guide.content;
+    if (cache == null || content == null) return null;
+    if (!identical(content.library, _indexLibrary)) {
+      _indexLibrary = content.library;
+      _figureIndex = FigureIndex(
+        source: LibraryFigureSource(content.library),
+        embedder: InstallableEdgeAiEmbedder(),
+        cacheFile: cache,
+        sectionsOfStep: (id) => content.steps.step(id)?.sourceIds.toSet() ?? {},
+      );
+    }
+    return _figureIndex;
+  }
+
   late final _guide = GuideController(
     widget.database.progress,
     content: widget.guide,
@@ -189,18 +275,25 @@ class _ShelterAppState extends State<ShelterApp> {
       final retriever = KeywordSearch(library);
       final sections = RepositorySectionSource(library);
       final version = library.libraryVersion;
+      final index = _index();
+      // No clean way to get the photo attached in Fråga from here yet.
+      final extraTools = <AgentTool>[
+        if (index != null) FindSimilarImagesTool(index, currentPhoto: () => null),
+      ];
       _defaultAnalyzer = SwitchingAnalyzer(
         online: AgentAnalyzer(
           engine: GeminiEngine(),
           retriever: retriever,
           sections: sections,
           libraryVersion: version,
+          extraTools: extraTools,
         ),
         onDevice: AgentAnalyzer(
           engine: GemmaEngine(EdgeAiGemmaRuntime()),
           retriever: retriever,
           sections: sections,
           libraryVersion: version,
+          extraTools: extraTools,
           maxRounds: AgentAnalyzer.onDeviceMaxRounds,
         ),
         probe: ConnectivityNetworkProbe(),
@@ -219,6 +312,13 @@ class _ShelterAppState extends State<ShelterApp> {
   void initState() {
     super.initState();
     _model.refresh();
+    widget.loadingFigureCache?.then((f) {
+      if (mounted && f != null) {
+        // The analyzer is made on the next build and picks the index up.
+        _analyzerLibrary = null;
+        setState(() => _figureCache = f);
+      }
+    });
     if (_equipment == null) {
       widget.loadingEquipment?.then((c) {
         if (!mounted) {
@@ -282,6 +382,16 @@ class _ShelterAppState extends State<ShelterApp> {
 
   Widget _appScope(BuildContext context) {
     final analyzer = _analyzer();
+    final library = _guide.content?.library;
+    return CameraScope(
+      index: _index(),
+      pickers: _cameraPickers,
+      library: library,
+      child: _appShell(context, analyzer),
+    );
+  }
+
+  Widget _appShell(BuildContext context, Analyzer? analyzer) {
     return AppScope(
       profile: _profile,
       model: _model,

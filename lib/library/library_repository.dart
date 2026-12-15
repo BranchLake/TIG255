@@ -332,6 +332,23 @@ ORDER BY m.score, c.seq''', params))
     ],
   );
 
+  /// Every figure and table of every source, in document order: sources as
+  /// in the manifest, then by page, then as stored.
+  List<LibraryFigure> allFigures() => _guard(() {
+    final all = [
+      for (final r in _db.select('SELECT * FROM figures ORDER BY page, rowid'))
+        _figure(r),
+    ];
+    final out = <LibraryFigure>[];
+    for (final s in manifest.sources) {
+      out.addAll(all.where((f) => f.sourceId == s.id));
+    }
+    // Figures of a source the manifest doesn't list: keep them, at the end.
+    final known = manifest.sources.map((s) => s.id).toSet();
+    out.addAll(all.where((f) => !known.contains(f.sourceId)));
+    return out;
+  });
+
   /// The asset key of [figure]'s image (`assets/library/<image_path>`), or
   /// null if it has none (tables, uncropped figures).
   String? figureAssetPath(LibraryFigure figure) => figure.assetPath;

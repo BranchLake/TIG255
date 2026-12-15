@@ -1,0 +1,240 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../library/library.dart';
+import 'image_embedder.dart';
+import 'match_level.dart';
+
+/// A library figure that can be compared with a photo.
+class FigureRecord {
+  const FigureRecord({
+    required this.id,
+    required this.label,
+    required this.sectionId,
+    required this.assetPath,
+    this.caption,
+  });
+
+  final String id;
+
+  /// As printed, e.g. `Figur 7:43a`.
+  final String label;
+  final String sectionId;
+  final String assetPath;
+  final String? caption;
+}
+
+/// Where the index gets the figures from. Tests use a fake.
+abstract interface class FigureSource {
+  String get libraryVersion;
+  Future<List<FigureRecord>> figures();
+  Future<Uint8List> imageBytes(FigureRecord figure);
+}
+
+/// The bundled library: every figure with an image, from
+/// [LibraryRepository.allFigures]. Images come from the asset bundle.
+class LibraryFigureSource implements FigureSource {
+  LibraryFigureSource(this.repository, {AssetBundle? bundle})
+      : _bundle = bundle ?? rootBundle;
+
+  final LibraryRepository repository;
+  final AssetBundle _bundle;
+
+  @override
+  String get libraryVersion => repository.libraryVersion;
+
+  @override
+  Future<List<FigureRecord>> figures() async {
+    final found = <String, FigureRecord>{};
+    for (final f in repository.allFigures()) {
+      final path = f.assetPath;
+      if (path == null || f.kind != FigureKind.figure) continue;
+      found[f.id] = FigureRecord(
+        id: f.id,
+        label: f.label,
+        sectionId: f.sectionId,
+        assetPath: path,
+        caption: f.caption,
+      );
+    }
+    return found.values.toList();
+  }
+
+  @override
+  Future<Uint8List> imageBytes(FigureRecord figure) async =>
+      (await _bundle.load(figure.assetPath)).buffer.asUint8List();
+}
+
+/// One result of [FigureIndex.findSimilar].
+class FigureMatch {
+  const FigureMatch({
+    required this.figureId,
+    required this.label,
+    required this.sectionId,
+    required this.assetPath,
+    required this.score,
+    this.caption,
+  });
+
+  final String figureId;
+  final String label;
+  final String sectionId;
+  final String assetPath;
+  final String? caption;
+
+  /// Cosine similarity, -1 to 1.
+  final double score;
+
+  MatchLevel get level => matchLevelOf(score);
+}
+
+/// Cosine similarity of two vectors. 0 for an empty or all-zero vector.
+double cosineSimilarity(List<double> a, List<double> b) {
+  if (a.length != b.length) {
+    throw ArgumentError('Vectors differ in length: ${a.length} / ${b.length}');
+  }
+  var dot = 0.0, na = 0.0, nb = 0.0;
+  for (var i = 0; i < a.length; i++) {
+    dot += a[i] * b[i];
+    na += a[i] * a[i];
+    nb += b[i] * b[i];
+  }
+  if (na == 0 || nb == 0) return 0;
+  return dot / (sqrt(na) * sqrt(nb));
+}
+
+/// The library figures as vectors, built on first use and cached in
+/// [cacheFile], stamped with the library version and the model id. A change
+/// of either rebuilds the cache.
+class FigureIndex {
+  FigureIndex({
+    required this.source,
+    required this.embedder,
+    required this.cacheFile,
+    this.sectionsOfStep,
+  });
+
+  final FigureSource source;
+  final ImageEmbedder embedder;
+  final File cacheFile;
+
+  /// The library sections a step cites. Figures of those sections rank
+  /// higher when `findSimilar` is given a `stepId`.
+  final Set<String> Function(String stepId)? sectionsOfStep;
+
+  /// Added to the score of a figure from the step's own sections when
+  /// ranking. The reported score stays the raw cosine.
+  static const stepBoost = 0.05;
+
+  Future<Map<String, List<double>>>? _building;
+  List<FigureRecord> _records = const [];
+
+  /// Number of times figures were embedded (for tests).
+  @visibleForTesting
+  int embeddedCount = 0;
+
+  Future<bool> isAvailable() => embedder.isAvailable();
+
+  Future<Map<String, List<double>>> _vectors() =>
+      _building ??= _load().catchError((Object e) {
+        _building = null; // try again next time
+        throw e;
+      });
+
+  Future<Map<String, List<double>>> _load() async {
+    _records = await source.figures();
+    final cached = _readCache();
+    if (cached != null && _records.every((r) => cached.containsKey(r.id))) {
+      return cached;
+    }
+    final vectors = <String, List<double>>{};
+    for (final r in _records) {
+      vectors[r.id] = await embedder.embedImage(await source.imageBytes(r));
+      embeddedCount++;
+    }
+    _writeCache(vectors);
+    return vectors;
+  }
+
+  Map<String, List<double>>? _readCache() {
+    try {
+      if (!cacheFile.existsSync()) return null;
+      final json = jsonDecode(cacheFile.readAsStringSync());
+      if (json is! Map ||
+          json['libraryVersion'] != source.libraryVersion ||
+          json['modelId'] != embedder.modelId) {
+        return null;
+      }
+      final raw = json['vectors'] as Map;
+      return {
+        for (final e in raw.entries)
+          e.key as String: [for (final v in e.value as List) (v as num).toDouble()],
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _writeCache(Map<String, List<double>> vectors) {
+    try {
+      cacheFile.parent.createSync(recursive: true);
+      cacheFile.writeAsStringSync(jsonEncode({
+        'libraryVersion': source.libraryVersion,
+        'modelId': embedder.modelId,
+        'vectors': vectors,
+      }));
+    } catch (e) {
+      debugPrint('Could not write the figure vectors: $e');
+    }
+  }
+
+  /// The [topK] figures most like [photoBytes], best first.
+  Future<List<FigureMatch>> findSimilar(
+    Uint8List photoBytes, {
+    String? stepId,
+    int topK = 3,
+  }) async =>
+      _rank(await embedder.embedImage(photoBytes), stepId, topK);
+
+  /// As [findSimilar], for a short text description instead of a photo.
+  Future<List<FigureMatch>> findSimilarToText(
+    String text, {
+    String? stepId,
+    int topK = 3,
+  }) async =>
+      _rank(await embedder.embedText(text), stepId, topK);
+
+  Future<List<FigureMatch>> _rank(
+    List<double> query,
+    String? stepId,
+    int topK,
+  ) async {
+    final vectors = await _vectors();
+    final stepSections = stepId == null
+        ? const <String>{}
+        : (sectionsOfStep?.call(stepId) ?? const <String>{});
+    final scored = [
+      for (final r in _records)
+        if (vectors[r.id] case final v?)
+          (r, cosineSimilarity(query, v)),
+    ];
+    double rank((FigureRecord, double) e) =>
+        e.$2 + (stepSections.contains(e.$1.sectionId) ? stepBoost : 0);
+    scored.sort((a, b) => rank(b).compareTo(rank(a)));
+    return [
+      for (final (r, s) in scored.take(topK))
+        FigureMatch(
+          figureId: r.id,
+          label: r.label,
+          sectionId: r.sectionId,
+          assetPath: r.assetPath,
+          caption: r.caption,
+          score: s,
+        ),
+    ];
+  }
+}

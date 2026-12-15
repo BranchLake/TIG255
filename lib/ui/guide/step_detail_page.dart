@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../library/library.dart';
 import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
+import '../camera/camera_check_page.dart';
 import 'guide_widgets.dart';
 import 'library_lookup.dart';
 import 'source_format.dart';
@@ -10,7 +11,8 @@ import 'source_format.dart';
 /// Figma 2.2b "Stegdetalj (beslut)": one step with its library image,
 /// "Gör först", its condition, all its sources and "Markera som klar".
 ///
-/// No AI tip card (Issue #8) and no Kamerakoll (Issue #9) yet.
+/// Below the sources: AI-generated detail steps on request (Issue #8).
+/// Kamerakoll (Issue #9) opens from the button under the sources.
 class StepDetailPage extends StatelessWidget {
   const StepDetailPage({super.key, required this.stepId});
 
@@ -59,12 +61,6 @@ class StepDetailPage extends StatelessWidget {
               if (condition != null) ...[
                 const SizedBox(height: 8),
                 ConditionText(condition: condition),
-                const SizedBox(height: 4),
-                SourceChips(
-                  library: content.library,
-                  sourceIds: condition.sourceIds,
-                  showAll: true,
-                ),
               ],
               const SizedBox(height: 16),
               Text('Källor', style: theme.textTheme.titleSmall),
@@ -73,6 +69,28 @@ class StepDetailPage extends StatelessWidget {
                 library: content.library,
                 sourceIds: step.sourceIds,
                 showAll: true,
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const ValueKey('open-camera-check'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => CameraCheckPage(stepId: step.id),
+                )),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: const Text('Kamerakoll'),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Resultatet är en jämförelse med bibliotekets bilder. '
+                'Kamerakoll bockar aldrig av själv.',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 20),
+              DetailStepsSection(
+                key: ValueKey('detail-${step.id}'),
+                step: step,
+                library: content.library,
+                analyzer: scope.analyzer,
               ),
             ],
           ),
