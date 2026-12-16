@@ -30,6 +30,10 @@ abstract final class AskTexts {
   static const conflictHeading = 'Källorna säger olika';
   static const nothingFoundHint =
       'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.';
+
+  /// With own thoughts under it, "Appen gissar inte" would contradict them.
+  static const nothingFoundOwnHint =
+      'Prova att formulera om frågan, eller leta i guiden.';
   static const offTopicHint =
       'Fråga om att iordningställa ert skyddsrum, till exempel utrustning, '
       'ventilation eller vad som ska göras först.';
@@ -52,9 +56,17 @@ class AnswerView extends StatelessWidget {
       AnswerStatus.nothingFound => [
         _StatusHeader(
           icon: Icons.search_off,
-          title: answer.text,
-          message: AskTexts.nothingFoundHint,
+          title: AnswerTexts.nothingFound,
+          message: answer.ownThoughts.isEmpty && answer.ideas.isEmpty
+              ? AskTexts.nothingFoundHint
+              : AskTexts.nothingFoundOwnHint,
         ),
+        if (answer.ownThoughts.isNotEmpty || answer.ideas.isNotEmpty)
+          const SizedBox(height: 4),
+        if (answer.ownThoughts.isNotEmpty)
+          _AiSection.ownThoughts(answer.ownThoughts),
+        if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
+        for (final n in answer.notices) _Notice(text: n),
       ],
       AnswerStatus.offTopic => [
         _StatusHeader(
@@ -100,10 +112,11 @@ class AnswerView extends StatelessWidget {
           _Quote(text: q.text, passage: q.passage, onOpen: onOpen),
       ],
       if (answer.paragraphs.isNotEmpty) ...[
-        if (answer.explanationLabel != null) ...[
-          Text(answer.explanationLabel!, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-        ],
+        Text(
+          answer.explanationLabel ?? AnswerTexts.fromSources,
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
         for (final p in answer.paragraphs) ...[
           Text(p.text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
           const SizedBox(height: 6),
@@ -113,6 +126,9 @@ class AnswerView extends StatelessWidget {
       ],
       if (answer.conflict != null)
         _Conflict(conflict: answer.conflict!, onOpen: onOpen),
+      if (answer.ownThoughts.isNotEmpty)
+        _AiSection.ownThoughts(answer.ownThoughts),
+      if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
       for (final n in answer.notices) _Notice(text: n),
       _SourcesList(passages: answer.sources, onOpen: onOpen),
     ];
@@ -342,6 +358,90 @@ class _Conflict extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The model's uncited words, in a separate box with its own heading and
+/// caveat, so they can't be mistaken for the sourced answer: "AI:ns egna
+/// tankar", or the Idéläge ideas "Idéer från AI:n".
+class _AiSection extends StatelessWidget {
+  const _AiSection.ownThoughts(this.items)
+    : ideaStyle = false,
+      super(key: const ValueKey('own-thoughts'));
+
+  const _AiSection.ideas(this.items)
+    : ideaStyle = true,
+      super(key: const ValueKey('ai-ideas'));
+
+  final List<String> items;
+  final bool ideaStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final on = ideaStyle ? scheme.onSurface : scheme.onTertiaryContainer;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: ideaStyle
+              ? scheme.surfaceContainerHighest
+              : scheme.tertiaryContainer,
+          border: ideaStyle
+              ? Border.all(color: scheme.tertiary, width: 1.5)
+              : null,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  ideaStyle
+                      ? Icons.lightbulb_outline
+                      : Icons.psychology_alt_outlined,
+                  size: 20,
+                  color: ideaStyle ? scheme.tertiary : on,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ideaStyle
+                        ? AnswerTexts.ideasHeading
+                        : AnswerTexts.ownThoughtsHeading,
+                    style: theme.textTheme.titleSmall?.copyWith(color: on),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ideaStyle
+                  ? AnswerTexts.ideasCaveat
+                  : AnswerTexts.ownThoughtsCaveat,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: on,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+            for (final t in items) ...[
+              const SizedBox(height: 8),
+              Text(
+                ideaStyle ? '• $t' : t,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: on,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

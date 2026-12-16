@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
+import '../../ai/idea_mode_settings.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../guide/source_passage_page.dart';
@@ -27,15 +28,26 @@ class AskPage extends StatefulWidget {
   static const loading = 'Söker i källorna …';
   static const loadingGrundlig =
       'Söker i källorna. Grundlig kan ta flera minuter.';
+  static const ideaModeLabel = 'Idéläge – nödlösningar och idéer';
+  static const ideaModeOn =
+      'Idéläge är på: AI:n kan även föreslå nödlösningar och idéer utanför '
+      'källorna. De visas märkta som idéer från AI:n.';
 
   @override
   State<AskPage> createState() => _AskPageState();
 }
 
 class _Turn {
-  _Turn(this.question, this.photos, this.thinking, this.history);
+  _Turn(
+    this.question,
+    this.photos,
+    this.thinking,
+    this.history, {
+    this.ideaMode = false,
+  });
 
   final String question;
+  final bool ideaMode;
   final List<AskPhoto> photos;
   final ThinkingLevel thinking;
   final List<ChatTurn> history;
@@ -55,6 +67,19 @@ class _AskPageState extends State<AskPage> {
   Analyzer? _checked;
   bool _started = false;
   String? _unavailable;
+
+  IdeaModeSettings get _ideas => IdeaModeSettings.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _ideas.enabled.addListener(_onIdeaMode);
+    _ideas.load();
+  }
+
+  void _onIdeaMode() {
+    if (mounted) setState(() {});
+  }
 
   EquipmentPickers get pickers =>
       widget.pickers ?? (_pickers ??= PluginEquipmentPickers());
@@ -83,6 +108,7 @@ class _AskPageState extends State<AskPage> {
 
   @override
   void dispose() {
+    _ideas.enabled.removeListener(_onIdeaMode);
     _text.dispose();
     _scroll.dispose();
     super.dispose();
@@ -104,6 +130,7 @@ class _AskPageState extends State<AskPage> {
       List.of(_photos),
       _thinking,
       _historyBefore(_turns.length),
+      ideaMode: _ideas.enabled.value,
     );
     setState(() {
       _turns.add(turn);
@@ -127,6 +154,7 @@ class _AskPageState extends State<AskPage> {
           mode: AnalyzerMode.online,
           photos: turn.photos,
           history: turn.history,
+          ideaMode: turn.ideaMode,
         ),
       );
       if (!mounted) return;
@@ -209,6 +237,7 @@ class _AskPageState extends State<AskPage> {
     final theme = Theme.of(context);
     return Column(
       children: [
+        if (_ideas.enabled.value) const _IdeaModeBanner(),
         Expanded(
           child: _turns.isEmpty
               ? ListView(
@@ -254,9 +283,24 @@ class _AskPageState extends State<AskPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _LevelToggle(
-                    value: _thinking,
-                    onChanged: (v) => setState(() => _thinking = v),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _LevelToggle(
+                        value: _thinking,
+                        onChanged: (v) => setState(() => _thinking = v),
+                      ),
+                      FilterChip(
+                        key: const ValueKey('idea-mode'),
+                        avatar: const Icon(Icons.lightbulb_outline, size: 18),
+                        showCheckmark: false,
+                        label: const Text(AskPage.ideaModeLabel),
+                        selected: _ideas.enabled.value,
+                        onSelected: _ideas.set,
+                      ),
+                    ],
                   ),
                   if (_photos.isNotEmpty)
                     SizedBox(
@@ -308,6 +352,41 @@ class _AskPageState extends State<AskPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Shown over the chat while Idéläge is on.
+class _IdeaModeBanner extends StatelessWidget {
+  const _IdeaModeBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const ValueKey('idea-mode-on'),
+      color: theme.colorScheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.lightbulb,
+              size: 18,
+              color: theme.colorScheme.onTertiaryContainer,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                AskPage.ideaModeOn,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onTertiaryContainer,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

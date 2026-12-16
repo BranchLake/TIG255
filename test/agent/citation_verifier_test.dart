@@ -19,7 +19,8 @@ void main() {
       ).ask(AskRequest(question: question));
 
   group('claims', () {
-    test('a claim citing an unretrieved passage is dropped', () async {
+    test('a claim citing an unretrieved passage loses the citation and '
+        'becomes an own thought', () async {
       final answer = await ask(
         answerJson(
           paragraphs: [
@@ -34,13 +35,14 @@ void main() {
       expect(answer.paragraphs.map((p) => p.text), [
         'Vattenkärlen ska fyllas.',
       ]);
+      expect(answer.ownThoughts, ['Påhittat krav om sand.']);
       expect(answer.droppedClaims, 1);
       expect(answer.sources.map((p) => p.chunkId), [
         'MCF0197:iordningstallande:vattenkarl#1',
       ]);
     });
 
-    test('a claim citing an id that does not exist is dropped', () async {
+    test('a claim citing an id that does not exist is not cited', () async {
       final answer = await ask(
         answerJson(
           paragraphs: [
@@ -50,15 +52,56 @@ void main() {
         ),
       );
       expect(answer.paragraphs.single.text, 'Bra.');
+      expect(answer.paragraphs.single.citations.single.chunkId, 'SR15:7:41#1');
+      expect(answer.ownThoughts, ['Påhittat.']);
     });
 
-    test('a claim without citations is dropped', () async {
+    test('a claim without citations becomes an own thought, after '
+        '"Hittade inget i källorna"', () async {
       final answer = await ask(answerJson(paragraphs: [('Utan källa.', [])]));
-      expect(answer.text, 'Hittade inget i källorna');
+      expect(answer.status, AnswerStatus.nothingFound);
+      expect(answer.paragraphs, isEmpty);
+      expect(answer.ownThoughts, ['Utan källa.']);
+      expect(answer.droppedClaims, 0);
+      expect(
+        answer.text,
+        'Hittade inget i källorna\n\n${AnswerTexts.ownThoughtsLabel}'
+        '\n\nUtan källa.',
+      );
+    });
+
+    test('citations written with brackets or the title still resolve', () async {
+      final answer = await ask(
+        answerJson(
+          paragraphs: [
+            ('Ett.', ['[SR15:7:41#1]']),
+            ('Två.', ['MCF0197:iordningstallande:vattenkarl#1 Avsnitt x, s. 10']),
+            ('Tre.', ['"SR15:7:41"']),
+          ],
+        ),
+      );
+      expect(answer.paragraphs.map((p) => p.text), ['Ett.', 'Två.', 'Tre.']);
+      expect(answer.ownThoughts, isEmpty);
+    });
+
+    test('a nothing_found label does not hide verified paragraphs '
+        '(regression: every answer said "Hittade inget i källorna")',
+        () async {
+      final answer = await ask(
+        answerJson(
+          status: 'nothing_found',
+          paragraphs: [
+            ('Grundutrustning ska finnas.', ['SR15:7:41#1']),
+          ],
+        ),
+      );
+      expect(answer.status, AnswerStatus.answered);
+      expect(answer.paragraphs.single.text, 'Grundutrustning ska finnas.');
     });
 
     test(
-      'all claims dropped gives exactly "Hittade inget i källorna"',
+      'invented citations are removed: "Hittade inget i källorna", then '
+      'the claims as own thoughts',
       () async {
         final answer = await ask(
           answerJson(
@@ -70,7 +113,8 @@ void main() {
           ),
         );
         expect(answer.status, AnswerStatus.nothingFound);
-        expect(answer.text, 'Hittade inget i källorna');
+        expect(answer.text, startsWith('Hittade inget i källorna\n\n'));
+        expect(answer.ownThoughts, ['Påhittat ett.', 'Påhittat två.']);
         expect(answer.sources, isEmpty);
         expect(answer.droppedClaims, 3);
       },
@@ -89,6 +133,7 @@ void main() {
 
     test('nothing_found from the model gives the fixed text', () async {
       final answer = await ask(answerJson(status: 'nothing_found'));
+      expect(answer.status, AnswerStatus.nothingFound);
       expect(answer.text, 'Hittade inget i källorna');
     });
   });

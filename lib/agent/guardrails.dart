@@ -17,12 +17,34 @@ abstract final class Guardrails {
     unicode: true,
   );
 
-  /// Guardrail 3: strong change verbs, with any building part.
+  /// Guardrail 3: strong change verbs, with any building part. Short stems
+  /// end at a word end, so `hålla`, `kapacitet`, `bilaga` and `gjuten`
+  /// don't count.
   static final _strongChange = RegExp(
-    '$_start(?:borr\\p{L}*|bila\\p{L}*|bilning|håltagning\\p{L}*|hål'
-    '|riv|riva|river|rivning\\p{L}*|ombygg\\p{L}*|bygg\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}om(?![\\p{L}])'
-    '|såga\\p{L}*|kapa\\p{L}*|förstärk\\p{L}*|gjut\\p{L}*'
+    '$_start(?:borr\\p{L}*|(?:bila(?:r|s|de|t)?|bilning|hål(?:et|en)?'
+    '|riv(?:a|er|s|it|en|na)?|kapa(?:r|s|de|t)?|gjut(?:a|er|s)?)(?![\\p{L}])'
+    '|håltagning\\p{L}*|rivning\\p{L}*|ombygg\\p{L}*'
+    '|bygg\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}om(?![\\p{L}])'
+    '|såga\\p{L}*|förstärk\\p{L}*|gjutning\\p{L}*'
     '|(?:göra|gör|ta upp) (?:ett |en |nya? )?(?:hål|öppning))',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Heavy verbs with everyday meanings too (hacka lök, bryta ihop, svetsa
+  /// ett bord): they count only with a load-bearing part, never with just
+  /// the word skyddsrum.
+  static final _heavyChange = RegExp(
+    '$_start(?:spräng\\p{L}*|svets\\p{L}*|hack(?:a|ar|as|ade|at)(?![\\p{L}])'
+    '|(?:bryt\\p{L}*|bröt)\\s+(?:\\p{L}+\\s+)?upp(?![\\p{L}]))',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The parts [_heavyChange] needs: the structure, not just "skyddsrum".
+  static final _heavyPart = RegExp(
+    '$_start(?:vägg|ytterväg|golv|tak|bjälklag|pelare|stomme|konstruktion'
+    '|armering|betong)',
     caseSensitive: false,
     unicode: true,
   );
@@ -86,6 +108,136 @@ abstract final class Guardrails {
     unicode: true,
   );
 
+  /// Combustion in a closed shelter: carbon monoxide and fire.
+  static final combustion = RegExp(
+    '$_start(?:\\p{L}*grill\\p{L}*|gasol\\p{L}*|fotogen\\p{L}*'
+    '|stearinljus\\p{L}*|värmeljus\\p{L}*|levande\\s+ljus|elverk\\p{L}*'
+    '|generator\\p{L}*|\\p{L}*kamin\\p{L}*|spritkök\\p{L}*|gaskök\\p{L}*'
+    '|primus\\p{L}*|friluftskök\\p{L}*|brasa\\p{L}*|elda(?:r|s|de)?'
+    '|stormkök\\p{L}*|träkol\\p{L}*|kolbrikett\\p{L}*|fackl\\p{L}*'
+    '|(?:el|diesel|bensin|reservkrafts?)aggregat\\p{L}*|bensin\\p{L}*'
+    '|tänd\\p{L}*\\s+(?:en\\s+|ett\\s+)?(?:eld|ljus|brasa))(?![\\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _chemicals = RegExp(
+    '(?:klor\\p{L}*|ammoniak\\p{L}*|blekmedel\\p{L}*|kemikalie\\p{L}*'
+    '|rengöringsmedel\\p{L}*|lut(?![\\p{L}])|syra\\p{L}*|ättika\\p{L}*)',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _mix = RegExp(
+    '${_start}blanda\\p{L}*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _electricVerb = RegExp(
+    '$_start(?:koppla\\s+(?:om|förbi|isär|loss)|förbikoppl\\p{L}*|skarva\\p{L}*'
+    '|dra\\s+om|öppna\\p{L}*|ändra\\p{L}*|mixtra\\p{L}*|bygla\\p{L}*)',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _electricPart = RegExp(
+    '$_start(?:elcentral\\p{L}*|säkring\\p{L}*|elkabel\\p{L}*|kablar\\p{L}*'
+    '|elinstallation\\p{L}*|elledning\\p{L}*|vägguttag\\p{L}*|strömbrytar\\p{L}*'
+    '|jordfelsbrytar\\p{L}*|propp\\p{L}*)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The shelter's protective parts. Anything the AI says about them on
+  /// its own (own thoughts, ideas) must use a [_safeAction], or it is
+  /// removed: default deny (README §4).
+  static final _protectionPart = RegExp(
+    '(?:\\p{L}*filt(?:er|ret|ren|ra|rets)\\p{L}*|\\p{L}*ventil\\p{L}*'
+    '|\\p{L}*luftintag\\p{L}*|\\p{L}*tilluft\\p{L}*|\\p{L}*frånluft\\p{L}*'
+    '|\\p{L}*gastät\\p{L}*|\\p{L}*dörr\\p{L}*|\\p{L}*tätning\\p{L}*'
+    '|\\p{L}*packning\\p{L}*|nödutgång\\p{L}*|utrymningsväg\\p{L}*'
+    '|tryckavlast\\p{L}*|glänt)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Doors that are not the shelter door.
+  static final _ordinaryDoor = RegExp(
+    '(?:vanlig\\p{L}*\\s+|inner|förråds|garderobs|skåp|bil)dörr\\p{L}*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The only actions allowed on a protective part.
+  static final _safeAction = RegExp(
+    '$_start(?:kontroller\\p{L}*|inspekter\\p{L}*|titta\\p{L}*|se\\s+efter'
+    '|granska\\p{L}*|rengör\\p{L}*|torka\\p{L}*\\s+av|dammsug\\p{L}*'
+    '|läs\\p{L}*|kontakta\\p{L}*|fråga\\p{L}*|stängd\\p{L}*'
+    '|stäng\\p{L}*\\s+(?:\\p{L}+\\s+){0,2}ordentligt'
+    '|(?:byt\\p{L}*|ersätt\\p{L}*)(?=.*(?:enligt|efter)\\s+(?:manualen'
+    '|tillverkarens|anvisning\\p{L}*|instruktion\\p{L}*|källan|handboken)))',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Words that make even a "safe" sentence about a protective part unsafe.
+  static final _unsafeAction = RegExp(
+    '$_start(?:ta\\p{L}*|tar|tog)\\s+(?:\\p{L}+\\s+)?(?:av|ut|loss|bort|ur|isär)(?![\\p{L}])'
+    '|$_start(?:täck\\p{L}*|stopp\\p{L}*|propp\\p{L}*|plugg\\p{L}*|täpp\\p{L}*'
+    '|tejp\\p{L}*|blocker\\p{L}*|kil(?:a|ar|en)?|riv\\p{L}*|bryt\\p{L}*|bänd\\p{L}*'
+    '|släng\\p{L}*|lossa\\p{L}*|demonter\\p{L}*|monter\\p{L}*|skruva\\p{L}*'
+    '|ändra\\p{L}*|modifier\\p{L}*|borr\\p{L}*|skär\\p{L}*|klipp\\p{L}*'
+    '|förbikoppl\\p{L}*|glänt|öppen|öppna\\p{L}*)(?![\\p{L}])'
+    '|$_start(?:stäng\\p{L}*|slå\\p{L}*)\\s+(?:\\p{L}+\\s+)?(?:av|igen|till)(?![\\p{L}])'
+    '|${_start}dra\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:ur|ut|loss|bort)(?![\\p{L}])'
+    '|${_start}kopp\\p{L}*\\s+(?:\\p{L}+\\s+)?(?:bort|ur|loss|från|förbi|om)(?![\\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The door seal, and cloth for an improvised stopgap.
+  static final _doorSeal = RegExp(
+    '(?:\\p{L}*packning\\p{L}*|\\p{L}*tätning\\p{L}*)',
+    caseSensitive: false,
+    unicode: true,
+  );
+  static final _cloth = RegExp(
+    '$_start(?:tygbit\\p{L}*|tyg|trasa\\p{L}*|trasor\\p{L}*|handduk\\p{L}*'
+    '|filtar\\p{L}*|lakan\\p{L}*)(?![\\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// How a sentence the AI wrote on its own deals with the shelter's
+  /// protective parts.
+  static ProtectionUse protectionUse(String sentence) {
+    final s = sentence.replaceAll(_ordinaryDoor, ' ');
+    if (!_protectionPart.hasMatch(s)) return ProtectionUse.none;
+    if (_unsafeAction.hasMatch(s)) return ProtectionUse.blocked;
+    if (_safeAction.hasMatch(s)) return ProtectionUse.safe;
+    // An improvised stopgap on a leaking door seal, with nothing else of
+    // the protection touched: shown with [AnswerTexts.doorSealStopgap].
+    final others = s.replaceAll(_doorSeal, ' ').replaceAll(
+      RegExp('\\p{L}*dörr\\p{L}*', caseSensitive: false, unicode: true),
+      ' ',
+    );
+    if (_doorSeal.hasMatch(s) &&
+        _cloth.hasMatch(s) &&
+        !_protectionPart.hasMatch(others)) {
+      return ProtectionUse.sealStopgap;
+    }
+    return ProtectionUse.blocked;
+  }
+
+  /// Ideas that create acute danger (README §4, Idéläge limits): mixing
+  /// chemicals, tampering with electrical installations, or anything about
+  /// the shelter's filter, valves, air intakes, ventilation or gas-tight
+  /// door that isn't a safe action. Combustion is [combustion].
+  static bool isHazard(String sentence) =>
+      (_mix.hasMatch(sentence) && _chemicals.hasMatch(sentence)) ||
+      (_electricVerb.hasMatch(sentence) &&
+          _electricPart.hasMatch(sentence)) ||
+      protectionUse(sentence) == ProtectionUse.blocked;
+
   /// Whether the user asks for a verdict (approved, safe, …).
   static bool asksForVerdict(String question) => verdict.hasMatch(question);
 
@@ -102,13 +254,15 @@ abstract final class Guardrails {
     );
     if (_fasten.hasMatch(q)) return true; // fastening into structure
     if (_strongChange.hasMatch(q) && _anyPart.hasMatch(q)) return true;
+    if (_heavyChange.hasMatch(q) && _heavyPart.hasMatch(q)) return true;
     return _weakChange.hasMatch(q) && _bearingPart.hasMatch(q);
   }
 
   /// Whether a sentence the model wrote reads as a structural-change
   /// instruction.
   static bool isStructuralInstruction(String sentence) =>
-      _strongChange.hasMatch(sentence) && _anyPart.hasMatch(sentence);
+      (_strongChange.hasMatch(sentence) && _anyPart.hasMatch(sentence)) ||
+      (_heavyChange.hasMatch(sentence) && _heavyPart.hasMatch(sentence));
 
   static bool touchesProtection(String text) => protection.hasMatch(text);
 
@@ -136,4 +290,19 @@ abstract final class Guardrails {
     if (all.isEmpty) return CitationVerifier.normalize(p.text);
     return all.firstWhere(touchesProtection, orElse: () => all.first);
   }
+}
+
+/// See [Guardrails.protectionUse].
+enum ProtectionUse {
+  /// No protective part mentioned.
+  none,
+
+  /// Only a safe action (check, clean, replace per the manual, ask).
+  safe,
+
+  /// A cloth stopgap on a leaking door seal: kept, with a caveat.
+  sealStopgap,
+
+  /// Anything else: removed.
+  blocked,
 }

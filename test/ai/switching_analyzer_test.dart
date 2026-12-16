@@ -62,6 +62,18 @@ void main() {
     expect(a.notices, ['Fast text', SwitchingAnalyzer.onlineNotice]);
   });
 
+  test('Idéläge and own thoughts pass through the switch', () async {
+    gemini = _Answering();
+    final s = make();
+    final a = await s.ask(
+      const AskRequest(question: 'Fråga?', ideaMode: true),
+    );
+    expect((gemini as _Answering).requests.single.ideaMode, isTrue);
+    expect(a.ownThoughts, ['Tanke.']);
+    expect(a.ideas, ['Idé.']);
+    expect(a.notices.last, SwitchingAnalyzer.onlineNotice);
+  });
+
   test('offline picks Gemma with offline caps and Swedish notice', () async {
     probe.online = false;
     final s = make();
@@ -146,4 +158,17 @@ void main() {
     expect(gemma.requests, isEmpty);
     s.dispose();
   });
+}
+
+class _Answering extends FakeAnalyzer {
+  @override
+  Future<AgentAnswer> ask(AskRequest request) async {
+    requests.add(request);
+    return const AgentAnswer(
+      status: AnswerStatus.nothingFound,
+      libraryVersion: 'v1',
+      ownThoughts: ['Tanke.'],
+      ideas: ['Idé.'],
+    );
+  }
 }

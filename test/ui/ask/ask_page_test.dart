@@ -3,12 +3,73 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/ai/idea_mode_settings.dart';
 import 'package:shelter/ui/ask/answer_view.dart';
 import 'package:shelter/ui/ask/ask_page.dart';
 
+import '../../ai/idea_mode_settings_test.dart' show MemoryStore;
 import 'ask_test_support.dart';
 
 void main() {
+  late MemoryStore ideaStore;
+  setUp(() {
+    ideaStore = MemoryStore();
+    IdeaModeSettings.instance = IdeaModeSettings(store: ideaStore);
+  });
+
+  testWidgets('Idéläge: off by default; on shows the banner, is sent and '
+      'saved', (tester) async {
+    final fake = FakeAnalyzer((_) async => plain(AnswerStatus.nothingFound));
+    await pumpAsk(tester, fake);
+    expect(find.text(AskPage.ideaModeLabel), findsOneWidget);
+    expect(find.byKey(const ValueKey('idea-mode-on')), findsNothing);
+    await ask(tester);
+    expect(fake.requests.last.ideaMode, isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('idea-mode')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('idea-mode-on')), findsOneWidget);
+    expect(find.text(AskPage.ideaModeOn), findsOneWidget);
+    expect(ideaStore.value, isTrue);
+    await ask(tester, 'Packningen läcker, vad gör vi?');
+    expect(fake.requests.last.ideaMode, isTrue);
+  });
+
+  testWidgets('Idéläge: a saved choice is on when the page opens',
+      (tester) async {
+    ideaStore.value = true;
+    await pumpAsk(tester, FakeAnalyzer((_) async => answered()));
+    expect(find.byKey(const ValueKey('idea-mode-on')), findsOneWidget);
+  });
+
+  testWidgets('ideas are a separate, labelled section after the sources',
+      (tester) async {
+    final a = AgentAnswer(
+      status: AnswerStatus.answered,
+      paragraphs: [
+        AnswerParagraph('Ni behöver grundutrustning.', [passage()]),
+      ],
+      ideas: const ['Fukta en tygbit och tryck in den i glipan.'],
+      libraryVersion: version,
+    );
+    await pumpAsk(tester, FakeAnalyzer((_) async => a));
+    await ask(tester);
+    final box = find.byKey(const ValueKey('ai-ideas'));
+    expect(box, findsOneWidget);
+    for (final t in [
+      AnswerTexts.ideasHeading,
+      AnswerTexts.ideasCaveat,
+      '• Fukta en tygbit och tryck in den i glipan.',
+    ]) {
+      expect(find.descendant(of: box, matching: find.text(t)), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('own-thoughts')), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Ni behöver grundutrustning.')).dy,
+      lessThan(tester.getTopLeft(box).dy),
+    );
+  });
+
   testWidgets('answered: quotes, paragraphs, chips, label and stamp',
       (tester) async {
     final fake = FakeAnalyzer((_) async => answered());
@@ -52,6 +113,71 @@ void main() {
     expect(find.text('Hittade inget i källorna'), findsOneWidget);
     expect(find.text(AskTexts.nothingFoundHint), findsOneWidget);
     expect(find.text('Biblioteksversion $version'), findsOneWidget);
+  });
+
+  testWidgets('own thoughts are a separate, labelled section after the '
+      'sourced answer', (tester) async {
+    final a = AgentAnswer(
+      status: AnswerStatus.answered,
+      paragraphs: [
+        AnswerParagraph('Ni behöver grundutrustning.', [passage()]),
+      ],
+      ownThoughts: const ['Gör en checklista för familjen.'],
+      libraryVersion: version,
+    );
+    await pumpAsk(tester, FakeAnalyzer((_) async => a));
+    await ask(tester);
+    expect(find.text(AnswerTexts.fromSources), findsOneWidget);
+    final box = find.byKey(const ValueKey('own-thoughts'));
+    expect(box, findsOneWidget);
+    for (final t in [
+      AnswerTexts.ownThoughtsHeading,
+      AnswerTexts.ownThoughtsCaveat,
+      'Gör en checklista för familjen.',
+    ]) {
+      expect(
+        find.descendant(of: box, matching: find.text(t)),
+        findsOneWidget,
+      );
+    }
+    // The sourced paragraph is not inside the own-thoughts box, and comes
+    // before it.
+    expect(
+      find.descendant(
+        of: box,
+        matching: find.text('Ni behöver grundutrustning.'),
+      ),
+      findsNothing,
+    );
+    expect(
+      tester.getTopLeft(find.text('Ni behöver grundutrustning.')).dy,
+      lessThan(tester.getTopLeft(box).dy),
+    );
+  });
+
+  testWidgets('nothing found, then own thoughts', (tester) async {
+    final a = AgentAnswer(
+      status: AnswerStatus.nothingFound,
+      ownThoughts: const ['Fråga gärna fastighetsägaren.'],
+      libraryVersion: version,
+    );
+    await pumpAsk(tester, FakeAnalyzer((_) async => a));
+    await ask(tester);
+    expect(find.text('Hittade inget i källorna'), findsOneWidget);
+    expect(find.text(AskTexts.nothingFoundHint), findsNothing);
+    expect(find.text(AskTexts.nothingFoundOwnHint), findsOneWidget);
+    final box = find.byKey(const ValueKey('own-thoughts'));
+    expect(
+      tester.getTopLeft(find.text('Hittade inget i källorna')).dy,
+      lessThan(tester.getTopLeft(box).dy),
+    );
+    expect(find.text('Fråga gärna fastighetsägaren.'), findsOneWidget);
+  });
+
+  testWidgets('no own thoughts: no own-thoughts section', (tester) async {
+    await pumpAsk(tester, FakeAnalyzer((_) async => answered()));
+    await ask(tester);
+    expect(find.byKey(const ValueKey('own-thoughts')), findsNothing);
   });
 
   testWidgets('off topic', (tester) async {

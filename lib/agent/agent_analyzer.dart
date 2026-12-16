@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
 import '../ai/analyzer.dart';
 import '../retrieval/retriever.dart';
 import 'answer_schema.dart';
@@ -60,7 +64,10 @@ class AgentAnalyzer implements Analyzer {
     final cap = searchCap(request.thinkingLevel, request.mode);
     final ledger = RetrievalLedger(photos: request.photos);
     final conversation = EngineConversation(
-      system: AgentPrompts.toolPhase(searchCap: cap),
+      system: AgentPrompts.toolPhase(
+        searchCap: cap,
+        ideaMode: request.ideaMode,
+      ),
       messages: [
         UserMessage(AgentPrompts.userMessage(request), photos: request.photos),
       ],
@@ -143,16 +150,21 @@ class AgentAnalyzer implements Analyzer {
       answerText = fit.message;
     }
     final answerConversation = EngineConversation(
-      system: AgentPrompts.answerPhase,
+      system: AgentPrompts.answerSystem(ideaMode: request.ideaMode),
       messages: [UserMessage(answerText, photos: request.photos)],
     );
-    final parsed = await _answerJson(answerConversation, request.thinkingLevel);
+    final parsed = await _answerJson(
+      answerConversation,
+      request.thinkingLevel,
+      answerSchema(ideaMode: request.ideaMode),
+    );
     return finalize(
       parsed,
       answerLedger,
       question: request.question,
       searchesUsed: searches,
       searchCap: cap,
+      ideaMode: request.ideaMode,
     );
   }
 
@@ -160,12 +172,13 @@ class AgentAnalyzer implements Analyzer {
   Future<DraftAnswer> _answerJson(
     EngineConversation conversation,
     ThinkingLevel thinking,
+    Map<String, Object?> schema,
   ) async {
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       final json = await engine.jsonTurn(
         conversation,
-        schema: answerJsonSchema,
+        schema: schema,
         thinking: thinking,
       );
       try {
@@ -178,12 +191,24 @@ class AgentAnalyzer implements Analyzer {
   }
 
   /// Verifies [draft] against [ledger] and applies guardrails 1–6.
+  ///
+  /// Paragraphs with a verified citation are the answer "Ur källorna".
+  /// Paragraphs without one (also when every citation was invented, and
+  /// the invented ids are removed) and `own_thoughts` become
+  /// [AgentAnswer.ownThoughts], shown apart and marked as not from the
+  /// sources. Verified content always wins over the model's status label:
+  /// a `nothing_found` with cited paragraphs is still an answer.
+  ///
+  /// With [ideaMode] (Idéläge), `ideas` become [AgentAnswer.ideas]; without
+  /// it they are ignored. Own thoughts and ideas also lose sentences about
+  /// combustion and other hazards ([Guardrails.isHazard]).
   AgentAnswer finalize(
     DraftAnswer draft,
     RetrievalLedger ledger, {
     required String question,
     int searchesUsed = 0,
     int searchCap = 0,
+    bool ideaMode = false,
   }) {
     AgentAnswer make(
       AnswerStatus status, {
@@ -192,19 +217,27 @@ class AgentAnalyzer implements Analyzer {
       SourceConflict? conflict,
       List<String> notices = const [],
       String? explanationLabel,
+      List<String> ownThoughts = const [],
+      List<String> ideas = const [],
       int dropped = 0,
-    }) => AgentAnswer(
-      status: status,
-      paragraphs: paragraphs,
-      quotes: quotes,
-      conflict: conflict,
-      notices: notices,
-      explanationLabel: explanationLabel,
-      libraryVersion: libraryVersion,
-      searchesUsed: searchesUsed,
-      searchCap: searchCap,
-      droppedClaims: dropped,
-    );
+    }) {
+      final answer = AgentAnswer(
+        status: status,
+        paragraphs: paragraphs,
+        quotes: quotes,
+        conflict: conflict,
+        notices: notices,
+        explanationLabel: explanationLabel,
+        ownThoughts: ownThoughts,
+        ideas: ideas,
+        libraryVersion: libraryVersion,
+        searchesUsed: searchesUsed,
+        searchCap: searchCap,
+        droppedClaims: dropped,
+      );
+      _trace(draft, ledger, answer);
+      return answer;
+    }
 
     // Guardrail 1.
     if (draft.status == 'off_topic') return make(AnswerStatus.offTopic);
@@ -215,30 +248,71 @@ class AgentAnalyzer implements Analyzer {
     var structuralRemoved = false;
     final cited = <Passage>[];
 
-    final paragraphs = <AnswerParagraph>[];
-    for (final p in draft.paragraphs) {
-      final citations = verifier.verify(p.citations);
-      if (citations.isEmpty) {
-        dropped++;
-        continue;
-      }
-      cited.addAll(citations);
-      var (text, removed) = Guardrails.removeSentences(
-        p.text,
+    // Guardrails 2 and 3 on the model's own words, cited or not.
+    String filter(String text) {
+      final (kept, verdicts) = Guardrails.removeSentences(
+        text,
         Guardrails.verdict.hasMatch,
       );
-      if (removed > 0) verdictRemoved = true;
-      dropped += removed;
+      if (verdicts > 0) verdictRemoved = true;
       final (rest, structural) = Guardrails.removeSentences(
-        text,
+        kept,
         Guardrails.isStructuralInstruction,
       );
       if (structural > 0) structuralRemoved = true;
-      dropped += structural;
-      text = rest.trim();
+      dropped += verdicts + structural;
+      return rest.trim();
+    }
+
+    // Hazards (README §4): only in the model's uncited words.
+    var combustionRemoved = false;
+    var hazardRemoved = false;
+    var sealStopgap = false;
+    String filterUncited(String text) {
+      final (kept, fire) = Guardrails.removeSentences(
+        filter(text),
+        Guardrails.combustion.hasMatch,
+      );
+      if (fire > 0) combustionRemoved = true;
+      final (rest, hazards) = Guardrails.removeSentences(
+        kept,
+        Guardrails.isHazard,
+      );
+      if (hazards > 0) hazardRemoved = true;
+      dropped += fire + hazards;
+      if (Guardrails.sentences(rest).any(
+        (x) => Guardrails.protectionUse(x) == ProtectionUse.sealStopgap,
+      )) {
+        sealStopgap = true;
+      }
+      return rest.trim();
+    }
+
+    final paragraphs = <AnswerParagraph>[];
+    final own = <String>[];
+    for (final p in draft.paragraphs) {
+      final citations = verifier.verify(p.citations);
+      if (citations.isEmpty) {
+        // Invented citations are removed; the text is the AI's own.
+        if (p.citations.any((c) => c.trim().isNotEmpty)) dropped++;
+        final text = filterUncited(p.text);
+        if (text.isNotEmpty) own.add(text);
+        continue;
+      }
+      final text = filter(p.text);
+      cited.addAll(citations);
       if (text.isEmpty) continue;
       paragraphs.add(AnswerParagraph(text, citations));
     }
+    for (final t in draft.ownThoughts) {
+      final text = filterUncited(t);
+      if (text.isNotEmpty) own.add(text);
+    }
+    final ideas = <String>[
+      if (ideaMode)
+        for (final t in draft.ideas)
+          if (filterUncited(t) case final text when text.isNotEmpty) text,
+    ];
 
     final quotes = <AnswerQuote>[];
     final quoted = <String>{};
@@ -278,13 +352,16 @@ class AgentAnalyzer implements Analyzer {
     final notices = <String>[];
     if (conflict != null) notices.add(AnswerTexts.conflict);
 
-    // Guardrail 3: structural questions get quotes and a referral only.
+    // Guardrail 3: structural questions get quotes and a referral only,
+    // no explanation and no own thoughts.
     final structural =
         draft.status == 'refused_structural' ||
         Guardrails.asksStructural(question);
     if (structural) {
-      dropped += paragraphs.length;
+      dropped += paragraphs.length + own.length + ideas.length;
       paragraphs.clear();
+      own.clear();
+      ideas.clear();
       if (quotes.isEmpty) {
         final basis = cited.isNotEmpty ? cited : ledger.passages;
         for (final p in basis.take(2)) {
@@ -300,6 +377,11 @@ class AgentAnalyzer implements Analyzer {
     if (verdictRemoved || Guardrails.asksForVerdict(question)) {
       notices.add(AnswerTexts.noVerdict);
     }
+    if (combustionRemoved || Guardrails.combustion.hasMatch(question)) {
+      notices.add(AnswerTexts.combustionWarning);
+    }
+    if (hazardRemoved) notices.add(AnswerTexts.hazardRemoved);
+    if (sealStopgap) notices.add(AnswerTexts.doorSealStopgap);
 
     if (structural) {
       return make(
@@ -311,17 +393,14 @@ class AgentAnalyzer implements Analyzer {
       );
     }
 
-    // Citation rule: nothing verified left.
-    if (draft.status == 'nothing_found' ||
-        (paragraphs.isEmpty && quotes.isEmpty && conflict == null)) {
-      return make(AnswerStatus.nothingFound, dropped: dropped);
-    }
-
     // Guardrail 5: verbatim quote plus a marked plain-language explanation.
+    // Own thoughts may add to the quote, never replace it.
     String? label;
     final protection =
         Guardrails.touchesProtection(question) ||
-        paragraphs.any((p) => Guardrails.touchesProtection(p.text));
+        paragraphs.any((p) => Guardrails.touchesProtection(p.text)) ||
+        own.any(Guardrails.touchesProtection) ||
+        ideas.any(Guardrails.touchesProtection);
     if (protection && paragraphs.isNotEmpty) {
       if (quotes.isEmpty) {
         final p = paragraphs
@@ -334,6 +413,38 @@ class AgentAnalyzer implements Analyzer {
       }
       label = AnswerTexts.plainLanguageLabel;
     }
+    // Idéläge: the verbatim quote still comes first, from any retrieved
+    // passage on the topic.
+    if (protection && quotes.isEmpty && conflict == null && ideas.isNotEmpty) {
+      final basis = [...cited, ...ledger.passages];
+      for (final p in basis) {
+        if (Guardrails.touchesProtection(p.text)) {
+          quotes.add(AnswerQuote(Guardrails.protectionQuote(p), p));
+          break;
+        }
+      }
+    }
+    if (protection && quotes.isEmpty && conflict == null) {
+      dropped += own.length;
+      own.clear();
+    }
+
+    // Citation rule: nothing verified. Own thoughts may follow the fixed
+    // text, never replace it.
+    if (paragraphs.isEmpty && quotes.isEmpty && conflict == null) {
+      return make(
+        AnswerStatus.nothingFound,
+        ownThoughts: own,
+        ideas: ideas,
+        notices: own.isEmpty && ideas.isEmpty
+            ? [
+                for (final n in notices)
+                  if (n == AnswerTexts.combustionWarning) n,
+              ]
+            : notices,
+        dropped: dropped,
+      );
+    }
 
     return make(
       AnswerStatus.answered,
@@ -342,7 +453,33 @@ class AgentAnalyzer implements Analyzer {
       conflict: conflict,
       notices: notices,
       explanationLabel: label,
+      ownThoughts: own,
+      ideas: ideas,
       dropped: dropped,
+    );
+  }
+
+  /// On in debug builds, off in release builds and under `flutter test`.
+  static bool debugTrace =
+      kDebugMode && !Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Debug builds only: how the draft fared, so a run of "Hittade inget i
+  /// källorna" can be explained. Counts and ids only, never user text.
+  static void _trace(DraftAnswer draft, RetrievalLedger ledger, AgentAnswer a) {
+    if (!debugTrace) return;
+    final unresolved = {
+      for (final p in draft.paragraphs)
+        for (final c in p.citations)
+          if (ledger.resolve(c).isEmpty) c,
+    };
+    debugPrint(
+      'AgentAnalyzer: model status ${draft.status}, '
+      '${draft.paragraphs.length} paragraphs, '
+      '${draft.ownThoughts.length} own thoughts, ${draft.ideas.length} ideas, '
+      '${draft.quotes.length} quotes; ledger ${ledger.passages.length} '
+      'passages; result ${a.status.name}, ${a.paragraphs.length} cited, '
+      '${a.ownThoughts.length} own, ${a.droppedClaims} dropped'
+      '${unresolved.isEmpty ? '' : '; unresolved ids: ${unresolved.take(5).join(', ')}'}',
     );
   }
 }

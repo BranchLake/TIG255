@@ -98,8 +98,8 @@ class PromptBudget {
   /// contains. Only those may be cited.
   AnswerFit fitAnswer(AskRequest r, List<Passage> passages, String draft) {
     final room = available(
-      system: AgentPrompts.answerPhase,
-      extraTokens: schemaTokens(answerJsonSchema),
+      system: AgentPrompts.answerSystem(ideaMode: r.ideaMode),
+      extraTokens: schemaTokens(answerSchema(ideaMode: r.ideaMode)),
     );
     final question = AgentPrompts.userMessage(_withoutHistory(r));
     final draftText = shorten(draft, 1200);
@@ -165,6 +165,7 @@ class PromptBudget {
     history: h,
     thinkingLevel: r.thinkingLevel,
     mode: r.mode,
+    ideaMode: r.ideaMode,
   );
 }
 

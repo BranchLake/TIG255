@@ -215,6 +215,7 @@ class SwitchingAnalyzer implements Analyzer {
           : AnalyzerMode.offline,
       photos: r.photos,
       history: r.history,
+      ideaMode: r.ideaMode,
     ),
   );
 
@@ -222,18 +223,7 @@ class SwitchingAnalyzer implements Analyzer {
     final notice = mode == AiMode.onDevice
         ? (fellBack ? fellBackToDeviceNotice : onDeviceNotice)
         : (fellBack ? fellBackToOnlineNotice : onlineNotice);
-    return AgentAnswer(
-      status: a.status,
-      paragraphs: a.paragraphs,
-      quotes: a.quotes,
-      conflict: a.conflict,
-      notices: [...a.notices, notice],
-      explanationLabel: a.explanationLabel,
-      libraryVersion: a.libraryVersion,
-      searchesUsed: a.searchesUsed,
-      searchCap: a.searchCap,
-      droppedClaims: a.droppedClaims,
-    );
+    return a.withNotices([notice]);
   }
 }
 

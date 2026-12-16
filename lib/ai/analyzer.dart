@@ -65,6 +65,7 @@ class AskRequest {
     this.mode = AnalyzerMode.online,
     this.photos = const [],
     this.history = const [],
+    this.ideaMode = false,
   });
 
   final String question;
@@ -74,6 +75,10 @@ class AskRequest {
 
   /// Earlier turns of the same chat, oldest first.
   final List<ChatTurn> history;
+
+  /// Idéläge (README §4): the model may also suggest improvised solutions
+  /// and ideas about shelters, shown apart as "Idéer från AI:n".
+  final bool ideaMode;
 }
 
 /// Whether an analyzer or engine can be used right now.

@@ -35,7 +35,7 @@ class RetrievalLedger {
   /// chunk; a section id (`SR15:7:41`) gives its retrieved chunks. Empty if
   /// nothing matching was retrieved.
   List<Passage> resolve(String citation) {
-    final id = citation.trim();
+    final id = cleanId(citation);
     if (id.isEmpty) return const [];
     final exact = _byChunk[id];
     if (exact != null) return [exact];
@@ -44,6 +44,19 @@ class RetrievalLedger {
       for (final p in _byChunk.values)
         if (p.sectionId == id) p,
     ];
+  }
+
+  static final _idPattern = RegExp(r'''[A-Za-z0-9]+:[^\s\[\]()"'”“„«»,;]+''');
+
+  /// The id inside a citation as models write it: `[SR15:7:41#2]`,
+  /// `"SR15:7:41#2"` or `SR15:7:41#2 Skyddsrum SR 15 …` all give
+  /// `SR15:7:41#2`. The answer message lists passages as `[id] citation`,
+  /// and models often copy the brackets or the title along.
+  static String cleanId(String citation) {
+    final t = citation.trim();
+    final m = _idPattern.firstMatch(t);
+    if (m == null) return t;
+    return m[0]!.replaceFirst(RegExp(r'[.:]+$'), '');
   }
 }
 

@@ -3,18 +3,13 @@ import 'dart:convert';
 /// The answer JSON every engine must return in the structured phase
 /// (README §8: one schema for both engines). Only JSON Schema keywords
 /// that Gemini's `responseJsonSchema` and LiteRT-LM both support.
+///
+/// `status` comes last on purpose: models write properties in schema
+/// order, and a model that picks the status first tends to commit to
+/// `nothing_found` before it has read the passages through.
 const Map<String, Object?> answerJsonSchema = {
   'type': 'object',
   'properties': {
-    'status': {
-      'type': 'string',
-      'enum': ['answered', 'nothing_found', 'off_topic', 'refused_structural'],
-      'description':
-          'answered: svaret bygger på hämtade avsnitt. nothing_found: inget '
-          'relevant hittades. off_topic: frågan gäller inte skyddsrum eller '
-          'biblioteket. refused_structural: frågan gäller ändringar i '
-          'konstruktionen.',
-    },
     'paragraphs': {
       'type': 'array',
       'description': 'Svaret i korta stycken på svenska.',
@@ -55,9 +50,42 @@ const Map<String, Object?> answerJsonSchema = {
       },
       'required': ['firstChunkId', 'secondChunkId'],
     },
+    'own_thoughts': {
+      'type': 'array',
+      'description': 'Egna tankar utan citations, inte från källorna.',
+      'items': {'type': 'string'},
+    },
+    'status': {
+      'type': 'string',
+      'enum': ['answered', 'nothing_found', 'off_topic', 'refused_structural'],
+      'description':
+          'answered: minst ett stycke bygger på hämtade avsnitt. '
+          'nothing_found: inget hämtat avsnitt hjälper. off_topic: frågan '
+          'gäller inte skyddsrum. refused_structural: frågan gäller '
+          'ändringar i konstruktionen.',
+    },
   },
-  'required': ['status', 'paragraphs'],
+  'required': ['paragraphs', 'status'],
 };
+
+/// [answerJsonSchema], plus `ideas` in Idéläge (README §4).
+Map<String, Object?> answerSchema({bool ideaMode = false}) {
+  if (!ideaMode) return answerJsonSchema;
+  final props = answerJsonSchema['properties'] as Map<String, Object?>;
+  return {
+    ...answerJsonSchema,
+    'properties': {
+      for (final e in props.entries)
+        if (e.key != 'status') e.key: e.value,
+      'ideas': {
+        'type': 'array',
+        'description': 'Idéläge: praktiska idéer och nödlösningar.',
+        'items': {'type': 'string'},
+      },
+      'status': props['status'],
+    },
+  };
+}
 
 /// The model's unverified answer, parsed from [answerJsonSchema] JSON.
 class DraftAnswer {
@@ -66,12 +94,20 @@ class DraftAnswer {
     this.paragraphs = const [],
     this.quotes = const [],
     this.conflict,
+    this.ownThoughts = const [],
+    this.ideas = const [],
   });
 
   final String status;
   final List<DraftParagraph> paragraphs;
   final List<DraftQuote> quotes;
   final DraftConflict? conflict;
+
+  /// The model's own, uncited thoughts (`own_thoughts`).
+  final List<String> ownThoughts;
+
+  /// Idéläge only (`ideas`): improvised solutions and ideas.
+  final List<String> ideas;
 
   /// Parses [json]. Throws [FormatException] if it isn't an object with a
   /// known status. Unknown or ill-typed optional parts are skipped.
@@ -114,6 +150,18 @@ class DraftAnswer {
                   : null,
             )
           : null,
+      ownThoughts: [
+        for (final t in [
+          if (decoded['own_thoughts'] is List) ...decoded['own_thoughts'],
+          if (decoded['ownThoughts'] is List) ...decoded['ownThoughts'],
+        ])
+          if (t is String && t.trim().isNotEmpty) t.trim(),
+      ],
+      ideas: [
+        if (decoded['ideas'] is List)
+          for (final t in decoded['ideas'] as List)
+            if (t is String && t.trim().isNotEmpty) t.trim(),
+      ],
     );
   }
 
