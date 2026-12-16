@@ -86,6 +86,10 @@ class GeminiEngine implements ChatEngine {
     return reply.text;
   }
 
+  /// Gemini's documented placeholder signature for a function call it did
+  /// not make (here: one Groq made earlier in the same question).
+  static const foreignCallSignature = 'skip_thought_signature_validator';
+
   static String thinkingLevel(ThinkingLevel t) => switch (t) {
     ThinkingLevel.snabb => 'LOW',
     ThinkingLevel.grundlig => 'HIGH',
@@ -156,16 +160,20 @@ class GeminiEngine implements ChatEngine {
           },
       ],
     },
-    // Echo Gemini's own parts unchanged (thought signatures).
+    // Echo Gemini's own parts unchanged (thought signatures). A message
+    // from another engine (Groq, via RoutingEngine) is rebuilt; its first
+    // function call gets the placeholder signature Gemini accepts for
+    // calls it didn't make itself.
     ModelMessage(:final raw, :final text, :final toolCalls) => {
       'role': 'model',
       'parts': raw is List
           ? raw
           : [
               if (text.isNotEmpty) {'text': text},
-              for (final c in toolCalls)
+              for (final (i, c) in toolCalls.indexed)
                 {
                   'functionCall': {'id': ?c.id, 'name': c.name, 'args': c.args},
+                  if (i == 0) 'thoughtSignature': foreignCallSignature,
                 },
             ],
     },

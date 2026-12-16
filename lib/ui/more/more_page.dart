@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/gemma_settings.dart';
+import '../../ai/online_ai.dart';
 import '../../ai/switching_analyzer.dart';
 import '../../storage/storage.dart';
 import '../handover/handover_scope.dart';
@@ -13,7 +14,8 @@ import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
 
 /// The Mer tab (Figma 5.1): profile, QR handover, AI mode, thinking
-/// level, model status and library version, in that order.
+/// level, model status and library version, in that order. "Online-AI"
+/// (Gemini or Groq) is not in Figma; it sits right after AI-läge.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -69,6 +71,53 @@ class MorePage extends StatelessWidget {
     );
   }
 
+  Widget _onlineAiRow(BuildContext context) {
+    final settings = OnlineAiSettings.instance;
+    final current = settings.choice.value;
+    if (!settings.hasAnyKey) {
+      return const _Row(
+        title: 'Online-AI',
+        value: 'Saknas',
+        subtitle: OnlineAiSettings.noKeyReason,
+        enabled: false,
+      );
+    }
+    return _Row(
+      title: 'Online-AI',
+      value: OnlineAiSettings.label(current),
+      onTap: () async {
+        final chosen = await showDialog<OnlineAiChoice>(
+          context: context,
+          builder: (context) => SimpleDialog(
+            title: const Text('Online-AI'),
+            children: [
+              RadioGroup<OnlineAiChoice>(
+                groupValue: current,
+                onChanged: (v) => Navigator.of(context).pop(v),
+                child: Column(
+                  children: [
+                    for (final c in OnlineAiChoice.values)
+                      RadioListTile<OnlineAiChoice>(
+                        value: c,
+                        enabled: settings.canChoose(c),
+                        title: Text(OnlineAiSettings.label(c)),
+                        subtitle: Text(
+                          settings.canChoose(c)
+                              ? OnlineAiSettings.description(c)
+                              : OnlineAiSettings.noKeyReason,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+        if (chosen != null) await settings.select(chosen);
+      },
+    );
+  }
+
   Widget _memoryRow(BuildContext context) {
     final settings = GemmaSettings.instance;
     return _Row(
@@ -117,6 +166,7 @@ class MorePage extends StatelessWidget {
         scope.model,
         ?scope.switching?.preference,
         GemmaSettings.instance.memory,
+        OnlineAiSettings.instance.choice,
       ]),
       builder: (context, _) {
         final ShelterProfile profile = scope.profile.value;
@@ -160,6 +210,7 @@ class MorePage extends StatelessWidget {
             ),
           ],
           _aiModeRow(context, scope.switching),
+          _onlineAiRow(context),
           _memoryRow(context),
           const _Row(title: 'Tankenivå', value: 'Snabb'),
           _Row(
