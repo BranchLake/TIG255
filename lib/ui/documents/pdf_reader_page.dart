@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
+import '../../language.dart';
 import '../widgets/shelter_app_bar.dart';
 
 /// `Sida 3 av 120`.
 String pageIndicatorLabel(int page, int? total) =>
-    total == null ? 'Sida $page' : 'Sida $page av $total';
+    total == null
+        ? tr('Sida $page', 'Page $page')
+        : tr('Sida $page av $total', 'Page $page of $total');
 
 /// Reads one of the bundled official PDFs in its original form, offline:
 /// scroll through the pages, pinch to zoom. [initialPage] is 1-based.
@@ -21,7 +24,8 @@ class PdfReaderPage extends StatefulWidget {
   final String title;
   final int initialPage;
 
-  static const errorText = 'Dokumentet kunde inte öppnas.';
+  static String get errorText =>
+      tr('Dokumentet kunde inte öppnas.', 'The document could not be opened.');
 
   @override
   State<PdfReaderPage> createState() => _PdfReaderPageState();
@@ -51,7 +55,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
               controller: _controller,
               builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
                 options: const DefaultBuilderOptions(),
-                errorBuilder: (_, _) => const Center(
+                errorBuilder: (_, _) => Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(PdfReaderPage.errorText),

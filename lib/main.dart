@@ -21,6 +21,7 @@ import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
 import 'handover/handover.dart';
 import 'library/library.dart';
+import 'language.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
 import 'vision/embedder_foreground.dart';
@@ -43,6 +44,7 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LanguageSettings.instance.load();
   await OnlineAiSettings.instance.load();
   runApp(await createApp());
 }
@@ -352,6 +354,7 @@ class _ShelterAppState extends State<ShelterApp> {
     super.initState();
     // Already done in main(); here for tests that build the app directly.
     OnlineAiSettings.instance.load();
+    LanguageSettings.instance.language.addListener(_languageChanged);
     _model.refresh();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
@@ -371,8 +374,17 @@ class _ShelterAppState extends State<ShelterApp> {
     }
   }
 
+  /// A new language: the new locale for Flutter's own texts, and every
+  /// widget rebuilt for the app's own texts, on the screen the user is on.
+  void _languageChanged() {
+    if (!mounted) return;
+    setState(() {});
+    rebuildAllWidgets();
+  }
+
   @override
   void dispose() {
+    LanguageSettings.instance.language.removeListener(_languageChanged);
     _profile.dispose();
     _model.removeListener(_refreshAi);
     _defaultAnalyzer?.dispose();
@@ -447,10 +459,11 @@ class _ShelterAppState extends State<ShelterApp> {
       child: MaterialApp(
         title: appTitle,
         debugShowCheckedModeBanner: false,
-        // The app is Swedish only: this also makes Flutter's own texts
-        // (tooltips, dialogs, date pickers) Swedish.
+        // The language chosen in the app (Swedish by default), never the
+        // phone's: this also sets Flutter's own texts (tooltips, dialogs,
+        // date pickers).
         locale: appLocale,
-        supportedLocales: const [appLocale],
+        supportedLocales: appLocales,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: buildShelterTheme(),
         home:

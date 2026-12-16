@@ -4,7 +4,7 @@ A Swedish Android app that guides the people responsible for a shelter (BRFs, la
 
 > Self-check aid and public service. Not an official inspection, not a commercial product. The app never states that a shelter is approved, compliant or safe.
 
-Status: **proof of concept**. One shelter per phone, Swedish only, Android first.
+Status: **proof of concept**. One shelter per phone, Swedish and English (Swedish by default), Android first.
 
 ---
 
@@ -19,7 +19,7 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
 - Status handover between phones via QR code
 - Equipment page for the user's reference photos and own documents
 
-**Not in the PoC:** peacetime readiness check, backend and accounts, real-time sync, several shelters per phone, document ingestion pipeline, RAG evaluation targets, languages other than Swedish, iOS, a fixed equipment list, publisher and licence questions, a countdown clock.
+**Not in the PoC:** peacetime readiness check, backend and accounts, real-time sync, several shelters per phone, document ingestion pipeline, RAG evaluation targets, languages other than Swedish and English, English AI answers and English source texts, iOS, a fixed equipment list, publisher and licence questions, a countdown clock.
 
 ## 2. The guide
 

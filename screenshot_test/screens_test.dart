@@ -1,12 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/online_ai.dart';
+import 'package:shelter/language.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
 import 'package:shelter/ui/storage_error_app.dart';
 
 import '../test/ui/fake_model_installer.dart';
 import 'screenshot_helper.dart';
+
+class _NoLanguageStore implements LanguageStore {
+  @override
+  Future<String?> read() async => null;
+
+  @override
+  Future<void> write(String language) async {}
+}
 
 class _NoStore implements OnlineAiStore {
   @override
@@ -156,6 +165,29 @@ void main() {
     await tapText(tester, 'Mer');
     await tapText(tester, 'Online-AI');
     await saveScreenshot(tester, '5_1_mer_online_ai');
+  });
+
+  // Mer → Språk (Swedish or English). Not in Figma.
+  testWidgets('5.1 Mer, välj språk', (tester) async {
+    LanguageSettings.instance = LanguageSettings(store: _NoLanguageStore());
+    addTearDown(() => LanguageSettings.instance = LanguageSettings());
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await tapText(tester, 'Språk');
+    await saveScreenshot(tester, '5_1_mer_sprak');
+  });
+
+  // Mer in English, after choosing it under Språk.
+  testWidgets('5.1 Mer, på engelska', (tester) async {
+    LanguageSettings.instance = LanguageSettings(store: _NoLanguageStore());
+    addTearDown(() => LanguageSettings.instance = LanguageSettings());
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await tapText(tester, 'Språk');
+    await tapText(tester, 'English');
+    await saveScreenshot(tester, '5_1_mer_english');
   });
 
   // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)

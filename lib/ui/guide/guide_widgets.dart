@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../agent/detail_steps.dart';
 import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
+import '../../language.dart';
 import '../../library/library.dart';
 import '../state/guide_controller.dart';
 import '../widgets/source_chip.dart';
@@ -26,8 +27,9 @@ void openSourcePassage(
 void toggleStep(BuildContext context, GuideController guide, GuideStep step,
     bool done) {
   if (!guide.setDone(step.id, done)) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('Bocken kunde inte sparas. Försök igen.'),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(tr('Bocken kunde inte sparas. Försök igen.',
+          'The tick could not be saved. Try again.')),
     ));
   }
 }
@@ -78,7 +80,7 @@ class _SourceChipsState extends State<SourceChips> {
           ActionChip(
             label: Text(moreSourcesLabel(hidden)),
             labelStyle: Theme.of(context).textTheme.labelMedium,
-            tooltip: 'Visa alla källor',
+            tooltip: tr('Visa alla källor', 'Show all sources'),
             visualDensity: VisualDensity.compact,
             shape: const StadiumBorder(),
             side: BorderSide(
@@ -168,7 +170,7 @@ class DependsOnHint extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Gör först: $t',
+              tr('Gör först: $t', 'Do first: $t'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -195,7 +197,7 @@ class ConditionText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Semantics(
-        label: 'Villkor',
+        label: tr('Villkor', 'Condition'),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -216,18 +218,25 @@ class ConditionText extends StatelessWidget {
 // ------------------------------------------------------ AI detail steps
 
 abstract final class DetailTexts {
-  static const button = 'Visa detaljsteg (AI)';
-  static const label = 'AI-genererad detalj';
-  static const heading = 'Detaljsteg (AI)';
-  static const loading = 'Läser källorna …';
-  static const retry = 'Försök igen';
-  static const none = 'Inga detaljsteg i källorna';
-  static const noAi =
+  static String get button =>
+      tr('Visa detaljsteg (AI)', 'Show detail steps (AI)');
+  static String get label => tr('AI-genererad detalj', 'AI-generated detail');
+  static String get heading => tr('Detaljsteg (AI)', 'Detail steps (AI)');
+  static String get loading =>
+      tr('Läser källorna …', 'Reading the sources …');
+  static String get retry => tr('Försök igen', 'Try again');
+  static String get none =>
+      tr('Inga detaljsteg i källorna', 'No detail steps in the sources');
+  static String get noAi => tr(
       'AI är inte tillgänglig just nu, så detaljsteg kan inte skapas. '
-      'Steget ovan fungerar som vanligt.';
-  static const disclaimer =
+          'Steget ovan fungerar som vanligt.',
+      'AI is not available right now, so detail steps cannot be made. '
+          'The step above works as usual.');
+  static String get disclaimer => tr(
       'Detaljerna är AI-genererade ur källorna och ersätter inte steget. '
-      'De räknas inte som klara.';
+          'De räknas inte som klara.',
+      'The details are AI-generated from the sources and do not replace the '
+          'step. They do not count as done.');
 }
 
 /// Detail steps generated this session, per library step id.
@@ -330,7 +339,7 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
             key: const ValueKey('show-details'),
             onPressed: _load,
             icon: const Icon(Icons.auto_awesome_outlined),
-            label: const Text(DetailTexts.button),
+            label: Text(DetailTexts.button),
           ),
         );
       case _DetailState.loading:
@@ -364,7 +373,7 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
               OutlinedButton(
                 key: const ValueKey('detail-retry'),
                 onPressed: _load,
-                child: const Text(DetailTexts.retry),
+                child: Text(DetailTexts.retry),
               ),
             ],
           ),

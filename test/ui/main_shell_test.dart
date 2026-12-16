@@ -109,6 +109,7 @@ void main() {
       expect(titles, [
         'Skyddsrumsprofil',
         'Överlämning med QR',
+        'Språk',
         'AI-läge',
         'Online-AI',
         'AI-minne (offline)',

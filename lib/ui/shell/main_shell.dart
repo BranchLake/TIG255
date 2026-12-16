@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../ask/ask_page.dart';
 import '../documents/documents_page.dart';
 import '../guide/guide_page.dart';
@@ -20,10 +21,22 @@ class MainShell extends StatefulWidget {
 }
 
 class _Tab {
-  const _Tab(this.label, this.title, this.icon, this.selectedIcon, this.page);
+  const _Tab(
+    this.svLabel,
+    this.enLabel,
+    this.svTitle,
+    this.enTitle,
+    this.icon,
+    this.selectedIcon,
+    this.page,
+  );
 
-  final String label;
-  final String title;
+  final String svLabel;
+  final String enLabel;
+  final String svTitle;
+  final String enTitle;
+  String get label => tr(svLabel, enLabel);
+  String get title => tr(svTitle, enTitle);
   final IconData icon;
   final IconData selectedIcon;
   /// Null for Dokument, which reads the library and the controller from [AppScope].
@@ -31,13 +44,13 @@ class _Tab {
 }
 
 const _tabs = [
-  _Tab('Guide', 'Guide', Icons.checklist_outlined, Icons.checklist,
+  _Tab('Guide', 'Guide', 'Guide', 'Guide', Icons.checklist_outlined, Icons.checklist,
       GuidePage()),
-  _Tab('Fråga', 'Fråga källorna', Icons.forum_outlined, Icons.forum,
+  _Tab('Fråga', 'Ask', 'Fråga källorna', 'Ask the sources', Icons.forum_outlined, Icons.forum,
       AskPage()),
-  _Tab('Dokument', 'Dokument', Icons.folder_open_outlined, Icons.folder_open,
+  _Tab('Dokument', 'Documents', 'Dokument', 'Documents', Icons.folder_open_outlined, Icons.folder_open,
       null),
-  _Tab('Mer', 'Mer', Icons.more_horiz, Icons.more_horiz, MorePage()),
+  _Tab('Mer', 'More', 'Mer', 'More', Icons.more_horiz, Icons.more_horiz, MorePage()),
 ];
 
 class _MainShellState extends State<MainShell> {

@@ -1,6 +1,8 @@
 /// Typed errors for reading a scanned handover code (Issue #11).
 library;
 
+import '../language.dart';
+
 /// Why a scanned handover code was rejected.
 enum HandoverErrorKind {
   /// The text does not start with the app's prefix, so it is some other QR
@@ -40,20 +42,36 @@ class HandoverException implements Exception {
   /// The Swedish text to show the user.
   String get message => messageFor(kind);
 
-  /// The Swedish text for [kind].
+  /// The text for [kind], in the app's language.
   static String messageFor(HandoverErrorKind kind) => switch (kind) {
-    HandoverErrorKind.wrongPrefix => 'Koden kommer inte från Skyddsrum 48h.',
-    HandoverErrorKind.unsupportedVersion =>
+    HandoverErrorKind.wrongPrefix => tr(
+      'Koden kommer inte från Skyddsrum 48h.',
+      'The code does not come from Skyddsrum 48h.',
+    ),
+    HandoverErrorKind.unsupportedVersion => tr(
       'Koden kommer från en annan version av Skyddsrum 48h. Uppdatera appen '
           'på båda telefonerna och försök igen.',
-    HandoverErrorKind.corrupt => 'Koden är skadad eller ofullständig.',
-    HandoverErrorKind.tooLarge =>
+      'The code comes from another version of Skyddsrum 48h. Update the app '
+          'on both phones and try again.',
+    ),
+    HandoverErrorKind.corrupt => tr(
+      'Koden är skadad eller ofullständig.',
+      'The code is damaged or incomplete.',
+    ),
+    HandoverErrorKind.tooLarge => tr(
       'Koden är för stor för att komma från Skyddsrum 48h.',
-    HandoverErrorKind.duplicateStep =>
+      'The code is too large to come from Skyddsrum 48h.',
+    ),
+    HandoverErrorKind.duplicateStep => tr(
       'Koden innehåller samma steg mer än en gång.',
-    HandoverErrorKind.futureTimestamp =>
+      'The code contains the same step more than once.',
+    ),
+    HandoverErrorKind.futureTimestamp => tr(
       'Koden innehåller tider som ligger i framtiden. Kontrollera datum och '
           'tid på båda telefonerna.',
+      'The code contains times in the future. Check the date and time on '
+          'both phones.',
+    ),
   };
 
   @override

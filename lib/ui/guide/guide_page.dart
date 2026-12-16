@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../guide/step_list.dart';
+import '../../language.dart';
 import '../../storage/storage.dart';
 import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
@@ -15,8 +16,10 @@ import 'phase_page.dart';
 class GuidePage extends StatelessWidget {
   const GuidePage({super.key});
 
-  static const libraryErrorTitle = 'Biblioteket kunde inte öppnas.';
-  static const loadingTitle = 'Laddar guiden …';
+  static String get libraryErrorTitle =>
+      tr('Biblioteket kunde inte öppnas.', 'The library could not be opened.');
+  static String get loadingTitle =>
+      tr('Laddar guiden …', 'Loading the guide …');
 
   /// "Källaren, Storgatan 4 · Byggår 1972", or "Byggår okänt". The name
   /// is left out when empty.
@@ -25,16 +28,19 @@ class GuidePage extends StatelessWidget {
     final year = profile.constructionYear;
     return [
       if (name.isNotEmpty) name,
-      year == null ? 'Byggår okänt' : 'Byggår $year',
+      year == null
+          ? tr('Byggår okänt', 'Build year unknown')
+          : tr('Byggår $year', 'Build year $year'),
     ].join(' · ');
   }
 
   /// "Fas 2: Dörrar, luftsluss och reservutgång".
   static String phaseTitle(GuidePhase phase) =>
-      'Fas ${phase.order}: ${phase.title}';
+      '${tr('Fas', 'Phase')} ${phase.order}: ${phase.title}';
 
   /// "2 av 5".
-  static String countLabel(int done, int total) => '$done av $total';
+  static String countLabel(int done, int total) =>
+      tr('$done av $total', '$done of $total');
 
   @override
   Widget build(BuildContext context) {
@@ -57,13 +63,17 @@ class GuidePage extends StatelessWidget {
             const SizedBox(height: 16),
             if (guide.loading)
               // Static on purpose: no spinner, the load takes a moment.
-              const EmptyState(icon: Icons.checklist, title: loadingTitle)
+              EmptyState(icon: Icons.checklist, title: loadingTitle)
             else if (content == null)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.error_outline,
                 title: libraryErrorTitle,
-                message: 'Guidens steg och källor kan inte visas just nu. '
-                    'Starta om appen. Hjälper det inte, installera om den.',
+                message: tr(
+                    'Guidens steg och källor kan inte visas just nu. '
+                        'Starta om appen. Hjälper det inte, installera om den.',
+                    'The guide\'s steps and sources cannot be shown right '
+                        'now. Restart the app. If that does not help, '
+                        'reinstall it.'),
               )
             else ...[
               for (final note in content.steps.notesFor(null)) ...[

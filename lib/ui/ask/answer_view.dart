@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
+import '../../language.dart';
 import '../guide/source_format.dart';
 import '../widgets/source_chip.dart';
 
@@ -13,9 +14,9 @@ String passageChipLabel(Passage p) {
   final where = number.isNotEmpty
       ? number
       : p.pageIndex > 0
-      ? 's. ${p.page}'
+      ? tr('s. ${p.page}', 'p. ${p.page}')
       : p.sectionTitle; // web sources have no pages
-  return 'Källa: ${sourceShortName(p.sourceId)} · $where';
+  return '${tr('Källa', 'Source')}: ${sourceShortName(p.sourceId)} · $where';
 }
 
 /// The citation line under an answer. Web sources have no page number.
@@ -24,17 +25,29 @@ String passageCitation(Passage p) => p.pageIndex > 0
     : '${p.sourceTitle}, ${p.sectionTitle}';
 
 abstract final class AskTexts {
-  static const aiLabel = 'AI-genererat svar';
-  static const sourcesHeading = 'Källor';
-  static const quotesHeading = 'Ordagrant ur källorna';
-  static const conflictHeading = 'Källorna säger olika';
-  static const nothingFoundHint =
-      'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.';
-  static const offTopicHint =
-      'Fråga om att iordningställa ert skyddsrum, till exempel utrustning, '
-      'ventilation eller vad som ska göras först.';
-  static const refusedHeading = 'Det här kan appen inte hjälpa till med';
-  static const refusedSources = 'Läs mer i källorna';
+  static String get aiLabel => tr('AI-genererat svar', 'AI-generated answer');
+  static String get sourcesHeading => tr('Källor', 'Sources');
+  static String get quotesHeading =>
+      tr('Ordagrant ur källorna', 'Word for word from the sources');
+  static String get conflictHeading =>
+      tr('Källorna säger olika', 'The sources disagree');
+  static String get nothingFoundHint => tr(
+    'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.',
+    'The app does not guess. Try rephrasing the question, or look in the '
+        'guide.',
+  );
+  static String get offTopicHint => tr(
+    'Fråga om att iordningställa ert skyddsrum, till exempel utrustning, '
+        'ventilation eller vad som ska göras först.',
+    'Ask about preparing your shelter, for example equipment, ventilation '
+        'or what to do first.',
+  );
+  static String get refusedHeading => tr(
+    'Det här kan appen inte hjälpa till med',
+    'The app cannot help with this',
+  );
+  static String get refusedSources =>
+      tr('Läs mer i källorna', 'Read more in the sources');
 }
 
 /// One answer from `Fråga källorna`, in a card under the question.
@@ -123,7 +136,7 @@ class AnswerView extends StatelessWidget {
         ? const [AnswerTexts.structuralReferral]
         : answer.notices;
     return [
-      const _StatusHeader(
+      _StatusHeader(
         icon: Icons.engineering_outlined,
         title: AskTexts.refusedHeading,
       ),

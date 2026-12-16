@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../language.dart';
 import 'analyzer.dart';
 import 'gemini/gemini_config.dart';
 import 'gemini/gemini_engine.dart';
@@ -79,18 +80,30 @@ class OnlineAiSettings {
   };
 
   static String label(OnlineAiChoice c) => switch (c) {
-    OnlineAiChoice.auto => 'Automatiskt',
+    OnlineAiChoice.auto => tr('Automatiskt', 'Automatic'),
     OnlineAiChoice.gemini => 'Gemini',
     OnlineAiChoice.groq => 'Groq',
   };
 
   static String description(OnlineAiChoice c) => switch (c) {
-    OnlineAiChoice.auto => 'Groq för textfrågor, Gemini för frågor med bild',
-    OnlineAiChoice.gemini => 'Gemini för alla frågor',
-    OnlineAiChoice.groq => 'Groq för alla frågor. Kan inte läsa bilder.',
+    OnlineAiChoice.auto => tr(
+      'Groq för textfrågor, Gemini för frågor med bild',
+      'Groq for text questions, Gemini for questions with a photo',
+    ),
+    OnlineAiChoice.gemini => tr(
+      'Gemini för alla frågor',
+      'Gemini for all questions',
+    ),
+    OnlineAiChoice.groq => tr(
+      'Groq för alla frågor. Kan inte läsa bilder.',
+      'Groq for all questions. Cannot read photos.',
+    ),
   };
 
-  static const noKeyReason = 'Saknar nyckel i den här versionen av appen.';
+  static String get noKeyReason => tr(
+    'Saknar nyckel i den här versionen av appen.',
+    'No key in this version of the app.',
+  );
 }
 
 class _FileStore implements OnlineAiStore {

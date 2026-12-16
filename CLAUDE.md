@@ -2,11 +2,14 @@
 
 A Flutter app, Android first. `README.md` is the product spec, and `ISSUES.md` is the planned work in build order.
 
-## Language: Swedish only
+## Language: Swedish and English
 
-- Every text the user can see is in **Swedish**: labels, buttons, tooltips, hints, error messages, notifications and AI replies. No English UI text, not even placeholders.
-- The app forces the `sv_SE` locale in `lib/main.dart`, so Flutter's own texts are Swedish too. Do not add other locales.
-- Write numbers the Swedish way: a decimal comma (`2,6 GB`) and a space before `%` (`45 %`).
+- The app supports only **Swedish** and **English**, and uses one locale at a time: the one chosen under Mer → Språk (`lib/language.dart`), never the phone's language. Swedish is the default. Do not add other languages or locales.
+- Every text of the app's own goes through `tr('svenska', 'English')`, with the Swedish text first: labels, buttons, tooltips, hints, error messages and notifications. No untranslated text, not even placeholders. Since `tr` is not const, such a widget can't be `const`.
+- AI replies, the prompts, the guide's steps and the quotes from the sources stay **Swedish** in both languages.
+- `MaterialApp` gets the chosen locale, so Flutter's own texts follow it. Changing the language rebuilds every widget in place (`rebuildAllWidgets`).
+- Numbers follow the language (`lib/ui/format.dart`): Swedish has a decimal comma (`2,6 GB`) and a space before `%` (`45 %`); English has `2.6 GB` and `45%`.
+- Tests run in Swedish. A test that switches to English sets `LanguageSettings.instance` to one with an in-memory store and restores it in a tear-down.
 - Code, comments, identifiers and commit messages may stay in English.
 
 ## UI design: Figma

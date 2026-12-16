@@ -5,23 +5,26 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 import '../agent/agent_analyzer.dart';
+import '../language.dart';
 import 'analyzer.dart';
 
 /// Which AI answers now. Feeds the AI status chip (README §5).
 enum AiMode {
   /// Gemma on the phone.
-  onDevice('AI på telefonen'),
+  onDevice,
 
   /// Gemini over the network.
-  online('Online-AI'),
+  online,
 
   /// No engine can answer.
-  none('Ingen AI');
-
-  const AiMode(this.label);
+  none;
 
   /// The chip text.
-  final String label;
+  String get label => switch (this) {
+    AiMode.onDevice => tr('AI på telefonen', 'AI on the phone'),
+    AiMode.online => tr('Online-AI', 'Online AI'),
+    AiMode.none => tr('Ingen AI', 'No AI'),
+  };
 }
 
 /// The user's choice in *Mer*.
@@ -97,14 +100,24 @@ class SwitchingAnalyzer implements Analyzer {
   final Analyzer onDevice;
   final NetworkProbe probe;
 
-  static const onDeviceNotice = 'Svar från AI på telefonen (offline)';
-  static const onlineNotice = 'Svar från online-AI';
-  static const fellBackToDeviceNotice =
-      'Svar från AI på telefonen (offline). Online-AI kunde inte nås.';
-  static const fellBackToOnlineNotice =
-      'Svar från online-AI. AI på telefonen kunde inte svara.';
-  static const noAiText =
-      'Ingen AI är tillgänglig just nu. Guiden fungerar ändå.';
+  static String get onDeviceNotice => tr(
+    'Svar från AI på telefonen (offline)',
+    'Answer from AI on the phone (offline)',
+  );
+  static String get onlineNotice =>
+      tr('Svar från online-AI', 'Answer from online AI');
+  static String get fellBackToDeviceNotice => tr(
+    'Svar från AI på telefonen (offline). Online-AI kunde inte nås.',
+    'Answer from AI on the phone (offline). Online AI could not be reached.',
+  );
+  static String get fellBackToOnlineNotice => tr(
+    'Svar från online-AI. AI på telefonen kunde inte svara.',
+    'Answer from online AI. AI on the phone could not answer.',
+  );
+  static String get noAiText => tr(
+    'Ingen AI är tillgänglig just nu. Guiden fungerar ändå.',
+    'No AI is available right now. The guide still works.',
+  );
 
   final _mode = ValueNotifier<AiMode>(AiMode.none);
   final preference = ValueNotifier<AiModePreference>(AiModePreference.auto);
@@ -165,7 +178,7 @@ class SwitchingAnalyzer implements Analyzer {
   Future<EngineAvailability> availability() async {
     await refresh();
     return _mode.value == AiMode.none
-        ? const EngineAvailability.unavailable(noAiText)
+        ? EngineAvailability.unavailable(noAiText)
         : const EngineAvailability.available();
   }
 

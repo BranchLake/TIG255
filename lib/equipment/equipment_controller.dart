@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../language.dart';
 import '../storage/storage.dart';
 import 'equipment_pickers.dart';
 import 'photo_sanitizer.dart';
@@ -75,7 +76,7 @@ class EquipmentController extends ChangeNotifier {
       final file = _newFile('.png')..writeAsBytesSync(clean);
       _media.add(filePath: file.path, kind: MediaKind.photo);
     } catch (_) {
-      error = 'Det gick inte att spara fotot.';
+      error = tr('Det gick inte att spara fotot.', 'The photo could not be saved.');
     }
     _reload();
   }
@@ -90,7 +91,8 @@ class EquipmentController extends ChangeNotifier {
       final copy = File(picked.path).copySync(_newFile(ext).path);
       _documents.add(filePath: copy.path, title: picked.name);
     } catch (_) {
-      error = 'Det gick inte att lägga till dokumentet.';
+      error = tr('Det gick inte att lägga till dokumentet.',
+          'The document could not be added.');
     }
     _reload();
   }

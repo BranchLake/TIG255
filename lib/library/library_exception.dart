@@ -1,3 +1,5 @@
+import '../language.dart';
+
 /// Why the bundled library could not be used.
 enum LibraryErrorKind {
   /// The package file is missing (not bundled, or deleted).
@@ -23,14 +25,20 @@ class LibraryException implements Exception {
   final LibraryErrorKind kind;
   final Object? cause;
 
-  /// A user-facing message in Swedish.
+  /// A user-facing message, in the app's language.
   String get message => switch (kind) {
     LibraryErrorKind.missing ||
     LibraryErrorKind.corrupt ||
-    LibraryErrorKind.unsupportedSchema => 'Biblioteket kunde inte öppnas.',
-    LibraryErrorKind.installFailed =>
+    LibraryErrorKind.unsupportedSchema => tr(
+      'Biblioteket kunde inte öppnas.',
+      'The library could not be opened.',
+    ),
+    LibraryErrorKind.installFailed => tr(
       'Biblioteket kunde inte installeras. Kontrollera att det finns '
           'ledigt lagringsutrymme och starta om appen.',
+      'The library could not be installed. Check that there is free '
+          'storage and restart the app.',
+    ),
   };
 
   @override

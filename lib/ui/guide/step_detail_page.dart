@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../../library/library.dart';
 import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
@@ -18,7 +19,7 @@ class StepDetailPage extends StatelessWidget {
 
   final String stepId;
 
-  static const markDoneLabel = 'Markera som klar';
+  static String get markDoneLabel => tr('Markera som klar', 'Mark as done');
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +32,8 @@ class StepDetailPage extends StatelessWidget {
     if (content == null || step == null || phase == null) {
       return Scaffold(
         appBar: const ShelterAppBar(title: 'Guide', showSymbol: false),
-        body: const Center(child: Text('Steget finns inte.')),
+        body: Center(
+            child: Text(tr('Steget finns inte.', 'The step does not exist.'))),
       );
     }
     final theme = Theme.of(context);
@@ -63,7 +65,7 @@ class StepDetailPage extends StatelessWidget {
                 ConditionText(condition: condition),
               ],
               const SizedBox(height: 16),
-              Text('Källor', style: theme.textTheme.titleSmall),
+              Text(tr('Källor', 'Sources'), style: theme.textTheme.titleSmall),
               const SizedBox(height: 6),
               SourceChips(
                 library: content.library,
@@ -77,12 +79,15 @@ class StepDetailPage extends StatelessWidget {
                   builder: (_) => CameraCheckPage(stepId: step.id),
                 )),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Kamerakoll'),
+                label: Text(tr('Kamerakoll', 'Camera check')),
               ),
               const SizedBox(height: 4),
               Text(
-                'Resultatet är en jämförelse med bibliotekets bilder. '
-                'Kamerakoll bockar aldrig av själv.',
+                tr(
+                    'Resultatet är en jämförelse med bibliotekets bilder. '
+                        'Kamerakoll bockar aldrig av själv.',
+                    'The result is a comparison with the library\'s pictures. '
+                        'The camera check never ticks off by itself.'),
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 20),

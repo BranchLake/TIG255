@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 import '../../handover/handover.dart';
+import '../../language.dart';
 import 'handover_scope.dart';
 
 /// "Visa QR-kod": the code that hands this phone's status to another phone.
@@ -38,24 +39,28 @@ class _ShowQrPageState extends State<ShowQrPage> {
     final theme = Theme.of(context);
     final code = _code;
     return Scaffold(
-      appBar: AppBar(title: const Text('Visa QR-kod')),
+      appBar: AppBar(title: Text(tr('Visa QR-kod', 'Show QR code'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Låt den andra telefonen skanna koden. Då får den samma status som '
-            'den här telefonen.',
+            tr(
+                'Låt den andra telefonen skanna koden. Då får den samma status '
+                    'som den här telefonen.',
+                'Let the other phone scan the code. It then gets the same '
+                    'status as this phone.'),
             style: theme.textTheme.bodyLarge,
           ),
           const SizedBox(height: 16),
           if (code == null)
             Text(
-              'Det gick inte att skapa koden. Försök igen.',
+              tr('Det gick inte att skapa koden. Försök igen.',
+                  'The code could not be made. Try again.'),
               style: TextStyle(color: theme.colorScheme.error),
             )
           else
             Semantics(
-              label: 'QR-kod för överlämning',
+              label: tr('QR-kod för överlämning', 'QR code for handover'),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
@@ -81,28 +86,33 @@ class _ShowQrPageState extends State<ShowQrPage> {
             ),
           const SizedBox(height: 16),
           Text(
-            'Biblioteksversion: ${widget.service.libraryVersion}',
+            tr('Biblioteksversion: ', 'Library version: ') +
+                widget.service.libraryVersion,
             style: theme.textTheme.bodyMedium,
           ),
           Text(
-            'Skapad: ${formatHandoverTime(_createdAt)}',
+            tr('Skapad: ', 'Created: ') + formatHandoverTime(_createdAt),
             style: theme.textTheme.bodyMedium,
           ),
           Text(
-            'Klara steg: $_doneCount',
+            tr('Klara steg: $_doneCount', 'Steps done: $_doneCount'),
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
           Text(
-            'Bara de steg du har bockat av i guiden följer med. Anteckningar, '
-            'foton och egna steg lämnas inte över.',
+            tr(
+                'Bara de steg du har bockat av i guiden följer med. '
+                    'Anteckningar, foton och egna steg lämnas inte över.',
+                'Only the steps you have ticked off in the guide come along. '
+                    'Notes, photos and own steps are not handed over.'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Höj ljusstyrkan på skärmen om koden är svår att skanna.',
+            tr('Höj ljusstyrkan på skärmen om koden är svår att skanna.',
+                'Turn up the screen brightness if the code is hard to scan.'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
