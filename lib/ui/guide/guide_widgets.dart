@@ -81,7 +81,15 @@ class _SourceChipsState extends State<SourceChips> {
             labelStyle: Theme.of(context).textTheme.labelMedium,
             tooltip: 'Visa alla källor',
             side: BorderSide(
-                color: ShelterPalette.of(context).edge, width: 1.5),
+                color: ShelterPalette.of(context).cardEdge, width: 2),
+            shape: KeycapBorder(
+              side: BorderSide(
+                  color: ShelterPalette.of(context).cardEdge, width: 2),
+              radius: 14,
+              lip: 3,
+              lipColor: ShelterPalette.of(context).cardLip,
+            ),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 9),
             onPressed: widget.onMore ?? () => setState(() => _expanded = true),
           ),
       ],
@@ -103,14 +111,14 @@ class NoteCard extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.push_pin_outlined, size: 20, color: scheme.onSurface),
+            Icon(Icons.push_pin_rounded, size: 20, color: scheme.secondary),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -244,6 +252,23 @@ abstract final class DetailTexts {
       'De räknas inte som klara.';
 }
 
+/// A chunky violet key for actions that ask the AI.
+ButtonStyle aiButtonStyle(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  final side = BorderSide(color: scheme.tertiary, width: 2);
+  return ButtonStyle(
+    backgroundColor: WidgetStatePropertyAll(scheme.tertiaryContainer),
+    foregroundColor: WidgetStatePropertyAll(scheme.onTertiaryContainer),
+    iconColor: WidgetStatePropertyAll(scheme.tertiary),
+    side: WidgetStatePropertyAll(side),
+    shape: WidgetStateProperty.resolveWith((states) => KeycapBorder(
+          side: side,
+          radius: 16,
+          lip: states.contains(WidgetState.pressed) ? 1 : 4,
+        )),
+  );
+}
+
 /// Detail steps generated this session, per library step id.
 abstract final class DetailStepCache {
   static final _steps = <String, List<DetailStep>>{};
@@ -340,8 +365,10 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
       case _DetailState.idle:
         return Align(
           alignment: Alignment.centerLeft,
+          // AI is violet: the key that asks the AI is violet too.
           child: OutlinedButton.icon(
             key: const ValueKey('show-details'),
+            style: aiButtonStyle(context),
             onPressed: _load,
             icon: const Icon(Icons.auto_awesome_outlined),
             label: const Text(DetailTexts.button),
@@ -450,8 +477,8 @@ class DetailStepCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(16),
-        border: Border(left: BorderSide(color: scheme.tertiary, width: 5)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border(left: BorderSide(color: scheme.tertiary, width: 6)),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(

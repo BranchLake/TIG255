@@ -12,6 +12,7 @@ import '../widgets/info_banner.dart';
 import '../widgets/shelter_app_bar.dart';
 import '../widgets/source_chip.dart';
 import 'profile_validation.dart';
+import '../theme.dart';
 
 /// Opens the construction-year flow and returns the chosen year, or null
 /// if the user left without choosing.
@@ -226,9 +227,12 @@ class _YearGuessPageState extends State<YearGuessPage> {
           ),
         ],
         const SizedBox(height: 16),
-        FilledButton(
+        // Asks the AI, so it is violet like everything AI.
+        FilledButton.icon(
+          style: aiFilledButtonStyle(context),
           onPressed: _busy ? null : _run,
-          child: const Text(YearGuessTexts.submit),
+          icon: const Icon(Icons.auto_awesome_outlined),
+          label: const Text(YearGuessTexts.submit),
         ),
         if (_busy) ...[
           const SizedBox(height: 24),

@@ -58,7 +58,8 @@ class SourcePassagePage extends StatelessWidget {
       const SizedBox(height: 16),
       Row(
         children: [
-          Icon(Icons.format_quote, size: 18, color: theme.colorScheme.primary),
+          Icon(Icons.format_quote,
+              size: 18, color: theme.colorScheme.secondary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(quoteLabel, style: theme.textTheme.labelLarge),
@@ -129,21 +130,22 @@ class _QuoteBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    // The library's own words: on the library's yellow.
+    // The library's own words: on the library's blue.
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: ShelterPalette.of(context).citation,
-        borderRadius: BorderRadius.circular(14),
-        border: Border(left: BorderSide(color: scheme.primary, width: 5)),
+        borderRadius: BorderRadius.circular(16),
+        border: Border(
+            left: BorderSide(
+                color: ShelterPalette.of(context).citationEdge, width: 5)),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: DefaultTextStyle.merge(
         style: Theme.of(context)
             .textTheme
             .bodyLarge
-            ?.copyWith(color: scheme.onSurface),
+            ?.copyWith(color: ShelterPalette.of(context).onCitation),
         child: child,
       ),
     );

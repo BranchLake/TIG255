@@ -244,12 +244,15 @@ class _AskPageState extends State<AskPage> {
                   },
                 ),
         ),
-        // The composer: a panel with a hard top edge, above the dock.
+        // The composer: a raised tray above the tabs, with soft corners.
         DecoratedBox(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainer,
+            color: theme.colorScheme.surfaceContainerLowest,
+            borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border(
-              top: BorderSide(color: ShelterPalette.of(context).edge, width: 2),
+              top: BorderSide(
+                  color: ShelterPalette.of(context).cardEdge, width: 2),
             ),
           ),
           child: SafeArea(
@@ -304,14 +307,9 @@ class _AskPageState extends State<AskPage> {
                       const SizedBox(width: 8),
                       IconButton.filled(
                         iconSize: 26,
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size(56, 56),
-                          backgroundColor: signalYellow,
-                          foregroundColor: ink,
-                          side: const BorderSide(color: ink, width: 2),
-                        ),
+                        style: roundActionStyle(context),
                         tooltip: 'Skicka',
-                        icon: const Icon(Icons.send),
+                        icon: const Icon(Icons.arrow_upward_rounded),
                         onPressed: _unavailable != null ? null : _send,
                       ),
                     ],
@@ -395,12 +393,12 @@ class _Thumb extends StatelessWidget {
                   child: Center(
                     child: DecoratedBox(
                       decoration: const BoxDecoration(
-                        color: ink,
+                        color: nightInk,
                         shape: BoxShape.circle,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(3),
-                        child: Icon(Icons.close, size: 18, color: signalYellow),
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(Icons.close, size: 18, color: Colors.white),
                       ),
                     ),
                   ),
@@ -470,14 +468,15 @@ class _TurnView extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.only(left: 40),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            // The user's own words: an ink bubble, its tail corner square.
+            // The user's own words: a night-blue bubble, its tail corner
+            // tucked in.
             decoration: BoxDecoration(
-              color: ShelterPalette.of(context).dock,
+              color: ShelterPalette.of(context).night,
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-                bottomLeft: Radius.circular(20),
-                bottomRight: Radius.circular(4),
+                topLeft: Radius.circular(24),
+                topRight: Radius.circular(24),
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(6),
               ),
             ),
             child: Column(
@@ -510,7 +509,7 @@ class _TurnView extends StatelessWidget {
                 Text(
                   turn.question,
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    color: const Color(0xFFF1F2EE),
+                    color: ShelterPalette.of(context).onNight,
                   ),
                 ),
               ],

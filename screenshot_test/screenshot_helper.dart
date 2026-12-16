@@ -45,14 +45,17 @@ Future<void> loadAppFonts() async {
     'Roboto-Light.ttf',
   ]);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
-  await load('FamiljenGrotesk', [
-    'FamiljenGrotesk-400.ttf',
-    'FamiljenGrotesk-500.ttf',
-    'FamiljenGrotesk-600.ttf',
-    'FamiljenGrotesk-700.ttf',
+  await load('AtkinsonHyperlegibleNext', [
+    'AtkinsonHyperlegibleNext-400.ttf',
+    'AtkinsonHyperlegibleNext-400-Italic.ttf',
+    'AtkinsonHyperlegibleNext-500.ttf',
+    'AtkinsonHyperlegibleNext-600.ttf',
+    'AtkinsonHyperlegibleNext-700.ttf',
+    'AtkinsonHyperlegibleNext-800.ttf',
   ], from: 'assets/fonts');
-  await load('BigShouldersStencil', [
-    'BigShouldersStencil-800.ttf',
+  await load('Nunito', [
+    'Nunito-800.ttf',
+    'Nunito-900.ttf',
   ], from: 'assets/fonts');
 }
 

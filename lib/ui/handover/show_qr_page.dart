@@ -3,7 +3,6 @@ import 'package:pretty_qr_code/pretty_qr_code.dart';
 
 import '../../handover/handover.dart';
 import 'handover_scope.dart';
-import '../design/tape.dart';
 
 /// "Visa QR-kod": the code that hands this phone's status to another phone.
 class ShowQrPage extends StatefulWidget {
@@ -41,7 +40,6 @@ class _ShowQrPageState extends State<ShowQrPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Visa QR-kod'),
-        bottom: hazardBottom,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

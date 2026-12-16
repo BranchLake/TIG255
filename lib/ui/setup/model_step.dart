@@ -155,7 +155,12 @@ class _DownloadPanel extends StatelessWidget {
               ),
               if (progress != null) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: progress),
+                // The AI model's download: violet, like everything AI.
+                LinearProgressIndicator(
+                  value: progress,
+                  color: scheme.tertiary,
+                  backgroundColor: scheme.surfaceContainerLow,
+                ),
               ],
             ],
           ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../library/library.dart';
 import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
+import '../design/celebrate.dart';
 import '../design/slab.dart';
 import '../theme.dart';
 import '../camera/camera_check_page.dart';
@@ -21,6 +22,13 @@ class StepDetailPage extends StatelessWidget {
   final String stepId;
 
   static const markDoneLabel = 'Markera som klar';
+
+  /// Under [markDoneLabel] once the step is ticked.
+  static const doneNote = 'Klart! Tryck igen för att ångra.';
+
+  /// "Steg 2 av 5", the step's place in its phase.
+  static String positionLabel(int index, int total) =>
+      'Steg ${index + 1} av $total';
 
   @override
   Widget build(BuildContext context) {
@@ -45,11 +53,21 @@ class StepDetailPage extends StatelessWidget {
         final guide = scope.guide;
         final done = guide.isDone(step.id);
         final palette = ShelterPalette.of(context);
+        final inPhase = content.steps.stepsIn(phase.id);
+        final index = inPhase.indexWhere((s) => s.id == step.id);
         return Scaffold(
           appBar: ShelterAppBar(title: phase.title, showSymbol: false),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
+              if (index >= 0)
+                Text(
+                  positionLabel(index, inPhase.length),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              const SizedBox(height: 4),
               Text(step.title, style: theme.textTheme.headlineSmall),
               if (figure != null) ...[
                 const SizedBox(height: 16),
@@ -68,15 +86,25 @@ class StepDetailPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 ConditionText(condition: condition),
               ],
-              const SizedBox(height: 20),
-              Text('Källor', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Icon(
+                    Icons.menu_book_rounded,
+                    size: 22,
+                    color: theme.colorScheme.secondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text('Källor', style: theme.textTheme.titleLarge),
+                ],
+              ),
+              const SizedBox(height: 10),
               SourceChips(
                 library: content.library,
                 sourceIds: step.sourceIds,
                 showAll: true,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               OutlinedButton.icon(
                 key: const ValueKey('open-camera-check'),
                 onPressed: () => Navigator.of(context).push(
@@ -105,45 +133,59 @@ class StepDetailPage extends StatelessWidget {
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              // The page's main action, as a big key: yellow until the
-              // step is ticked, then green.
-              child: Material(
-                color: done ? palette.done : palette.signal,
-                shape: KeycapBorder(
-                  side: BorderSide(color: done ? palette.done : ink, width: 2),
-                  radius: 18,
-                  lip: 5,
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: CheckboxListTile(
-                    key: const ValueKey('mark-done'),
-                    value: done,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 4,
-                    ),
-                    checkColor: done ? palette.done : palette.signal,
-                    fillColor: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.selected)
-                          ? palette.onDone
-                          : Colors.transparent,
-                    ),
-                    side: BorderSide(
-                      color: done ? palette.onDone : ink,
-                      width: 2.5,
-                    ),
-                    title: Text(
-                      markDoneLabel,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: done ? palette.onDone : ink,
-                        fontSize: 19,
+              // The page's main action, as a big chunky key: orange until
+              // the step is ticked, then calm green, with a small burst
+              // at the moment it is ticked.
+              child: CelebrationBurst(
+                active: done,
+                origin: const Alignment(-0.82, 0),
+                child: Material(
+                  color: done ? palette.doneContainer : palette.action,
+                  shape: KeycapBorder(
+                    radius: 20,
+                    lip: 6,
+                    lipColor: done ? palette.done : palette.actionLip,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: CheckboxListTile(
+                      key: const ValueKey('mark-done'),
+                      value: done,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
                       ),
+                      checkboxShape: const CircleBorder(),
+                      checkColor: palette.onDone,
+                      fillColor: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.selected)
+                            ? palette.done
+                            : Colors.transparent,
+                      ),
+                      side: BorderSide(color: palette.onAction, width: 2.5),
+                      title: Text(
+                        markDoneLabel,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: done
+                              ? palette.onDoneContainer
+                              : palette.onAction,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      subtitle: done
+                          ? Text(
+                              doneNote,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: palette.onDoneContainer,
+                              ),
+                            )
+                          : null,
+                      onChanged: (v) =>
+                          toggleStep(context, guide, step, v ?? false),
                     ),
-                    onChanged: (v) =>
-                        toggleStep(context, guide, step, v ?? false),
                   ),
                 ),
               ),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../design/tape.dart';
+import '../design/progress.dart';
 
 /// Layout of a "Gör appen redo" step and the profile form: an optional
 /// step label ("Steg 1 av 3"), a heading and scrolling content, with the
@@ -40,7 +40,7 @@ class StepLayout extends StatelessWidget {
                   ),
                   if (_progress(stepLabel!) case (final step, final count)) ...[
                     const SizedBox(height: 8),
-                    _StepTape(step: step, count: count),
+                    _StepPills(step: step, count: count),
                   ],
                   const SizedBox(height: 16),
                 ],
@@ -78,10 +78,10 @@ class StepLayout extends StatelessWidget {
   return (int.parse(m[1]!), int.parse(m[2]!));
 }
 
-/// The setup steps as pieces of tape: done and current solid, the rest
-/// striped.
-class _StepTape extends StatelessWidget {
-  const _StepTape({required this.step, required this.count});
+/// The setup steps as fat pills: done and current filled, the rest
+/// empty.
+class _StepPills extends StatelessWidget {
+  const _StepPills({required this.step, required this.count});
 
   final int step;
   final int count;
@@ -93,7 +93,7 @@ class _StepTape extends StatelessWidget {
         for (var i = 1; i <= count; i++) ...[
           if (i > 1) const SizedBox(width: 6),
           Expanded(
-            child: TapeGauge(value: i <= step ? 1 : 0, height: 10),
+            child: ProgressPill(value: i <= step ? 1 : 0, height: 12),
           ),
         ],
       ],

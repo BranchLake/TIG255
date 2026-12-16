@@ -19,7 +19,6 @@ import '../guide/library_lookup.dart';
 import '../guide/source_format.dart';
 import '../widgets/source_chip.dart';
 import 'camera_scope.dart';
-import '../design/tape.dart';
 import '../theme.dart';
 
 /// An embedder whose model can be downloaded from inside the app. The
@@ -187,7 +186,6 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(CameraCheckPage.title),
-        bottom: hazardBottom,
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -357,12 +355,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
         // AI is violet.
         FilledButton.icon(
           key: const ValueKey('camera-assess'),
-          style: noAi
-              ? null
-              : FilledButton.styleFrom(
-                  backgroundColor: theme.colorScheme.tertiary,
-                  foregroundColor: theme.colorScheme.onTertiary,
-                ),
+          style: noAi ? null : aiFilledButtonStyle(context),
           onPressed: noAi ? null : _assess,
           icon: const Icon(Icons.auto_awesome_outlined),
           label: const Text(CameraAssessment.button),

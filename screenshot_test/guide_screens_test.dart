@@ -14,11 +14,11 @@ void main() {
   setUpAll(loadAppFonts);
 
   Widget app(ShelterDatabase db, GuideContent? guide) => ShelterApp(
-        database: db,
-        installer: FakeModelInstaller(),
-        guide: guide,
-        libraryVersion: guide?.library.libraryVersion,
-      );
+    database: db,
+    installer: FakeModelInstaller(),
+    guide: guide,
+    libraryVersion: guide?.library.libraryVersion,
+  );
 
   ShelterDatabase withProgress() {
     final db = openGuideDatabase();
@@ -44,12 +44,14 @@ void main() {
       tap(tester, find.byKey(ValueKey('phase-$id')));
 
   Future<void> openStep(WidgetTester tester, String id) => tap(
-      tester,
-      find
-          .descendant(
-              of: find.byKey(ValueKey('step-$id')),
-              matching: find.byType(Text))
-          .first);
+    tester,
+    find
+        .descendant(
+          of: find.byKey(ValueKey('step-$id')),
+          matching: find.byType(Text),
+        )
+        .first,
+  );
 
   /// Decodes the asset images on screen so they show in the PNG.
   Future<void> loadImages(WidgetTester tester) async {
@@ -66,6 +68,28 @@ void main() {
     await saveScreenshot(tester, '2_1_guide_faser');
   });
 
+  testWidgets('2.1 Guide – stigen genom faserna', (tester) async {
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('phase-sr15.fas.vatten')),
+    );
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, '2_1_guide_stigen');
+  });
+
+  testWidgets('2.1 Guide – alla steg bockade', (tester) async {
+    final db = openGuideDatabase();
+    final guide = loadRealGuide();
+    for (final s in guide.steps.steps) {
+      db.progress.markDone(s.id);
+    }
+    await pumpPhone(tester, app(db, guide));
+    await saveScreenshot(tester, '2_1_guide_alla_klara');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, '2_1_guide_alla_klara_mal');
+  });
+
   testWidgets('2.2 Guide – Steg', (tester) async {
     await pumpPhone(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.dorrar');
@@ -78,6 +102,13 @@ void main() {
     await openStep(tester, 'sr15.dorrar.losa-delar');
     await loadImages(tester);
     await saveScreenshot(tester, '2_2b_stegdetalj');
+  });
+
+  testWidgets('2.2b Stegdetalj – bockad', (tester) async {
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await openPhase(tester, 'sr15.fas.rensa');
+    await openStep(tester, 'sr15.fredsinredning');
+    await saveScreenshot(tester, '2_2b_stegdetalj_klar');
   });
 
   testWidgets('Källtext', (tester) async {

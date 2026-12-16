@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
-import '../theme.dart';
 
 /// "AI-lägesmärke" from Figma: which engine answers (README §5).
 /// One shared widget for every top bar; it follows the shared model state.
@@ -53,8 +52,11 @@ class AiStatusChip extends StatelessWidget {
 
   Widget _chip(BuildContext context, AiMode mode) {
     final scheme = Theme.of(context).colorScheme;
-    final edge = ShelterPalette.of(context).edge;
-    // AI is violet everywhere in the app; no AI is a grey dot.
+    // AI is violet everywhere in the app; no AI is a grey dot. The chip
+    // only informs, so it is flat: a tinted pill, no outline, no lip.
+    final ai = mode != AiMode.none;
+    final bg = ai ? scheme.tertiaryContainer : scheme.surfaceContainerHigh;
+    final fg = ai ? scheme.onTertiaryContainer : scheme.onSurface;
     final dot = switch (mode) {
       AiMode.none => BoxDecoration(
           color: scheme.outline,
@@ -79,8 +81,8 @@ class AiStatusChip extends StatelessWidget {
               width: compactWidth,
               height: compactWidth,
               decoration: ShapeDecoration(
-                color: scheme.surfaceContainerLow,
-                shape: CircleBorder(side: BorderSide(color: edge, width: 1.5)),
+                color: bg,
+                shape: const CircleBorder(),
               ),
               alignment: Alignment.center,
               child: dotBox,
@@ -94,10 +96,10 @@ class AiStatusChip extends StatelessWidget {
               labelStyle: Theme.of(context)
                   .textTheme
                   .labelMedium
-                  ?.copyWith(color: scheme.onSurface),
-              backgroundColor: scheme.surfaceContainerLow,
+                  ?.copyWith(color: fg),
+              backgroundColor: bg,
               shape: const StadiumBorder(),
-              side: BorderSide(color: edge, width: 1.5),
+              side: BorderSide.none,
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),

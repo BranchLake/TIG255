@@ -140,9 +140,11 @@ class _SourceCard extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
         key: ValueKey('source-${source.id}'),
+        // The library's blue: these are the official sources.
         leading: Icon(
             isPdf ? Icons.picture_as_pdf_outlined : Icons.language_outlined,
-            size: 28),
+            size: 28,
+            color: Theme.of(context).colorScheme.secondary),
         title: Text(source.title),
         subtitle: Text(
           '${sourceSubtitle(source)}\n'

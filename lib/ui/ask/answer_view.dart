@@ -66,18 +66,18 @@ class AnswerView extends StatelessWidget {
       AnswerStatus.refusedStructural => _refused(context),
     };
     // An AI answer: a violet frame, so it is never mistaken for the
-    // library. The verbatim quotes inside keep the library's yellow.
+    // library. The verbatim quotes inside keep the library's blue.
     return Container(
       margin: const EdgeInsets.only(right: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(4),
-          topRight: Radius.circular(20),
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
+          topLeft: Radius.circular(6),
+          topRight: Radius.circular(24),
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
         ),
-        border: Border.all(color: theme.colorScheme.tertiary, width: 2),
+        border: Border.all(color: theme.colorScheme.tertiary, width: 2.5),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -164,7 +164,7 @@ class _AiBadge extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: scheme.tertiary,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
@@ -292,14 +292,19 @@ class _Quote extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Verbatim from the library: the library's yellow.
+          // Verbatim from the library: the library's blue, with a thick
+          // rule like a quote in a book.
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
               color: ShelterPalette.of(context).citation,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
+              border: Border(
+                left: BorderSide(
+                    color: ShelterPalette.of(context).citationEdge, width: 5),
+              ),
             ),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Text(
               '”$text”',
               style: theme.textTheme.bodyLarge?.copyWith(

@@ -21,15 +21,27 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The icon on a stencilled tile, like a sign on the wall.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: SizedBox.square(
-              dimension: 80,
-              child: Icon(icon, size: 40, color: theme.colorScheme.onSurface),
+          // The icon in a soft disc with a halo, like a calm sun.
+          ExcludeSemantics(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(
+                    dimension: 84,
+                    child: Icon(icon,
+                        size: 40, color: theme.colorScheme.onSurface),
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 16),

@@ -7,7 +7,6 @@ import '../../equipment/equipment_pickers.dart';
 import '../../storage/storage.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_banner.dart';
-import '../design/tape.dart';
 
 /// `2048` bytes → `2,0 kB`. Decimal comma, no-break space before the unit.
 String formatFileSize(int bytes) {
@@ -173,7 +172,6 @@ class _PhotoTile extends StatelessWidget {
           builder: (_) => Scaffold(
             appBar: AppBar(
               title: Text(photo.label ?? 'Foto'),
-              bottom: hazardBottom,
             ),
             body: InteractiveViewer(
               child: Center(

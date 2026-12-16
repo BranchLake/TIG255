@@ -4,12 +4,13 @@ import '../ask/ask_page.dart';
 import '../documents/documents_page.dart';
 import '../guide/guide_page.dart';
 import '../more/more_page.dart';
+import '../theme.dart';
 import '../widgets/shelter_app_bar.dart';
 
 /// The main screens after "Gör appen redo": a top bar and the tab bar
-/// (Guide, Fråga, Dokument, Mer) as a floating ink dock, where the open
-/// tab is a yellow key. The tabs keep their state when the user
-/// switches between them.
+/// (Guide, Fråga, Dokument, Mer) as a white tray with a soft top edge,
+/// where the open tab sits in an orange-rimmed tile. The tabs keep their
+/// state when the user switches between them.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialTab = 0});
 
@@ -32,13 +33,13 @@ class _Tab {
 }
 
 const _tabs = [
-  _Tab('Guide', 'Guide', Icons.checklist_outlined, Icons.checklist,
-      GuidePage()),
-  _Tab('Fråga', 'Fråga källorna', Icons.forum_outlined, Icons.forum,
+  _Tab('Guide', 'Guide', Icons.route_outlined, Icons.route, GuidePage()),
+  _Tab('Fråga', 'Fråga källorna', Icons.forum_outlined, Icons.forum_rounded,
       AskPage()),
-  _Tab('Dokument', 'Dokument', Icons.folder_open_outlined, Icons.folder_open,
-      null),
-  _Tab('Mer', 'Mer', Icons.more_horiz, Icons.more_horiz, MorePage()),
+  _Tab('Dokument', 'Dokument', Icons.folder_open_outlined,
+      Icons.folder_open_rounded, null),
+  _Tab('Mer', 'Mer', Icons.more_horiz_rounded, Icons.more_horiz_rounded,
+      MorePage()),
 ];
 
 class _MainShellState extends State<MainShell> {
@@ -55,22 +56,24 @@ class _MainShellState extends State<MainShell> {
             tab.page ?? const DocumentsPage(),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (final tab in _tabs)
-                NavigationDestination(
-                  icon: Icon(tab.icon),
-                  selectedIcon: Icon(tab.selectedIcon),
-                  label: tab.label,
-                ),
-            ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+                color: ShelterPalette.of(context).cardEdge, width: 2),
           ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: [
+            for (final tab in _tabs)
+              NavigationDestination(
+                icon: Icon(tab.icon),
+                selectedIcon: Icon(tab.selectedIcon),
+                label: tab.label,
+              ),
+          ],
         ),
       ),
     );

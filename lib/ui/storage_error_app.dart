@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 import 'widgets/shelter_app_bar.dart';
-import 'design/tape.dart';
 
 /// The app's name, as on the Android launcher.
 const appTitle = 'Skyddsrum 48h';
@@ -36,7 +35,6 @@ class StorageErrorApp extends StatelessWidget {
             leadingWidth: 48,
             titleSpacing: 8,
             title: const Text(appTitle),
-            bottom: hazardBottom,
           ),
           body: ListView(
             padding: const EdgeInsets.all(24),

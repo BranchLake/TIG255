@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../state/app_scope.dart';
-import '../design/tape.dart';
 import '../theme.dart';
 import 'ai_status_chip.dart';
 
-/// The top bar: the civil defence sign, the stencilled screen title, the
-/// AI-status chip and a strip of hazard tape underneath. Signal yellow
-/// in light mode, graphite in dark mode.
+/// The top bar: the civil defence sign, the screen title in the round
+/// display face and the AI-status chip, on the page's own background so
+/// the screen reads as one calm surface.
 ///
 /// On a pushed screen ([showSymbol] false) the sign gives way to the
 /// back button.
@@ -17,14 +16,12 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final bool showSymbol;
 
-  static const _lineHeight = 6.0;
-
   /// The largest text scale the title is drawn at.
   static const maxTitleScale = 1.3;
 
   @override
   Size get preferredSize =>
-      const Size.fromHeight(_toolbarHeight + _lineHeight);
+      const Size.fromHeight(_toolbarHeight);
 
   static const _toolbarHeight = 64.0;
 
@@ -75,7 +72,9 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     final titleStyle = theme.textTheme.headlineSmall!.copyWith(
-      fontSize: 26,
+      // Pushed screens carry long titles (a phase, a document), so their
+      // title is smaller; the tabs' own titles are big.
+      fontSize: showSymbol ? 22 : 20,
       color: theme.appBarTheme.foregroundColor,
     );
     final compactChip = !_fitsWithFullChip(context, titleStyle);
@@ -104,17 +103,12 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
         AiStatusChip(compact: compactChip),
         const SizedBox(width: _endPadding),
       ],
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(_lineHeight),
-        child: HazardStrip(height: _lineHeight),
-      ),
     );
   }
 }
 
-/// "Skyddsrumssymbol": a blue equilateral triangle on an orange square,
-/// framed in ink so it stands out on the yellow bar. The triangle never
-/// touches the edge.
+/// "Skyddsrumssymbol": a blue equilateral triangle on an orange square
+/// with soft corners. The triangle never touches the edge.
 class ShelterSymbol extends StatelessWidget {
   const ShelterSymbol({super.key, this.size = 24});
 
@@ -137,10 +131,8 @@ class _ShelterSymbolPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = RRect.fromRectAndRadius(
-        Offset.zero & size, Radius.circular(size.width * 0.12));
-    canvas.drawRRect(frame, Paint()..color = ink);
-    canvas.drawRRect(frame.deflate(size.width * 0.08),
-        Paint()..color = shelterOrange);
+        Offset.zero & size, Radius.circular(size.width * 0.22));
+    canvas.drawRRect(frame, Paint()..color = shelterOrange);
     final side = size.width * 0.62;
     final height = side * 0.8660254; // sqrt(3) / 2
     final left = (size.width - side) / 2;
