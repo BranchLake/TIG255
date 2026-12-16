@@ -15,11 +15,12 @@ import 'guide_page.dart';
 import 'guide_widgets.dart';
 import 'step_detail_page.dart';
 
-/// One phase, like a health app's detail page: the phase's ring (flown
-/// in from the summary) with "X av Y klara", then the steps as one
-/// grouped list. Each row has a round checkbox on the left and opens the
-/// step on tap, with "Gör först", its condition and its source. A ticked
-/// step's ring ripples green.
+/// One phase, like a music app's playlist: the page is washed in the
+/// phase's own light from the top, with its big number (flown in from
+/// its card), its title and "X av Y klara", then the steps as one crisp
+/// list. Each row has a round checkbox on the left and opens the step on
+/// tap, with "Gör först", its condition and its source. A ticked step's
+/// box ripples green.
 ///
 /// No AI tip rows here (Issue #8). Without AI the design shows a banner
 /// "Stegen är kompletta utan AI-tips." and no placeholders per step.
@@ -69,8 +70,13 @@ class PhasePage extends StatelessWidget {
         body: const Center(child: Text('Fasen finns inte.')),
       );
     }
+    final tone = PhaseTone.forOrder(phase.order);
     return Scaffold(
-      appBar: ShelterAppBar(title: phase.title, showSymbol: false),
+      appBar: ShelterAppBar(
+        title: 'Fas ${phase.order}',
+        showSymbol: false,
+        backgroundColor: tone.wash(context),
+      ),
       body: ListenableBuilder(
         listenable: Listenable.merge([scope.guide, scope.model]),
         builder: (context, _) {
@@ -78,34 +84,42 @@ class PhasePage extends StatelessWidget {
           final steps = content.steps.stepsIn(phase.id);
           final notes = content.steps.notesFor(phase.id);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
               _PhaseHeader(
                 phase: phase,
+                tone: tone,
                 current: _isCurrent(content, guide, phase),
                 done: guide.doneCount(steps),
                 total: steps.length,
               ),
-              const SizedBox(height: 16),
-              if (scope.model.aiMode == AiMode.none) ...[
-                const InfoBanner(noAiBanner),
-                const SizedBox(height: 12),
-              ],
-              for (final note in notes) ...[
-                NoteCard(note: note, library: content.library),
-                const SizedBox(height: 10),
-              ],
-              const SectionHeader(stepsHeading),
-              _StepGroup(
-                children: [
-                  for (final step in steps)
-                    _StepRow(
-                      step: step,
-                      phase: phase,
-                      content: content,
-                      guide: guide,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (scope.model.aiMode == AiMode.none) ...[
+                      const InfoBanner(noAiBanner),
+                      const SizedBox(height: 12),
+                    ],
+                    for (final note in notes) ...[
+                      NoteCard(note: note, library: content.library),
+                      const SizedBox(height: 8),
+                    ],
+                    const SectionHeader(stepsHeading),
+                    _StepGroup(
+                      children: [
+                        for (final step in steps)
+                          _StepRow(
+                            step: step,
+                            phase: phase,
+                            content: content,
+                            guide: guide,
+                          ),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
             ],
           );
@@ -115,7 +129,7 @@ class PhasePage extends StatelessWidget {
   }
 }
 
-/// The steps as one white grouped list, rows split by hairlines.
+/// The steps as one crisp list on a card, rows split by hairlines.
 class _StepGroup extends StatelessWidget {
   const _StepGroup({required this.children});
 
@@ -128,12 +142,12 @@ class _StepGroup extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.card,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(Radii.card),
         boxShadow: palette.tileShadow,
         border: dark ? Border.all(color: palette.hairline) : null,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(Radii.card),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -255,16 +269,19 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-/// The phase's own ring with "X av Y klara", a bar and a friendly line.
+/// The phase's light falling from the top: its big number, its title,
+/// "X av Y klara", a bar in its colour and a friendly line.
 class _PhaseHeader extends StatelessWidget {
   const _PhaseHeader({
     required this.phase,
+    required this.tone,
     required this.current,
     required this.done,
     required this.total,
   });
 
   final GuidePhase phase;
+  final PhaseTone tone;
   final bool current;
   final int done;
   final int total;
@@ -274,79 +291,76 @@ class _PhaseHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = ShelterPalette.of(context);
     final complete = total > 0 && done == total;
-    final data = RingData(
-      value: total == 0 ? 0 : done / total,
-      state: RingData.stateOf(done: done, total: total, current: current),
-    );
-    final ring = PhaseRingHero(
-      phaseId: phase.id,
-      child: PhaseRing(
-        data: data,
-        size: 108,
-        stroke: 12,
-        child: complete
-            ? Icon(Icons.check_rounded, size: 48, color: palette.doneText)
-            : MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.2,
-                child: Text(
-                  '${phase.order}',
-                  style: numeralStyle(context, size: 40),
-                ),
-              ),
-      ),
-    );
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Fas ${phase.order}',
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          PhasePage.doneLabel(done, total),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            color: complete ? palette.doneText : null,
-          ),
-        ),
-        const SizedBox(height: 10),
-        ProgressPill(
-          value: total == 0 ? 0 : done / total,
-          color: current && !complete ? palette.actionDeep : null,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          PhasePage.cheer(done, total),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
+    final light = tone.on(context);
     return MergeSemantics(
       child: Semantics(
         label: GuidePage.phaseSemantics(phase, done, total),
         excludeSemantics: true,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 300) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [ring, const SizedBox(height: 14), text],
-                );
-              }
-              return Row(
-                children: [
-                  ring,
-                  const SizedBox(width: 18),
-                  Expanded(child: text),
-                ],
-              );
-            },
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [tone.wash(context), theme.colorScheme.surface],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PhaseRingHero(
+                  phaseId: phase.id,
+                  child: Text(
+                    '${phase.order}',
+                    style: numeralStyle(context, size: 112, color: light),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(phase.title, style: theme.textTheme.headlineLarge),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    if (complete) ...[
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 22,
+                        color: palette.doneText,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Expanded(
+                      child: Text(
+                        PhasePage.doneLabel(done, total),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: complete ? palette.doneText : null,
+                          fontFeatures: const [
+                            ...legibleFeatures,
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ProgressPill(
+                  value: total == 0 ? 0 : done / total,
+                  color: complete ? palette.done : light,
+                  track: Color.alphaBlend(
+                    light.withValues(alpha: 0.18),
+                    palette.track,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  PhasePage.cheer(done, total),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

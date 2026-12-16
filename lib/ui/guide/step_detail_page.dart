@@ -65,107 +65,147 @@ class StepDetailPage extends StatelessWidget {
         final done = guide.isDone(step.id);
         final inPhase = content.steps.stepsIn(phase.id);
         final index = inPhase.indexWhere((s) => s.id == step.id);
+        final tone = PhaseTone.forOrder(phase.order);
         return Scaffold(
-          appBar: ShelterAppBar(title: phase.title, showSymbol: false),
+          appBar: ShelterAppBar(
+            title: phase.title,
+            showSymbol: false,
+            backgroundColor: tone.wash(context),
+          ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              if (figure != null) ...[
-                _FigureView(
-                  figure: figure,
-                  onTap: () => openSourcePassage(
-                    context,
-                    content.library,
-                    figure.sectionId,
+              // The phase's light falls over the top of the step.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [tone.wash(context), theme.colorScheme.surface],
+                    stops: const [0, 0.85],
                   ),
                 ),
-                const SizedBox(height: 20),
-              ],
-              if (index >= 0)
-                Text(
-                  positionLabel(index, inPhase.length),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              const SizedBox(height: 4),
-              // Long Swedish compounds must wrap whole: the title grows
-              // with the system text size only up to a point.
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.15,
-                child: Text(step.title, style: theme.textTheme.headlineMedium),
-              ),
-              const SizedBox(height: 4),
-              DependsOnHint(step: step, steps: content.steps, guide: guide),
-              if (condition != null) ...[
-                const SizedBox(height: 4),
-                ConditionText(condition: condition),
-              ],
-              SectionHeader(
-                sourcesHeading,
-                trailing: Icon(
-                  Icons.menu_book_rounded,
-                  size: 24,
-                  color: theme.colorScheme.secondary,
-                ),
-              ),
-              SourceChips(
-                library: content.library,
-                sourceIds: step.sourceIds,
-                showAll: true,
-              ),
-              const SizedBox(height: 24),
-              Tile(
-                key: const ValueKey('open-camera-check'),
-                padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => CameraCheckPage(stepId: step.id),
-                  ),
-                ),
-                child: MergeSemantics(
-                  child: Row(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainer,
-                          borderRadius: BorderRadius.circular(14),
+                      if (figure != null) ...[
+                        _FigureView(
+                          figure: figure,
+                          onTap: () => openSourcePassage(
+                            context,
+                            content.library,
+                            figure.sectionId,
+                          ),
                         ),
-                        child: const SizedBox.square(
-                          dimension: 48,
-                          child: Icon(Icons.photo_camera_outlined, size: 26),
+                        const SizedBox(height: 20),
+                      ],
+                      if (index >= 0)
+                        Text(
+                          positionLabel(index, inPhase.length),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tone.on(context),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              cameraTitle,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(cameraNote, style: theme.textTheme.bodySmall),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 28,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                      const SizedBox(height: 6),
+                      // Follows the system text size in full; long Swedish
+                      // compounds wrap whole.
+                      Text(step.title, style: theme.textTheme.headlineMedium),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-              DetailStepsSection(
-                key: ValueKey('detail-${step.id}'),
-                step: step,
-                library: content.library,
-                analyzer: scope.analyzer,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 4),
+                    DependsOnHint(
+                      step: step,
+                      steps: content.steps,
+                      guide: guide,
+                    ),
+                    if (condition != null) ...[
+                      const SizedBox(height: 4),
+                      ConditionText(condition: condition),
+                    ],
+                    SectionHeader(
+                      sourcesHeading,
+                      trailing: Icon(
+                        Icons.menu_book_rounded,
+                        size: 24,
+                        color: theme.colorScheme.secondary,
+                      ),
+                    ),
+                    SourceChips(
+                      library: content.library,
+                      sourceIds: step.sourceIds,
+                      showAll: true,
+                    ),
+                    const SizedBox(height: 24),
+                    Tile(
+                      key: const ValueKey('open-camera-check'),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CameraCheckPage(stepId: step.id),
+                        ),
+                      ),
+                      child: MergeSemantics(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const SizedBox.square(
+                                dimension: 48,
+                                child: Icon(
+                                  Icons.photo_camera_outlined,
+                                  size: 26,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    cameraTitle,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    cameraNote,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 28,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    DetailStepsSection(
+                      key: ValueKey('detail-${step.id}'),
+                      step: step,
+                      library: content.library,
+                      analyzer: scope.analyzer,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -179,9 +219,9 @@ class StepDetailPage extends StatelessWidget {
   }
 }
 
-/// The bar at the bottom with the page's main action: an orange capsule
-/// until the step is ticked, then a calm green one, with a ripple at the
-/// moment it is ticked.
+/// The bar at the bottom with the page's main action: the bright
+/// capsule until the step is ticked, then a green one, with a ripple at
+/// the moment it is ticked.
 class _MarkDoneBar extends StatelessWidget {
   const _MarkDoneBar({required this.done, required this.onChanged});
 
@@ -192,7 +232,8 @@ class _MarkDoneBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = ShelterPalette.of(context);
-    final radius = BorderRadius.circular(28);
+    final radius = BorderRadius.circular(Radii.hero);
+    final ink = done ? palette.onDone : palette.onAction;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: palette.glass,
@@ -208,7 +249,7 @@ class _MarkDoneBar extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: radius,
-                color: done ? palette.doneContainer : null,
+                color: done ? palette.done : null,
                 gradient: done ? null : palette.actionGradient,
               ),
               child: Material(
@@ -224,17 +265,17 @@ class _MarkDoneBar extends StatelessWidget {
                     vertical: 4,
                   ),
                   checkboxShape: const CircleBorder(),
-                  checkColor: palette.onDone,
+                  checkColor: palette.done,
                   fillColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.selected)
-                        ? palette.done
+                        ? palette.onDone
                         : Colors.transparent,
                   ),
-                  side: BorderSide(color: palette.onAction, width: 2.5),
+                  side: BorderSide(color: ink, width: 2.5),
                   title: Text(
                     StepDetailPage.markDoneLabel,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      color: done ? palette.onDoneContainer : palette.onAction,
+                      color: ink,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -243,7 +284,7 @@ class _MarkDoneBar extends StatelessWidget {
                       ? Text(
                           StepDetailPage.doneNote,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: palette.onDoneContainer,
+                            color: ink,
                           ),
                         )
                       : null,
@@ -277,7 +318,7 @@ class _FigureView extends StatelessWidget {
     const dimmed = Color(0xFFD6D9DE);
     return Tile(
       onTap: onTap,
-      radius: 28,
+      radius: Radii.hero,
       color: dark ? dimmed : Colors.white,
       padding: EdgeInsets.zero,
       child: Column(
@@ -311,7 +352,7 @@ class _FigureView extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: ShelterPalette.light.citation,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(Radii.tag),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),

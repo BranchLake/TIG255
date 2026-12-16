@@ -245,7 +245,7 @@ class _Group extends StatelessWidget {
             color: scheme.surfaceContainerLow,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
               side: BorderSide(color: scheme.outlineVariant),
             ),
             child: Column(

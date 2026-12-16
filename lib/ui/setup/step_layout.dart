@@ -93,7 +93,11 @@ class _StepPills extends StatelessWidget {
         for (var i = 1; i <= count; i++) ...[
           if (i > 1) const SizedBox(width: 6),
           Expanded(
-            child: ProgressPill(value: i <= step ? 1 : 0, height: 12),
+            child: ProgressPill(
+                value: i <= step ? 1 : 0,
+                height: 8,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
           ),
         ],
       ],

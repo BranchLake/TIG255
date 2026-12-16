@@ -45,15 +45,14 @@ Future<void> loadAppFonts() async {
     'Roboto-Light.ttf',
   ]);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
-  await load('Inter', [
-    'Inter-Regular.ttf',
-    'Inter-Italic.ttf',
-    'Inter-SemiBold.ttf',
-    'Inter-Bold.ttf',
-  ], from: 'assets/fonts');
-  await load('InterDisplay', [
-    'InterDisplay-Bold.ttf',
-    'InterDisplay-ExtraBold.ttf',
+  await load('Geist', [
+    'Geist-Regular.ttf',
+    'Geist-Italic.ttf',
+    'Geist-Medium.ttf',
+    'Geist-SemiBold.ttf',
+    'Geist-Bold.ttf',
+    'Geist-ExtraBold.ttf',
+    'Geist-Black.ttf',
   ], from: 'assets/fonts');
 }
 

@@ -330,7 +330,7 @@ class YearGuessCard extends StatelessWidget {
       elevation: 0,
       color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: scheme.tertiary, width: 2),
       ),
       child: Padding(

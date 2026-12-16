@@ -4,7 +4,7 @@ import '../theme.dart';
 
 /// "Källchip": a short source reference, e.g. "Källa: SR 15 · 7:41".
 /// Tapping it opens the quoted passage. Blue like everything from the
-/// library: a tinted capsule with a book icon.
+/// library: a crisp tinted tag with a book icon.
 class SourceChip extends StatelessWidget {
   const SourceChip({
     super.key,
@@ -35,7 +35,9 @@ class SourceChip extends StatelessWidget {
         tooltip: tooltip,
         onPressed: onPressed,
         side: BorderSide(color: palette.citationEdge, width: 1),
-        shape: const StadiumBorder(),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.tag),
+        ),
         padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
     );
   }

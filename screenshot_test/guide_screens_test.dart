@@ -99,6 +99,17 @@ void main() {
     await saveScreenshot(tester, '2_1_guide_alla_klara_mal');
   });
 
+  testWidgets('2.1 Guide – sök i guiden och källorna', (tester) async {
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await tap(tester, find.byKey(const ValueKey('guide-search')));
+    await tester.enterText(
+      find.byKey(const ValueKey('guide-search-field')),
+      'dörr',
+    );
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, '2_1b_guide_sok');
+  });
+
   testWidgets('2.2 Guide – Steg', (tester) async {
     await pumpPhone(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.dorrar');

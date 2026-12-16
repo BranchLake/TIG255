@@ -129,7 +129,7 @@ class _DownloadPanel extends StatelessWidget {
       margin: EdgeInsets.zero,
       elevation: 0,
       color: scheme.tertiaryContainer,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 120),
         child: Padding(

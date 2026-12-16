@@ -11,10 +11,18 @@ import 'ai_status_chip.dart';
 /// On a pushed screen ([showSymbol] false) the sign gives way to the
 /// back button.
 class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const ShelterAppBar({super.key, required this.title, this.showSymbol = true});
+  const ShelterAppBar({
+    super.key,
+    required this.title,
+    this.showSymbol = true,
+    this.backgroundColor,
+  });
 
   final String title;
   final bool showSymbol;
+
+  /// E.g. a phase's light at the top of its pages. Defaults to the page.
+  final Color? backgroundColor;
 
   @override
   Size get preferredSize =>
@@ -71,12 +79,14 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
     final titleStyle = theme.textTheme.headlineSmall!.copyWith(
       // Pushed screens carry long titles (a phase, a document), so their
       // title is smaller; the tabs' own titles are big.
-      fontSize: showSymbol ? 22 : 20,
+      fontSize: showSymbol ? 22 : 19,
+      fontWeight: showSymbol ? FontWeight.w800 : FontWeight.w700,
       color: theme.appBarTheme.foregroundColor,
     );
     final compactChip = !_fitsWithFullChip(context, titleStyle);
     return AppBar(
       toolbarHeight: _toolbarHeight,
+      backgroundColor: backgroundColor,
       leading: showSymbol
           ? const Padding(
               padding: EdgeInsets.only(left: 16),

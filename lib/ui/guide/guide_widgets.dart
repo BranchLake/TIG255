@@ -5,6 +5,7 @@ import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
 import '../../library/library.dart';
 import '../state/guide_controller.dart';
+import '../theme.dart';
 import '../widgets/source_chip.dart';
 import '../ask/answer_view.dart' show passageChipLabel;
 import 'library_lookup.dart';
@@ -78,9 +79,12 @@ class _SourceChipsState extends State<SourceChips> {
             labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface),
             tooltip: 'Visa alla källor',
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+            backgroundColor:
+                Theme.of(context).colorScheme.surfaceContainerHigh,
             side: BorderSide.none,
-            shape: const StadiumBorder(),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(Radii.tag),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             onPressed: widget.onMore ?? () => setState(() => _expanded = true),
           ),
@@ -99,11 +103,13 @@ class NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Flat and tinted: a note informs, it can't be ticked.
+    final palette = ShelterPalette.of(context);
+    // Flat, with a hairline edge: a note informs, it can't be ticked.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(22),
+        color: palette.card,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: palette.hairline),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -438,7 +444,7 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: scheme.tertiaryContainer,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(Radii.card),
         ),
         child: DefaultTextStyle.merge(
           style: TextStyle(color: scheme.onTertiaryContainer),
@@ -466,8 +472,8 @@ class DetailStepCard extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.55),
             width: 1.5),
       ),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
