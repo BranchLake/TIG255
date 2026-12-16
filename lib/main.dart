@@ -21,6 +21,7 @@ import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
 import 'handover/handover.dart';
 import 'library/library.dart';
+import 'platform_features.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
 import 'vision/embedder_foreground.dart';
@@ -145,6 +146,7 @@ class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
 
   @override
   Future<bool> isSupported() async {
+    if (!PlatformFeatures.localAi) return false;
     try {
       return _variant.backendsHere.isNotEmpty;
     } catch (_) {
