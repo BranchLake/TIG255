@@ -22,6 +22,16 @@ void main() {
     expect(out, contains('Bearer $r'));
   });
 
+  test('removes Groq API keys', () {
+    final out = LogSanitizer.clean(
+      'Groq rejected gsk_AbCdEf0123456789GhIjKlMnOpQrStUvWxYz01234567 (401)',
+    );
+    expect(out, isNot(contains('gsk_')));
+    expect(out, isNot(contains('AbCdEf0123456789')));
+    expect(out, contains(r));
+    expect(out, contains('(401)'));
+  });
+
   test('removes key= query parameters and api key fields', () {
     final out = LogSanitizer.clean(
       'GET https://h/v1beta/models?key=secret123&alt=sse '

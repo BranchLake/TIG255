@@ -9,7 +9,7 @@ The first time you open the app it walks you through three steps (**Steg 1 av 3*
 ## Step by step
 
 ### 1. Download the AI model (Ladda ner AI-modellen)
-Tap **Ladda ner nu** (Download now). Progress shows as **Nedladdning 0 %** (Download 0 %) and upward. Or tap **Hoppa över** (Skip): the guide with steps, ticks and sources works fully without AI. The chip at the top shows **Ingen AI** (No AI) until a model is ready.
+Tap **Ladda ner nu** (Download now). Progress shows as **Nedladdning 0 %** (Download 0 %) and upward. Or tap **Hoppa över** (Skip): the guide with steps, ticks and sources works fully without AI. The chip at the top shows **Ingen AI** (No AI) until an AI can be used. Tap the chip to choose the AI mode; see [Choosing the AI mode](ai-mode.md).
 
 ![Step 1 of 3, download the AI model](../images/first-launch/1_1_ai_modell.png)
 

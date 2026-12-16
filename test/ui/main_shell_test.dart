@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/diagnostics/diag_log.dart';
 import 'package:shelter/storage/storage.dart';
 import 'package:shelter/ui/setup/profile_form.dart';
 
@@ -110,6 +111,7 @@ void main() {
         'Skyddsrumsprofil',
         'Överlämning med QR',
         'AI-läge',
+        'Online-tjänst',
         'AI-minne (offline)',
         'Tankenivå',
         'Modellstatus',
@@ -130,6 +132,17 @@ void main() {
       expect(find.text('Installerad'), findsOneWidget);
       expect(find.text('–'), findsOneWidget);
       expect(find.text('AI på telefonen'), findsOneWidget);
+    });
+
+    testWidgets('the shared log names the saved AI mode and online service',
+        (tester) async {
+      await pumpShelterApp(tester,
+          database: openTestDatabase(profile: completedProfile),
+          installer: FakeModelInstaller(installed: true));
+      final summary = await tester.runAsync(DiagLog.instance.summary);
+      expect(summary, contains('AI-läge: val auto (sparat)'));
+      expect(summary, contains('Online-tjänst: auto (Automatiskt)'));
+      expect(summary, contains('Groq'));
     });
 
     testWidgets('model status and library version values', (tester) async {

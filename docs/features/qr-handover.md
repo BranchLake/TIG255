@@ -33,3 +33,4 @@ Tap **Ersätt min status** (Replace my status) or **Avbryt**. Then you see **Sta
 - Your current status is replaced. Steps you ticked but that are not in the code become not done.
 - Only ticked library steps are included. **Anteckningar, foton och egna steg lämnas inte över.**
 - Steps that do not exist on the receiving phone are skipped (the preview says how many).
+- If you reset the guide (**Återställ guiden**, see [Guide](guide.md#reset-the-guide-återställ-guiden)), the page shows **Klara steg: 0** and the code hands over no done steps.

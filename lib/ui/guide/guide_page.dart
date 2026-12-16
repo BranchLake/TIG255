@@ -18,6 +18,21 @@ class GuidePage extends StatelessWidget {
   static const libraryErrorTitle = 'Biblioteket kunde inte öppnas.';
   static const loadingTitle = 'Laddar guiden …';
 
+  static const resetLabel = 'Återställ guiden';
+  static const resetDialogTitle = 'Återställa guiden?';
+  static const resetDialogBody = 'Alla bockar i guiden tas bort. '
+      'Skyddsrumsprofilen, foton och dokument finns kvar.';
+  static const resetCancel = 'Avbryt';
+  static const resetConfirm = 'Återställ';
+  static const resetDone = 'Guiden är återställd.';
+  static const resetFailed =
+      'Guiden kunde inte återställas. Försök igen.';
+
+  /// "12 steg är markerade som klara." / "1 steg är markerat som klart."
+  static String doneStepsLine(int done) => done == 1
+      ? '1 steg är markerat som klart.'
+      : '$done steg är markerade som klara.';
+
   /// "Källaren, Storgatan 4 · Byggår 1972", or "Byggår okänt". The name
   /// is left out when empty.
   static String profileLine(ShelterProfile profile) {
@@ -75,10 +90,92 @@ class GuidePage extends StatelessWidget {
                 _PhaseCard(phase: phase, content: content, guide: guide),
                 const SizedBox(height: 8),
               ],
+              const SizedBox(height: 8),
+              Center(
+                child: _ResetButton(
+                  guide: guide,
+                  done: guide.doneCount(content.steps.steps),
+                ),
+              ),
             ],
           ],
         );
       },
+    );
+  }
+}
+
+/// "Återställ guiden" under the last phase: asks first, then unticks
+/// every step. Disabled when no step is done.
+class _ResetButton extends StatelessWidget {
+  const _ResetButton({required this.guide, required this.done});
+
+  final GuideController guide;
+  final int done;
+
+  Future<void> _reset(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => _ResetDialog(done: done),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final ok = guide.resetAll();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(ok ? GuidePage.resetDone : GuidePage.resetFailed),
+      ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return TextButton.icon(
+      key: const ValueKey('guide-reset'),
+      onPressed: done == 0 ? null : () => _reset(context),
+      style: TextButton.styleFrom(
+        foregroundColor: error,
+        minimumSize: const Size(48, 48),
+      ),
+      icon: const Icon(Icons.restart_alt),
+      label: const Text(GuidePage.resetLabel),
+    );
+  }
+}
+
+/// Confirms the reset. Pops true on "Återställ"; anything else is a no.
+class _ResetDialog extends StatelessWidget {
+  const _ResetDialog({required this.done});
+
+  final int done;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    // The theme makes text buttons full width; in a dialog they sit side
+    // by side, still with a 48 dp tap target.
+    const compact = Size(64, 48);
+    return AlertDialog(
+      icon: const Icon(Icons.restart_alt),
+      title: const Text(GuidePage.resetDialogTitle),
+      content: Text(
+        '${GuidePage.doneStepsLine(done)} ${GuidePage.resetDialogBody}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          style: TextButton.styleFrom(minimumSize: compact),
+          child: const Text(GuidePage.resetCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          style: TextButton.styleFrom(
+            foregroundColor: error,
+            minimumSize: compact,
+          ),
+          child: const Text(GuidePage.resetConfirm),
+        ),
+      ],
     );
   }
 }

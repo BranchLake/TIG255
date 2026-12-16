@@ -16,6 +16,8 @@ abstract final class LogSanitizer {
   static final _patterns = <(RegExp, String Function(Match))>[
     // Google API keys.
     (RegExp(r'AIza[0-9A-Za-z_\-]{10,}'), (_) => redacted),
+    // Groq API keys.
+    (RegExp(r'\bgsk_[A-Za-z0-9]{8,}'), (_) => redacted),
     // OpenAI/Anthropic style keys.
     (RegExp(r'\bsk-[A-Za-z0-9_\-]{8,}'), (_) => redacted),
     // Authorization headers.

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shelter/ai/ai_mode_settings.dart';
 import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
 
 class FakeProbe implements NetworkProbe {
@@ -93,16 +95,31 @@ void main() {
     );
   });
 
-  test('offline, a Gemma failure falls back to Gemini once', () async {
-    probe.online = false;
-    gemma.error = const AiException(
-      AiErrorKind.contextFull,
-      code: 'GEMMA-KONTEXT',
-    );
-    final a = await make().ask(_req);
-    expect(gemini.requests, hasLength(1));
-    expect(a.notices.last, SwitchingAnalyzer.fellBackToOnlineNotice);
-  });
+  // Online-AI needs the internet (README §5), so offline there is nothing
+  // to fall back to: Gemma's own error is shown.
+  test(
+    'offline, a Gemma failure shows its own error, Gemini untried',
+    () async {
+      probe.online = false;
+      gemma.error = const AiException(
+        AiErrorKind.contextFull,
+        code: 'GEMMA-KONTEXT',
+      );
+      await expectLater(
+        make().ask(_req),
+        throwsA(
+          isA<AiException>()
+              .having((e) => e.kind, 'kind', AiErrorKind.contextFull)
+              .having(
+                (e) => e.message,
+                'message',
+                endsWith('(kod GEMMA-KONTEXT)'),
+              ),
+        ),
+      );
+      expect(gemini.requests, isEmpty);
+    },
+  );
 
   test('offline, Gemma failing and no network keeps Gemma\'s error', () async {
     probe.online = false;
@@ -227,7 +244,15 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
     expect(s.mode.value, AiMode.onDevice);
+    // Online-AI forced while offline: nothing can answer.
     s.preference.value = AiModePreference.onlineOnly;
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(s.mode.value, AiMode.none);
+    final av = await s.availability();
+    expect(av.reason, SwitchingAnalyzer.onlineOfflineText);
+    probe.online = true;
+    probe.controller.add(null);
     await Future<void>.delayed(Duration.zero);
     await Future<void>.delayed(Duration.zero);
     expect(s.mode.value, AiMode.online);
@@ -236,6 +261,186 @@ void main() {
     expect(gemma.requests, isEmpty);
     s.dispose();
   });
+
+  test('forced Ingen AI: mode none, no engine called, AI-off notice', () async {
+    final s = make();
+    await s.start();
+    expect(s.mode.value, AiMode.online);
+    await s.select(AiModePreference.none);
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+    expect(s.mode.value, AiMode.none);
+    expect(s.current, isNull);
+    final av = await s.availability();
+    expect(av.isAvailable, isFalse);
+    expect(av.reason, SwitchingAnalyzer.aiOffText);
+    await expectLater(s.ask(_req), throwsA(isA<AiException>()));
+    expect(gemini.requests, isEmpty);
+    expect(gemma.requests, isEmpty);
+    expect(s.mode.value, AiMode.none);
+    s.dispose();
+  });
+
+  test('preference is shared with and saved by the settings', () async {
+    final store = MemoryAiModeStore('onDeviceOnly');
+    final settings = AiModeSettings(store: store);
+    await settings.load();
+    final s = SwitchingAnalyzer(
+      online: gemini,
+      onDevice: gemma,
+      probe: probe,
+      settings: settings,
+    );
+    await s.refresh();
+    expect(s.mode.value, AiMode.onDevice);
+    await s.select(AiModePreference.onlineOnly);
+    expect(store.saved, 'onlineOnly');
+    expect(settings.preference.value, AiModePreference.onlineOnly);
+    s.dispose();
+    // The shared settings outlive the analyzer.
+    expect(settings.preference.value, AiModePreference.onlineOnly);
+  });
+
+  test(
+    'saved forced mode that is unavailable: kept, chip shows none',
+    () async {
+      gemma.available = false;
+      final settings = AiModeSettings(store: MemoryAiModeStore('onDeviceOnly'));
+      await settings.load();
+      final s = SwitchingAnalyzer(
+        online: gemini,
+        onDevice: gemma,
+        probe: probe,
+        settings: settings,
+      );
+      await s.refresh();
+      expect(s.mode.value, AiMode.none);
+      expect(s.preference.value, AiModePreference.onDeviceOnly);
+    },
+  );
+
+  test('blockers: no internet, no key, model missing', () async {
+    final s = make();
+    expect(await s.blockers(), (online: null, onDevice: null));
+    probe.online = false;
+    expect((await s.blockers()).online, SwitchingAnalyzer.noInternetReason);
+    gemini.available = false;
+    gemma.available = false;
+    final b = await s.blockers();
+    expect(b.online, SwitchingAnalyzer.noKeyReason);
+    expect(b.onDevice, 'Nej');
+  });
+
+  test('no-key reason is the one shared text', () {
+    expect(
+      SwitchingAnalyzer.noKeyReason,
+      'Saknar nyckel i den här versionen av appen.',
+    );
+    expect(SwitchingAnalyzer.noKeyReason, OnlineAiSettings.noKeyReason);
+  });
+
+  test('blockers: saved service lost its key, another has one', () async {
+    final keys = OnlineAiSettings(
+      store: _NoStore(),
+      hasGemini: false,
+      hasGroq: true,
+    )..choice.value = OnlineAiChoice.gemini;
+    gemini.available = false; // the routing engine has nothing for Gemini
+    final s = SwitchingAnalyzer(
+      online: gemini,
+      onDevice: gemma,
+      probe: probe,
+      onlineSettingsOverride: keys,
+    );
+    expect(
+      (await s.blockers()).online,
+      'Den valda online-tjänsten (Gemini) saknar nyckel. '
+      'Byt under Mer, Online-tjänst.',
+    );
+    expect(
+      keys.choice.value,
+      OnlineAiChoice.gemini,
+      reason: 'the saved choice is not changed silently',
+    );
+
+    // No service has a key at all: the plain no-key text.
+    final none = SwitchingAnalyzer(
+      online: gemini,
+      onDevice: gemma,
+      probe: probe,
+      onlineSettingsOverride: OnlineAiSettings(
+        store: _NoStore(),
+        hasGemini: false,
+        hasGroq: false,
+      )..choice.value = OnlineAiChoice.gemini,
+    );
+    expect((await none.blockers()).online, SwitchingAnalyzer.noKeyReason);
+  });
+
+  test('Automatiskt offline with a key but no model: mode none', () async {
+    probe.online = false;
+    gemma.available = false;
+    final s = make();
+    await s.refresh();
+    expect(s.mode.value, AiMode.none);
+    await expectLater(s.ask(_req), throwsA(isA<AiException>()));
+    expect(gemini.requests, isEmpty);
+  });
+
+  test('errors without an engine name the real reason', () async {
+    final s = make();
+    await s.select(AiModePreference.none);
+    await expectLater(
+      s.ask(_req),
+      throwsA(
+        isA<AiException>().having(
+          (e) => e.message,
+          'message',
+          SwitchingAnalyzer.aiOffText,
+        ),
+      ),
+    );
+    probe.online = false;
+    await s.select(AiModePreference.onlineOnly);
+    await expectLater(
+      s.ask(_req),
+      throwsA(
+        isA<AiException>().having(
+          (e) => e.message,
+          'message',
+          SwitchingAnalyzer.onlineOfflineText,
+        ),
+      ),
+    );
+    gemma.available = false;
+    await s.select(AiModePreference.onDeviceOnly);
+    await expectLater(
+      s.ask(_req),
+      throwsA(isA<AiException>().having((e) => e.message, 'message', 'Nej')),
+    );
+  });
+
+  test('an engine whose availability throws counts as unavailable', () async {
+    final s = SwitchingAnalyzer(
+      online: _Throwing(),
+      onDevice: gemma,
+      probe: probe,
+    );
+    await s.refresh();
+    expect(s.mode.value, AiMode.onDevice);
+  });
+}
+
+class _Throwing extends FakeAnalyzer {
+  @override
+  Future<EngineAvailability> availability() async => throw StateError('x');
+}
+
+class _NoStore implements OnlineAiStore {
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String choice) async {}
 }
 
 class _Answering extends FakeAnalyzer {

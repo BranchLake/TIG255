@@ -1,0 +1,6 @@
+# Flutter regenerates these on `flutter pub get` and Windows builds, always
+# with LF line endings. Keep them LF on disk too, so they don't show up as
+# modified on Windows checkouts (core.autocrlf=true).
+windows/flutter/generated_plugin_registrant.cc text eol=lf
+windows/flutter/generated_plugin_registrant.h text eol=lf
+windows/flutter/generated_plugins.cmake text eol=lf
