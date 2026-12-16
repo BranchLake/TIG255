@@ -75,7 +75,7 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
 | Offline | Gemma 4 E2B on the phone (flutter_gemma / LiteRT-LM) | No internet and the model is installed |
 | No AI | Guide, sources and keyword search | No internet and no working model |
 
-- Switching is automatic. A setting can force Auto / Online / Offline.
+- Switching is automatic. A setting can force Automatiskt / Online-AI / AI på telefonen / Ingen AI. It is set from Mer → AI-läge or by tapping the AI chip in the top bar, and saved on the phone.
 - When the app opens on Wi-Fi and the model is missing, it **prompts clearly to download it**.
 - After download the app **test-loads the model in the background**.
   - If loading fails, it falls back to No AI with a clear message. The app never crashes mid-setup.

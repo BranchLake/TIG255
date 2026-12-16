@@ -31,6 +31,12 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
   static const _symbolTitleSpacing = 8.0;
   static const _endPadding = 16.0;
 
+  /// The compact chip is a 48 dp tap target. It takes the end padding and
+  /// 2 dp of the gap on each side of the title (4 dp in all), so the title
+  /// keeps the room it had next to the 28 dp circle.
+  static const _compactSpacingLoss =
+      (AiStatusChip.tapTarget - AiStatusChip.compactWidth - _endPadding) / 2;
+
   /// True when the title, at its drawn size, fits next to the full chip.
   /// Otherwise the chip shrinks to its dot (e.g. large system text or a
   /// long title on a small phone).
@@ -82,7 +88,9 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
             )
           : null,
       leadingWidth: showSymbol ? _symbolWidth : null,
-      titleSpacing: showSymbol ? _symbolTitleSpacing : null,
+      titleSpacing:
+          (showSymbol ? _symbolTitleSpacing : _defaultTitleSpacing) -
+          (compactChip ? _compactSpacingLoss : 0),
       // The title grows with the system text size up to a limit. As a last
       // resort it shrinks rather than being cut off.
       title: MediaQuery.withClampedTextScaling(
@@ -96,7 +104,7 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
       titleTextStyle: titleStyle,
       actions: [
         AiStatusChip(compact: compactChip),
-        const SizedBox(width: _endPadding),
+        if (!compactChip) const SizedBox(width: _endPadding),
       ],
       bottom: const PreferredSize(
         preferredSize: Size.fromHeight(_lineHeight),

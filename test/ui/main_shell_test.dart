@@ -110,6 +110,7 @@ void main() {
         'Skyddsrumsprofil',
         'Överlämning med QR',
         'AI-läge',
+        'Online-tjänst',
         'AI-minne (offline)',
         'Tankenivå',
         'Modellstatus',
