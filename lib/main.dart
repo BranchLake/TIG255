@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'ai/analyzer.dart';
 import 'agent/agent_analyzer.dart';
 import 'agent/tools.dart';
+import 'ai/ai_mode_settings.dart';
 import 'ai/gemma/edge_ai_runtime.dart';
 import 'ai/gemma/gemma_engine.dart';
 import 'ai/switching_analyzer.dart';
@@ -229,7 +230,7 @@ class ShelterApp extends StatefulWidget {
   @visibleForTesting
   final Widget? home;
 
-  /// Replaces the Gemini analyzer. For tests and screenshots.
+  /// Replaces the default (switching) analyzer. For tests and screenshots.
   @visibleForTesting
   final Analyzer? analyzer;
 
@@ -306,8 +307,10 @@ class _ShelterAppState extends State<ShelterApp> {
     if (!identical(library, _analyzerLibrary)) {
       _analyzerLibrary = library;
       _model.removeListener(_refreshAi);
+      _onlineChoice?.removeListener(_refreshAi);
       _defaultAnalyzer?.dispose();
       GemmaSettings.instance.load();
+      AiModeSettings.instance.load();
       final retriever = KeywordSearch(library);
       final sections = RepositorySectionSource(library);
       final version = library.libraryVersion;
@@ -336,13 +339,21 @@ class _ShelterAppState extends State<ShelterApp> {
         probe: ConnectivityNetworkProbe(
           reachabilityUri: OnlineAi.reachabilityUri,
         ),
+        settings: AiModeSettings.instance,
       )..start();
       _model.addListener(_refreshAi);
+      // Mer → Online-AI (Gemini or Groq) changes which keys count.
+      _onlineChoice = OnlineAiSettings.instance.choice
+        ..addListener(_refreshAi);
     }
     return _defaultAnalyzer;
   }
 
-  /// The model may have been downloaded: let the chip notice.
+  /// The online choice [_defaultAnalyzer] listens to.
+  ValueNotifier<OnlineAiChoice>? _onlineChoice;
+
+  /// The model may have been downloaded, or the online AI changed: let the
+  /// chip notice.
   void _refreshAi() => _defaultAnalyzer?.refresh();
 
   late EquipmentController? _equipment = widget.equipment;
@@ -353,6 +364,9 @@ class _ShelterAppState extends State<ShelterApp> {
     // Already done in main(); here for tests that build the app directly.
     OnlineAiSettings.instance.load();
     _model.refresh();
+    // Early, so the chip and the picker show the saved AI choice from the
+    // start, before the library (and the analyzer) is ready.
+    AiModeSettings.instance.load();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
         // The analyzer is made on the next build and picks the index up.
@@ -375,6 +389,7 @@ class _ShelterAppState extends State<ShelterApp> {
   void dispose() {
     _profile.dispose();
     _model.removeListener(_refreshAi);
+    _onlineChoice?.removeListener(_refreshAi);
     _defaultAnalyzer?.dispose();
     _model.dispose();
     _guide.dispose();

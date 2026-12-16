@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/ai_mode_settings.dart';
 import '../../ai/gemma_settings.dart';
 import '../../ai/online_ai.dart';
-import '../../ai/switching_analyzer.dart';
 import '../../storage/storage.dart';
 import '../handover/handover_scope.dart';
 import '../handover/scan_qr_page.dart';
@@ -10,12 +10,14 @@ import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
 import '../format.dart';
 import '../state/model_status.dart';
+import '../widgets/ai_mode_picker.dart';
 import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
 
 /// The Mer tab (Figma 5.1): profile, QR handover, AI mode, thinking
-/// level, model status and library version, in that order. "Online-AI"
-/// (Gemini or Groq) is not in Figma; it sits right after AI-läge.
+/// level, model status and library version, in that order.
+/// "Online-tjänst" (Gemini or Groq) is not in Figma; it sits right after
+/// AI-läge.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -27,69 +29,44 @@ class MorePage extends StatelessWidget {
     ModelPhase.notInstalled || ModelPhase.failed => 'Inte nedladdad',
   };
 
-  static String preferenceText(AiModePreference p) => switch (p) {
-    AiModePreference.auto => 'Automatiskt',
-    AiModePreference.onlineOnly => 'Endast online',
-    AiModePreference.onDeviceOnly => 'Endast på telefonen',
-  };
-
-  /// The row's value: "Auto" as in Figma; the dialog spells it out.
+  /// The row's value: "Auto" as in Figma; the picker spells it out.
   static String valueText(AiModePreference p) =>
-      p == AiModePreference.auto ? 'Auto' : preferenceText(p);
+      p == AiModePreference.auto ? 'Auto' : p.label;
 
-  Widget _aiModeRow(BuildContext context, SwitchingAnalyzer? switching) {
-    if (switching == null) {
-      return const _Row(title: 'AI-läge', value: 'Auto');
-    }
-    return _Row(
-      title: 'AI-läge',
-      value: valueText(switching.preference.value),
-      onTap: () async {
-        final chosen = await showDialog<AiModePreference>(
-          context: context,
-          builder: (context) => SimpleDialog(
-            title: const Text('AI-läge'),
-            children: [
-              RadioGroup<AiModePreference>(
-                groupValue: switching.preference.value,
-                onChanged: (v) => Navigator.of(context).pop(v),
-                child: Column(
-                  children: [
-                    for (final p in AiModePreference.values)
-                      RadioListTile<AiModePreference>(
-                        value: p,
-                        title: Text(preferenceText(p)),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-        if (chosen != null) switching.preference.value = chosen;
-      },
-    );
-  }
+  /// Opens the same picker as the AI status chip.
+  Widget _aiModeRow(BuildContext context, AiModeSettings settings) => _Row(
+    title: AiModePicker.title,
+    value: valueText(settings.preference.value),
+    onTap: () => AiModePicker.show(context),
+  );
+
+  /// The title of the online service row and its dialog.
+  static const onlineServiceTitle = 'Online-tjänst';
 
   Widget _onlineAiRow(BuildContext context) {
     final settings = OnlineAiSettings.instance;
     final current = settings.choice.value;
+    final stale = settings.staleChoice;
     if (!settings.hasAnyKey) {
       return const _Row(
-        title: 'Online-AI',
+        title: onlineServiceTitle,
         value: 'Saknas',
         subtitle: OnlineAiSettings.noKeyReason,
         enabled: false,
       );
     }
     return _Row(
-      title: 'Online-AI',
+      title: onlineServiceTitle,
       value: OnlineAiSettings.label(current),
+      // The saved service lost its key in this build: say so until the
+      // user picks another. The saved choice is never changed silently.
+      subtitle: stale == null ? null : OnlineAiSettings.staleWarning(stale),
+      subtitleIsError: stale != null,
       onTap: () async {
         final chosen = await showDialog<OnlineAiChoice>(
           context: context,
           builder: (context) => SimpleDialog(
-            title: const Text('Online-AI'),
+            title: const Text(onlineServiceTitle),
             children: [
               RadioGroup<OnlineAiChoice>(
                 groupValue: current,
@@ -164,7 +141,7 @@ class MorePage extends StatelessWidget {
       listenable: Listenable.merge([
         scope.profile,
         scope.model,
-        ?scope.switching?.preference,
+        AiModePicker.settingsOf(scope).preference,
         GemmaSettings.instance.memory,
         OnlineAiSettings.instance.choice,
       ]),
@@ -209,7 +186,7 @@ class MorePage extends StatelessWidget {
               ),
             ),
           ],
-          _aiModeRow(context, scope.switching),
+          _aiModeRow(context, AiModePicker.settingsOf(scope)),
           _onlineAiRow(context),
           _memoryRow(context),
           const _Row(title: 'Tankenivå', value: 'Snabb'),
@@ -244,6 +221,7 @@ class _Row extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.enabled = true,
+    this.subtitleIsError = false,
   });
 
   final String title;
@@ -251,6 +229,9 @@ class _Row extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onTap;
   final bool enabled;
+
+  /// Shows [subtitle] in the error colour, as a warning.
+  final bool subtitleIsError;
 
   /// Above this text scale the value moves under the title, where it
   /// has the full width, instead of being squeezed on the right.
@@ -265,6 +246,9 @@ class _Row extends StatelessWidget {
     final Widget? chevron = onTap != null && enabled
         ? Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant)
         : null;
+    final subtitleStyle = subtitleIsError
+        ? TextStyle(color: theme.colorScheme.error)
+        : null;
     final stacked = MediaQuery.textScalerOf(context).scale(1) > stackAbove;
     if (stacked) {
       return ListTile(
@@ -274,7 +258,7 @@ class _Row extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(value, style: valueStyle),
-            if (subtitle != null) Text(subtitle!),
+            if (subtitle != null) Text(subtitle!, style: subtitleStyle),
           ],
         ),
         onTap: onTap,
@@ -283,7 +267,9 @@ class _Row extends StatelessWidget {
     return ListTile(
       enabled: enabled,
       title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: subtitleStyle),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
