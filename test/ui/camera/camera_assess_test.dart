@@ -67,7 +67,7 @@ void main() {
     final stepId = guide.content!.steps.steps.first.id;
     await tester.pumpWidget(AppScope(
       profile: ProfileController(db),
-      model: ModelStatusController(FakeModelInstaller()),
+      model: ModelStatusController(FakeModelInstaller(installed: true))..refresh(),
       guide: guide,
       libraryVersion: '1',
       analyzer: analyzer,
@@ -106,6 +106,55 @@ void main() {
     expect(find.text(aiLabel), findsWidgets);
     expect(find.byType(Checkbox), findsNothing);
     expect(guide.isDone(stepId), isFalse);
+  });
+
+  testWidgets('Bedöm med AI is disabled with a reason when no AI is available',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 6000);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final db = openGuideDatabase();
+    final guide = GuideController(db.progress, content: loadRealGuide());
+    final analyzer = RecordingAnalyzer();
+    final embedder = PngEmbedder();
+    final own = OwnPhotoIndex(
+        source: FakeOwnSource(),
+        embedder: embedder,
+        cacheFile: File('${dir.path}/own.json'));
+    final index = FigureIndex(
+        source: FakeSource(),
+        embedder: embedder,
+        cacheFile: File('${dir.path}/f.json'));
+    final stepId = guide.content!.steps.steps.first.id;
+    await tester.pumpWidget(AppScope(
+      profile: ProfileController(db),
+      model: ModelStatusController(FakeModelInstaller()),
+      guide: guide,
+      libraryVersion: '1',
+      analyzer: analyzer,
+      child: MaterialApp(
+        home: CameraScope(
+          index: index,
+          ownPhotos: own,
+          pickers: FakePickers(onePixelPng),
+          child: CameraCheckPage(stepId: stepId),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('camera-gallery')));
+      for (var i = 0; i < 50; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+      }
+    });
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('camera-assess')));
+    final button = tester.widget<FilledButton>(find.byKey(const ValueKey('camera-assess')));
+    expect(button.onPressed, isNull);
+    expect(find.text(CameraCheckPage.noAiReason), findsOneWidget);
+    expect(analyzer.requests, isEmpty);
   });
 }
 

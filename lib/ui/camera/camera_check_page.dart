@@ -49,6 +49,8 @@ class CameraCheckPage extends StatefulWidget {
   final String? stepId;
 
   static const title = 'Kamerakoll';
+  static const noAiReason = 'Ingen AI är tillgänglig just nu. Anslut till '
+      'internet eller ladda ner AI-modellen i Mer.';
   static const unsupportedText = 'Stöds inte på den här enheten';
   static const disclaimer =
       'Det här är en visuell jämförelse med bibliotekets bilder, inte ett '
@@ -311,6 +313,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
     if (scope?.analyzer == null || _matches.isEmpty) return const [];
     final library = _library;
+    final noAi = AiStatusChip.currentMode(scope!) == AiMode.none;
     return [
       const SizedBox(height: 16),
       Row(children: [
@@ -336,10 +339,16 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       else
         FilledButton.icon(
           key: const ValueKey('camera-assess'),
-          onPressed: _assess,
+          onPressed: noAi ? null : _assess,
           icon: const Icon(Icons.auto_awesome_outlined),
           label: const Text(CameraAssessment.button),
         ),
+      if (noAi && !_assessing) ...[
+        const SizedBox(height: 8),
+        Text(CameraCheckPage.noAiReason,
+            key: const ValueKey('assess-no-ai'),
+            style: theme.textTheme.bodySmall),
+      ],
       if (_assessFailed) ...[
         const SizedBox(height: 8),
         Text(CameraAssessment.failed,

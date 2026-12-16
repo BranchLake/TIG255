@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import '../agent/tools.dart';
 import '../ai/analyzer.dart';
 import 'figure_index.dart';
@@ -9,13 +7,9 @@ import 'figure_index.dart';
 /// `AgentAnalyzer(extraTools: [...])`. It only compares pictures: the
 /// result says "liknar", never that something is approved.
 class FindSimilarImagesTool extends AgentTool {
-  FindSimilarImagesTool(this.index, {this.currentPhoto});
+  FindSimilarImagesTool(this.index);
 
   final FigureIndex index;
-
-  /// Fallback photo source, for callers outside an `ask`. Inside an `ask`
-  /// the photo of that request (`ledger.photos`) is used.
-  final Uint8List? Function()? currentPhoto;
 
   static const name = 'find_similar_images';
   static const maxResults = 5;
@@ -57,9 +51,8 @@ class FindSimilarImagesTool extends AgentTool {
     };
     final stepId = args['stepId'] is String ? args['stepId'] as String : null;
     final query = args['query'];
-    final photo = ledger.photos.isNotEmpty
-        ? ledger.photos.first.bytes
-        : currentPhoto?.call();
+    final photo =
+        ledger.photos.isNotEmpty ? ledger.photos.first.bytes : null;
     if (photo == null && (query is! String || query.trim().isEmpty)) {
       return {'error': 'Inget foto och ingen beskrivning att jämföra.'};
     }

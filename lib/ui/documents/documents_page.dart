@@ -4,6 +4,7 @@ import '../../library/library.dart';
 import '../equipment/equipment_page.dart';
 import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
+import 'folder_card.dart';
 import 'pdf_reader_page.dart';
 import 'web_source_page.dart';
 
@@ -33,11 +34,11 @@ class DocumentsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _FolderCard(
+        FolderCard(
           key: const ValueKey('folder-official'),
           icon: Icons.account_balance_outlined,
           title: officialHeading,
-          description: 'Boverket, MCF och SR 15 i originalform.',
+          description: 'SR 15, SK 16 och MCF:s skrifter i originalform.',
           count: library == null
               ? noLibrary
               : sourcesCount(library.manifest.sources.length),
@@ -46,7 +47,7 @@ class DocumentsPage extends StatelessWidget {
           )),
         ),
         if (c == null)
-          _FolderCard(
+          FolderCard(
             key: const ValueKey('folder-own'),
             icon: Icons.photo_library_outlined,
             title: ownHeading,
@@ -57,7 +58,7 @@ class DocumentsPage extends StatelessWidget {
         else
           ListenableBuilder(
             listenable: c,
-            builder: (_, _) => _FolderCard(
+            builder: (_, _) => FolderCard(
               key: const ValueKey('folder-own'),
               icon: Icons.photo_library_outlined,
               title: ownHeading,
@@ -74,62 +75,6 @@ class DocumentsPage extends StatelessWidget {
       Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => const OwnDocumentsPage(),
       ));
-}
-
-class _FolderCard extends StatelessWidget {
-  const _FolderCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.count,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final String count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 96),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(children: [
-              Icon(icon, size: 36, color: theme.colorScheme.primary),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(description, style: theme.textTheme.bodyMedium),
-                    const SizedBox(height: 4),
-                    Text(count,
-                        style: theme.textTheme.labelLarge
-                            ?.copyWith(color: theme.colorScheme.primary)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// The official sources in their original form.
@@ -162,8 +107,8 @@ class OwnDocumentsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: const ShelterAppBar(
-            title: DocumentsPage.ownHeading, showSymbol: false),
+        // Shorter than the list entry, so the AI chip keeps its label.
+        appBar: const ShelterAppBar(title: 'Mina dokument', showSymbol: false),
         body: EquipmentPage(controller: AppScope.of(context).equipment),
       );
 }
