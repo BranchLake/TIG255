@@ -23,4 +23,10 @@ abstract final class PlatformFeatures {
   /// Taking a photo with the camera. On the desktop, image_picker can only
   /// pick an image file.
   static bool get cameraCapture => _mobile;
+
+  /// The PDF reader's free pinch zoom (pdfx `PdfViewPinch`). pdfx refuses
+  /// it on Windows; there the reader shows one page at a time
+  /// (`PdfView`), still with zoom.
+  static bool get pinchPdfViewer =>
+      defaultTargetPlatform != TargetPlatform.windows;
 }
