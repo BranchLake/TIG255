@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../language.dart';
+
 /// The user's AI choice (the AI status chip and *Mer*). README §5: switching
 /// is automatic, and a setting can force a mode.
 enum AiModePreference {
@@ -18,12 +20,12 @@ enum AiModePreference {
   /// No AI at all: the guide, the sources and keyword search only.
   none;
 
-  /// The Swedish text in the picker, in this order.
+  /// The text in the picker, in the app's language, in this order.
   String get label => switch (this) {
-    auto => 'Automatiskt',
-    onlineOnly => 'Online-AI',
-    onDeviceOnly => 'AI på telefonen',
-    none => 'Ingen AI',
+    auto => tr('Automatiskt', 'Automatic'),
+    onlineOnly => tr('Online-AI', 'Online AI'),
+    onDeviceOnly => tr('AI på telefonen', 'AI on the phone'),
+    none => tr('Ingen AI', 'No AI'),
   };
 }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../../library/library.dart';
 import '../equipment/equipment_page.dart';
 import '../state/app_scope.dart';
@@ -13,18 +14,23 @@ import 'web_source_page.dart';
 class DocumentsPage extends StatelessWidget {
   const DocumentsPage({super.key});
 
-  static const officialHeading = 'Officiella källor';
-  static const ownHeading = 'Mina dokument och bilder';
-  static const webLabel = 'Webbsida';
-  static const noLibrary = 'Biblioteket kunde inte öppnas.';
+  static String get officialHeading =>
+      tr('Officiella källor', 'Official sources');
+  static String get ownHeading =>
+      tr('Mina dokument och bilder', 'My documents and pictures');
+  static String get webLabel => tr('Webbsida', 'Web page');
+  static String get noLibrary =>
+      tr('Biblioteket kunde inte öppnas.', 'The library could not be opened.');
 
   /// "1 källa" / "5 källor".
-  static String sourcesCount(int n) => n == 1 ? '1 källa' : '$n källor';
+  static String sourcesCount(int n) => n == 1
+      ? tr('1 källa', '1 source')
+      : tr('$n källor', '$n sources');
 
   /// "3 bilder · 2 dokument", with the singular for one.
   static String ownCount(int photos, int docs) =>
-      '${photos == 1 ? '1 bild' : '$photos bilder'} · '
-      '${docs == 1 ? '1 dokument' : '$docs dokument'}';
+      '${photos == 1 ? tr('1 bild', '1 picture') : tr('$photos bilder', '$photos pictures')} · '
+      '${docs == 1 ? tr('1 dokument', '1 document') : tr('$docs dokument', '$docs documents')}';
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +44,8 @@ class DocumentsPage extends StatelessWidget {
           key: const ValueKey('folder-official'),
           icon: Icons.account_balance_outlined,
           title: officialHeading,
-          description: 'SR 15, SK 16 och MCF:s skrifter i originalform.',
+          description: tr('SR 15, SK 16 och MCF:s skrifter i originalform.',
+              'SR 15, SK 16 and the MCF publications in their original form.'),
           count: library == null
               ? noLibrary
               : sourcesCount(library.manifest.sources.length),
@@ -51,7 +58,8 @@ class DocumentsPage extends StatelessWidget {
             key: const ValueKey('folder-own'),
             icon: Icons.photo_library_outlined,
             title: ownHeading,
-            description: 'Dina referensfoton och egna dokument.',
+            description: tr('Dina referensfoton och egna dokument.',
+                'Your reference photos and own documents.'),
             count: ownCount(0, 0),
             onTap: () => _openOwn(context),
           )
@@ -62,7 +70,8 @@ class DocumentsPage extends StatelessWidget {
               key: const ValueKey('folder-own'),
               icon: Icons.photo_library_outlined,
               title: ownHeading,
-              description: 'Dina referensfoton och egna dokument.',
+              description: tr('Dina referensfoton och egna dokument.',
+                'Your reference photos and own documents.'),
               count: ownCount(c.photos.length, c.documents.length),
               onTap: () => _openOwn(context),
             ),
@@ -85,13 +94,13 @@ class OfficialSourcesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final library = AppScope.of(context).guide.content?.library;
     return Scaffold(
-      appBar: const ShelterAppBar(
+      appBar: ShelterAppBar(
           title: DocumentsPage.officialHeading, showSymbol: false),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (library == null)
-            const Text(DocumentsPage.noLibrary)
+            Text(DocumentsPage.noLibrary)
           else
             for (final s in library.manifest.sources)
               _SourceCard(library: library, source: s),
@@ -108,7 +117,8 @@ class OwnDocumentsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
         // Shorter than the list entry, so the AI chip keeps its label.
-        appBar: const ShelterAppBar(title: 'Mina dokument', showSymbol: false),
+        appBar: ShelterAppBar(
+            title: tr('Mina dokument', 'My documents'), showSymbol: false),
         body: EquipmentPage(controller: AppScope.of(context).equipment),
       );
 }
@@ -141,7 +151,7 @@ class _SourceCard extends StatelessWidget {
         title: Text(source.title),
         subtitle: Text(
           '${sourceSubtitle(source)}\n'
-          '${isPdf ? 'PDF · ${source.pageCount} sidor' : DocumentsPage.webLabel}',
+          '${isPdf ? 'PDF · ${source.pageCount} ${tr('sidor', 'pages')}' : DocumentsPage.webLabel}',
         ),
         isThreeLine: true,
         trailing: const Icon(Icons.chevron_right),

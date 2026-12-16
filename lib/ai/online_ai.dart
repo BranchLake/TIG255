@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../language.dart';
 import 'analyzer.dart';
 import 'gemini/gemini_config.dart';
 import 'gemini/gemini_engine.dart';
@@ -79,15 +80,24 @@ class OnlineAiSettings {
   };
 
   static String label(OnlineAiChoice c) => switch (c) {
-    OnlineAiChoice.auto => 'Automatiskt',
+    OnlineAiChoice.auto => tr('Automatiskt', 'Automatic'),
     OnlineAiChoice.gemini => 'Gemini',
     OnlineAiChoice.groq => 'Groq',
   };
 
   static String description(OnlineAiChoice c) => switch (c) {
-    OnlineAiChoice.auto => 'Groq för textfrågor, Gemini för frågor med bild',
-    OnlineAiChoice.gemini => 'Gemini för alla frågor',
-    OnlineAiChoice.groq => 'Groq för alla frågor. Kan inte läsa bilder.',
+    OnlineAiChoice.auto => tr(
+      'Groq för textfrågor, Gemini för frågor med bild',
+      'Groq for text questions, Gemini for questions with a photo',
+    ),
+    OnlineAiChoice.gemini => tr(
+      'Gemini för alla frågor',
+      'Gemini for all questions',
+    ),
+    OnlineAiChoice.groq => tr(
+      'Groq för alla frågor. Kan inte läsa bilder.',
+      'Groq for all questions. Cannot read photos.',
+    ),
   };
 
   /// The saved choice when it names a service this build has no key for
@@ -101,17 +111,26 @@ class OnlineAiSettings {
 
   /// Why a service can't be used: this build has no key for it. The one
   /// text for a missing online key, in Mer and in the AI-läge picker.
-  static const noKeyReason = 'Saknar nyckel i den här versionen av appen.';
+  static String get noKeyReason => tr(
+    'Saknar nyckel i den här versionen av appen.',
+    'No key in this version of the app.',
+  );
 
   /// Mer's warning when the saved service has lost its key ([staleChoice]).
-  static String staleWarning(OnlineAiChoice c) =>
-      '${label(c)} saknar nyckel i den här versionen av appen. '
-      'Välj en annan tjänst.';
+  static String staleWarning(OnlineAiChoice c) => tr(
+    '${label(c)} saknar nyckel i den här versionen av appen. '
+        'Välj en annan tjänst.',
+    '${label(c)} has no key in this version of the app. '
+        'Choose another service.',
+  );
 
   /// The AI-läge picker's reason for Online-AI when [staleChoice] is set.
-  static String staleReason(OnlineAiChoice c) =>
-      'Den valda online-tjänsten (${label(c)}) saknar nyckel. '
-      'Byt under Mer, Online-tjänst.';
+  static String staleReason(OnlineAiChoice c) => tr(
+    'Den valda online-tjänsten (${label(c)}) saknar nyckel. '
+        'Byt under Mer, Online-tjänst.',
+    'The chosen online service (${label(c)}) has no key. '
+        'Change it under More, Online service.',
+  );
 }
 
 class _FileStore implements OnlineAiStore {

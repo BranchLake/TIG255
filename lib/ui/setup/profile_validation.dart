@@ -1,6 +1,9 @@
 /// Validation for the profile form ("Om ert skyddsrum"). Every message is
-/// Swedish. Empty fields are allowed: all profile fields are optional.
+/// in the app's language. Empty fields are allowed: all profile fields are
+/// optional.
 library;
+
+import '../../language.dart';
 
 /// The first year a construction year may have (the first shelter rules).
 const firstConstructionYear = 1938;
@@ -11,7 +14,8 @@ String? validatePlaces(String? text) {
   if (value.isEmpty) return null;
   final places = int.tryParse(value);
   if (places == null || places <= 0) {
-    return 'Ange antal platser som ett heltal större än 0.';
+    return tr('Ange antal platser som ett heltal större än 0.',
+        'Enter the number of places as a whole number greater than 0.');
   }
   return null;
 }
@@ -27,8 +31,11 @@ String? validateConstructionYear(String? text, {int? currentYear}) {
       year == null ||
       year < firstConstructionYear ||
       year > maxYear) {
-    return 'Ange byggåret med fyra siffror, '
-        'mellan $firstConstructionYear och $maxYear.';
+    return tr(
+        'Ange byggåret med fyra siffror, '
+            'mellan $firstConstructionYear och $maxYear.',
+        'Enter the build year with four digits, '
+            'between $firstConstructionYear and $maxYear.');
   }
   return null;
 }

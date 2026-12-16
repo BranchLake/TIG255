@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../guide/step_list.dart';
+import '../../language.dart';
 import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
 import '../state/model_status.dart';
@@ -19,10 +20,12 @@ class PhasePage extends StatelessWidget {
 
   final String phaseId;
 
-  static const noAiBanner = 'Stegen är kompletta utan AI-tips.';
+  static String get noAiBanner =>
+      tr('Stegen är kompletta utan AI-tips.', 'The steps are complete without AI tips.');
 
   /// "2 av 6 klara".
-  static String doneLabel(int done, int total) => '$done av $total klara';
+  static String doneLabel(int done, int total) =>
+      tr('$done av $total klara', '$done of $total done');
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +37,13 @@ class PhasePage extends StatelessWidget {
     if (content == null || phase == null) {
       return Scaffold(
         appBar: const ShelterAppBar(title: 'Guide', showSymbol: false),
-        body: const Center(child: Text('Fasen finns inte.')),
+        body: Center(
+            child: Text(tr('Fasen finns inte.', 'The phase does not exist.'))),
       );
     }
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: ShelterAppBar(title: phase.title, showSymbol: false),
+      appBar: ShelterAppBar(title: phase.displayTitle, showSymbol: false),
       body: ListenableBuilder(
         listenable: Listenable.merge([scope.guide, scope.model]),
         builder: (context, _) {
@@ -50,7 +54,7 @@ class PhasePage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               if (scope.model.aiMode == AiMode.none) ...[
-                const InfoBanner(noAiBanner),
+                InfoBanner(noAiBanner),
                 const SizedBox(height: 12),
               ],
               Text(
@@ -117,7 +121,7 @@ class _StepCard extends StatelessWidget {
               Checkbox(
                 key: ValueKey('check-${step.id}'),
                 value: done,
-                semanticLabel: step.title,
+                semanticLabel: step.displayTitle,
                 onChanged: (v) => toggleStep(context, guide, step, v ?? false),
               ),
               Expanded(
@@ -127,7 +131,7 @@ class _StepCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        step.title,
+                        step.displayTitle,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           decoration:
                               done ? TextDecoration.lineThrough : null,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ai/ai_mode_settings.dart';
 import '../../ai/switching_analyzer.dart';
+import '../../language.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
 
@@ -25,13 +26,18 @@ class AiModePicker extends StatefulWidget {
   /// only "Automatiskt" and "Ingen AI" can be picked.
   final SwitchingAnalyzer? switching;
 
-  static const title = 'AI-läge';
-  static const checking = 'Kontrollerar …';
-  static const notDownloadedReason = 'Modellen är inte nedladdad';
-  static const downloadingReason = 'Modellen laddas ner';
-  static const checkingModelReason = 'Kontrollerar modellen …';
-  static const unsupportedReason = 'Stöds inte på den här enheten';
-  static const unavailableReason = 'Inte tillgänglig just nu';
+  static String get title => tr('AI-läge', 'AI mode');
+  static String get checking => tr('Kontrollerar …', 'Checking …');
+  static String get notDownloadedReason =>
+      tr('Modellen är inte nedladdad', 'The model is not downloaded');
+  static String get downloadingReason =>
+      tr('Modellen laddas ner', 'The model is downloading');
+  static String get checkingModelReason =>
+      tr('Kontrollerar modellen …', 'Checking the model …');
+  static String get unsupportedReason =>
+      tr('Stöds inte på den här enheten', 'Not supported on this device');
+  static String get unavailableReason =>
+      tr('Inte tillgänglig just nu', 'Not available right now');
 
   /// The setting the chip and *Mer* share.
   static AiModeSettings settingsOf(AppScope scope) =>
@@ -120,13 +126,13 @@ class _AiModePickerState extends State<AiModePicker> {
       // left of the radio column. Keep the side inset fixed instead; only the
       // top inset still scales with the dialog.
       titlePadding: const EdgeInsets.only(top: _inset),
-      title: const Padding(
+      title: Padding(
         padding: EdgeInsets.symmetric(horizontal: _inset),
         child: Text(AiModePicker.title),
       ),
       children: [
         if (reasons == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: _inset, vertical: 16),
             child: Row(
               children: [

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../../library/library.dart';
 import '../guide/source_passage_page.dart';
 import '../widgets/shelter_app_bar.dart';
@@ -39,9 +40,10 @@ class WebSourcePage extends StatelessWidget {
     return Scaffold(
       appBar: ShelterAppBar(title: source.title, showSymbol: false),
       body: sections.isEmpty
-          ? const Padding(
+          ? Padding(
               padding: EdgeInsets.all(16),
-              child: Text('Webbsidan har inga avsnitt i biblioteket.'),
+              child: Text(tr('Webbsidan har inga avsnitt i biblioteket.',
+                  'The web page has no sections in the library.')),
             )
           : ListView(
               children: [

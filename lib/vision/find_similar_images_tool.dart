@@ -73,7 +73,7 @@ class FindSimilarImagesTool extends AgentTool {
               'label': m.label,
               'caption': m.caption,
               'sectionId': m.sectionId,
-              'likhet': m.level.label,
+              'likhet': m.level.svLabel,
               'score': double.parse(m.score.toStringAsFixed(3)),
             },
         ],

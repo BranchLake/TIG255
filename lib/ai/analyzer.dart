@@ -13,6 +13,7 @@ library;
 import 'dart:typed_data';
 
 import '../agent/agent_answer.dart';
+import '../language.dart';
 
 export '../agent/agent_answer.dart';
 
@@ -134,19 +135,41 @@ class AiException implements Exception {
   /// Technical detail, for logs only. Never shown to the user.
   final Object? cause;
 
-  /// Swedish, ready to show.
+  /// In the app's language, ready to show.
   String get message => switch (kind) {
     AiErrorKind.notConfigured =>
-      'Online-AI är inte tillgänglig i den här versionen av appen.',
-    AiErrorKind.noConnection => 'Ingen internetanslutning.',
-    AiErrorKind.timeout => 'AI-tjänsten svarade inte i tid. Försök igen.',
-    AiErrorKind.accessDenied => 'AI-tjänsten nekade åtkomst.',
-    AiErrorKind.rateLimited =>
+      tr(
+        'Online-AI är inte tillgänglig i den här versionen av appen.',
+        'Online AI is not available in this version of the app.',
+      ),
+    AiErrorKind.noConnection => tr(
+      'Ingen internetanslutning.',
+      'No internet connection.',
+    ),
+    AiErrorKind.timeout => tr(
+      'AI-tjänsten svarade inte i tid. Försök igen.',
+      'The AI service did not answer in time. Try again.',
+    ),
+    AiErrorKind.accessDenied => tr(
+      'AI-tjänsten nekade åtkomst.',
+      'The AI service denied access.',
+    ),
+    AiErrorKind.rateLimited => tr(
       'AI-tjänsten är överbelastad just nu. Försök igen om en stund.',
-    AiErrorKind.serviceError => 'AI-tjänsten svarade inte. Försök igen.',
-    AiErrorKind.blocked =>
+      'The AI service is overloaded right now. Try again in a while.',
+    ),
+    AiErrorKind.serviceError => tr(
+      'AI-tjänsten svarade inte. Försök igen.',
+      'The AI service did not answer. Try again.',
+    ),
+    AiErrorKind.blocked => tr(
       'AI-tjänsten kunde inte svara på den här frågan. Formulera om den.',
-    AiErrorKind.badResponse => 'AI-tjänsten gav ett oväntat svar. Försök igen.',
+      'The AI service could not answer this question. Rephrase it.',
+    ),
+    AiErrorKind.badResponse => tr(
+      'AI-tjänsten gav ett oväntat svar. Försök igen.',
+      'The AI service gave an unexpected answer. Try again.',
+    ),
   };
 
   @override

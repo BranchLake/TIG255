@@ -1,25 +1,34 @@
 # Settings (Mer)
 
-The **Mer** (More) tab holds your profile, the QR handover and the AI settings. Use it to change the shelter details, choose how the AI works, or check that the AI model and the library are in place.
+The **Mer** (More) tab holds your profile, the QR handover, the app's language and the AI settings. Use it to change the shelter details, switch between Swedish and English, choose how the AI works, or check that the AI model and the library are in place.
 
 ## Step by step
 
 ### 1. Open Mer
-Tap **Mer** in the bottom bar. The list shows, from the top: **Skyddsrumsprofil** (Shelter profile), **Visa QR-kod** (Show QR code) with **Lämna över status** (Hand over status), **Skanna QR-kod** (Scan QR code) with **Ta emot status** (Receive status), **AI-läge** (AI mode), **Online-tjänst** (Online service), **AI-minne (offline)** (AI memory (offline)), **Tankenivå** (Thinking level, shown as **Snabb** (Fast)), **Modellstatus** (Model status) and **Biblioteksversion** (Library version).
+Tap **Mer** in the bottom bar. The list shows, from the top: **Skyddsrumsprofil** (Shelter profile), **Visa QR-kod** (Show QR code) with **Lämna över status** (Hand over status), **Skanna QR-kod** (Scan QR code) with **Ta emot status** (Receive status), **Språk** (Language), **AI-läge** (AI mode), **Online-tjänst** (Online service), **AI-minne (offline)** (AI memory (offline)), **Tankenivå** (Thinking level, shown as **Snabb** (Fast)), **Modellstatus** (Model status) and **Biblioteksversion** (Library version).
 
-![The Mer tab: profile, QR rows, AI-läge set to Auto, Online-tjänst greyed out as Saknas, AI-minne set to Normalt (4 096), the model installed and library version 2026.12.1](../images/settings/5_1_mer.png)
+![The Mer tab: profile, QR rows, Språk set to Svenska, AI-läge set to Auto, Online-tjänst greyed out as Saknas, AI-minne set to Normalt (4 096), the model installed and library version 2026.12.1](../images/settings/5_1_mer.png)
 
 The value on the right of each row is your current setting. For the QR rows, see [QR handover](qr-handover.md). In this picture the app has no key for any online service, so **Online-tjänst** is greyed out (see step 4).
 
 ### 2. Edit the profile
 Tap **Skyddsrumsprofil**, change the fields, tap **Spara** (Save). You see **Profilen är sparad** (The profile is saved).
 
-### 3. Choose the AI mode
+### 3. Choose the language
+Tap **Språk** (Language) and pick **Svenska** or **English**. Each language is named in itself, so you can find your way back from either. The app changes language at once, on the screen you are on, and remembers the choice. Swedish is the default; the phone's own language setting is not used.
+
+The app's own texts change: buttons, headings, messages, Flutter's own texts such as tooltips, and the guide's phases, steps, conditions and notes. AI answers and the quotes from the sources stay in Swedish. In English, numbers use a decimal point and no space before `%` (`2.6 GB`, `45%`).
+
+![Choosing the language](../images/settings/5_1_mer_sprak.png)
+
+![Mer in English](../images/settings/5_1_mer_english.png)
+
+### 4. Choose the AI mode
 Tap **AI-läge**. The **AI-läge** dialog opens with **Automatiskt** (Automatic), **Online-AI**, **AI på telefonen** (AI on the phone) and **Ingen AI** (No AI). Tap one; it applies at once. The row shows your choice, with **Automatiskt** shown as **Auto**. The same dialog opens when you tap the AI chip at the top of any screen. See [Choosing the AI mode](ai-mode.md).
 
 ![The Mer tab with AI-läge set to Ingen AI](../images/ai-mode/ai_lage_ingen_ai_mer.png)
 
-### 4. Choose the online service
+### 5. Choose the online service
 **Online-tjänst** (Online service) decides which online service answers when the app uses the online AI (in the **AI-läge** choices **Automatiskt** and **Online-AI**). Tap **Online-tjänst**. A dialog with the same title opens:
 - **Automatiskt** (Automatic, the default): **Groq för textfrågor, Gemini för frågor med bild** (Groq for text questions, Gemini for questions with a photo). If Groq is busy, does not answer or is too slow, Gemini takes over.
 - **Gemini**: **Gemini för alla frågor** (Gemini for all questions).
@@ -31,21 +40,21 @@ The dot marks your current choice. Tap one: the dialog closes at once and the ro
 
 A service this version of the app has no key for is greyed out, with **Saknar nyckel i den här versionen av appen.** (No key in this version of the app.) in place of its description. If the app has no key at all, the **Online-tjänst** row itself is greyed out with the value **Saknas** (Missing) and the same text under it, as in the picture in step 1.
 
-### 5. Notice a saved service that has lost its key
+### 6. Notice a saved service that has lost its key
 A new version of the app may lack the key for the service you chose earlier, while it still has a key for another one. For example, you chose **Gemini**, and the new version only has a key for Groq. The app keeps your choice and does not change it by itself. Instead, the **Online-tjänst** row still shows your choice (here **Gemini**), with a red warning under it: **Gemini saknar nyckel i den här versionen av appen. Välj en annan tjänst.** (Gemini has no key in this version of the app. Choose another service.)
 
 ![The Mer tab: Online-tjänst shows Gemini, with the red warning that Gemini has no key and that you should choose another service](../images/settings/5_1_mer_online_tjanst_saknar_nyckel.png)
 
 Until you fix it, the online AI cannot be used: in the **AI-läge** dialog, **Online-AI** is greyed out (see [Choosing the AI mode](ai-mode.md#4-read-why-a-choice-is-greyed-out)).
 
-### 6. Pick another service
+### 7. Pick another service
 Tap **Online-tjänst**. In the dialog your saved choice still has the dot, but it is greyed out with **Saknar nyckel i den här versionen av appen.** under it. Tap a service that is not greyed out, for example **Automatiskt** or **Groq**.
 
 ![The Online-tjänst dialog: Gemini marked but greyed out with Saknar nyckel i den här versionen av appen., Automatiskt and Groq available](../images/settings/5_1_mer_online_tjanst_saknar_nyckel_dialog.png)
 
 The dialog closes, the row shows your new choice and the red warning is gone at once. **Online-AI** in the **AI-läge** dialog can be picked again.
 
-### 7. Set the AI memory (AI-minne (offline))
+### 8. Set the AI memory (AI-minne (offline))
 **AI-minne (offline)** sets how much text the AI on the phone (Gemma) can hold at once: your question, the source passages it reads and its answer, together. More memory lets it take in more of the sources for each question, but uses more of the phone's working memory (RAM). It only affects **AI på telefonen**, not the online AI.
 
 Tap **AI-minne (offline)**. A dialog with the same title opens with two choices:
@@ -56,7 +65,7 @@ Tap **AI-minne (offline)**. A dialog with the same title opens with two choices:
 
 The dot marks your current choice.
 
-### 8. Pick a size
+### 9. Pick a size
 Tap **Stort (8 192)** or **Normalt (4 096)**. The dialog closes at once and the row shows your choice. To close the dialog without changing anything, tap outside it.
 
 ![The Mer tab with AI-minne (offline) now set to Stort (8 192)](../images/settings/ai_minne_02_stort_valt.png)
@@ -67,7 +76,7 @@ On a phone with less than 8 GB RAM, **Stort (8 192)** is greyed out with **Kräv
 
 ![The dialog on a phone with less RAM: Stort (8 192) greyed out with the reason under it](../images/settings/ai_minne_03_stort_avstangt.png)
 
-### 9. Read the status
+### 10. Read the status
 **Modellstatus** shows **Installerad** (Installed), **Inte nedladdad** (Not downloaded), **Laddas ner** (Downloading), **Kontrollerar …** (Checking …) or **Stöds inte på den här enheten** (Not supported on this device). Under it, a card tells you more; when the model is ready it says **Modellen är installerad och klar** (The model is installed and ready). **Biblioteksversion** shows the version of the source library, for example **2026.12.1**.
 
 ## If something goes wrong

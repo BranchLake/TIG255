@@ -3,18 +3,18 @@
   "version": 2,
   "libraryVersion": "2026.12.1",
   "phases": [
-    { "id": "sr15.fas.rensa", "order": 1, "title": "Rensa och tillträde" },
-    { "id": "sr15.fas.dorrar", "order": 2, "title": "Dörrar, luftsluss och reservutgång" },
-    { "id": "sr15.fas.ventilation", "order": 3, "title": "Ventilation och filter" },
-    { "id": "sr15.fas.ovrigt", "order": 4, "title": "Övrig utrustning och el" },
-    { "id": "sr15.fas.vatten", "order": 5, "title": "Vatten och toalett" }
+    { "id": "sr15.fas.rensa", "order": 1, "title": "Rensa och tillträde", "titleEn": "Clearing and access" },
+    { "id": "sr15.fas.dorrar", "order": 2, "title": "Dörrar, luftsluss och reservutgång", "titleEn": "Doors, airlock and emergency exit" },
+    { "id": "sr15.fas.ventilation", "order": 3, "title": "Ventilation och filter", "titleEn": "Ventilation and filters" },
+    { "id": "sr15.fas.ovrigt", "order": 4, "title": "Övrig utrustning och el", "titleEn": "Other equipment and electricity" },
+    { "id": "sr15.fas.vatten", "order": 5, "title": "Vatten och toalett", "titleEn": "Water and toilets" }
   ],
   "steps": [
     {
       "id": "sr15.tomning",
       "phaseId": "sr15.fas.rensa",
       "order": 1,
-      "title": "Töm skyddsrummet på det som hör till fredsanvändningen",
+      "title": "Töm skyddsrummet på det som hör till fredsanvändningen", "titleEn": "Empty the shelter of everything that belongs to its peacetime use",
       "sourceIds": ["MCF0197:iordningstallande:tomning", "SK16:4:14:01", "SR15:9:11"],
       "dependsOn": []
     },
@@ -22,7 +22,7 @@
       "id": "sr15.fredsinredning",
       "phaseId": "sr15.fas.rensa",
       "order": 2,
-      "title": "Ta bort fredsinredningen med skyddsrummets verktyg",
+      "title": "Ta bort fredsinredningen med skyddsrummets verktyg", "titleEn": "Remove the peacetime fittings with the shelter’s tools",
       "sourceIds": ["MCF0197:iordningstallande:fredsinredning", "SR15:7:41", "SR15:7:31"],
       "dependsOn": []
     },
@@ -30,7 +30,7 @@
       "id": "sr15.in-och-utrymningsvagar",
       "phaseId": "sr15.fas.rensa",
       "order": 3,
-      "title": "Se till att in- och utrymningsvägarna är fria",
+      "title": "Se till att in- och utrymningsvägarna är fria", "titleEn": "Make sure the entry and evacuation routes are clear",
       "sourceIds": ["MCF0197:iordningstallande:in-och-utrymningsvagar", "SR15:9:11", "SR15:2:34"],
       "dependsOn": []
     },
@@ -38,7 +38,7 @@
       "id": "sr15.dorrar.ta-fram",
       "phaseId": "sr15.fas.dorrar",
       "order": 1,
-      "title": "Ta fram inbyggda skyddsrumsdörrar",
+      "title": "Ta fram inbyggda skyddsrumsdörrar", "titleEn": "Uncover built-in shelter doors",
       "sourceIds": ["MCF0197:iordningstallande:skyddsrumsdorrar", "SK16:4:14:03"],
       "dependsOn": []
     },
@@ -46,11 +46,11 @@
       "id": "sr15.dorrar.losa-delar",
       "phaseId": "sr15.fas.dorrar",
       "order": 2,
-      "title": "Montera tätningslister, tröskel och mittpost på skyddsrumsdörrarna",
+      "title": "Montera tätningslister, tröskel och mittpost på skyddsrumsdörrarna", "titleEn": "Fit the sealing strips, threshold and centre post on the shelter doors",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:03", "SK16:4:14:25", "SR15:7:41"],
       "dependsOn": ["sr15.dorrar.ta-fram"],
       "appliesTo": {
-        "text": "Mittposten gäller bara pardörrar, och tröskeln bara när den är monterbar.",
+        "text": "Mittposten gäller bara pardörrar, och tröskeln bara när den är monterbar.", "textEn": "The centre post applies only to double doors, and the threshold only when it is removable.",
         "sourceIds": ["SK16:4:14:03", "MCF0197:utrustning:alla"]
       }
     },
@@ -58,11 +58,11 @@
       "id": "sr15.dorrar.splitterskydd",
       "phaseId": "sr15.fas.dorrar",
       "order": 3,
-      "title": "Montera splitterskyddsplåtarna på skyddsrumsdörren",
+      "title": "Montera splitterskyddsplåtarna på skyddsrumsdörren", "titleEn": "Fit the splinter protection plates on the shelter door",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:03"],
       "dependsOn": ["sr15.dorrar.ta-fram"],
       "appliesTo": {
-        "text": "Gäller när skyddsrumsdörren leder ut i det fria.",
+        "text": "Gäller när skyddsrumsdörren leder ut i det fria.", "textEn": "Applies when the shelter door leads outdoors.",
         "sourceIds": ["MCF0197:utrustning:vissa"]
       }
     },
@@ -70,11 +70,11 @@
       "id": "sr15.luftsluss",
       "phaseId": "sr15.fas.dorrar",
       "order": 4,
-      "title": "Montera luftslussen",
+      "title": "Montera luftslussen", "titleEn": "Fit the airlock",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:02", "SR15:7:14"],
       "dependsOn": ["sr15.dorrar.ta-fram"],
       "appliesTo": {
-        "text": "Gäller när luftslussen är monterbar.",
+        "text": "Gäller när luftslussen är monterbar.", "textEn": "Applies when the airlock is removable.",
         "sourceIds": ["MCF0197:utrustning:alla"]
       }
     },
@@ -82,11 +82,11 @@
       "id": "sr15.reservutgang",
       "phaseId": "sr15.fas.dorrar",
       "order": 5,
-      "title": "Montera betongelementen i reservutgången",
+      "title": "Montera betongelementen i reservutgången", "titleEn": "Fit the concrete elements in the emergency exit",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:08", "SR15:7:41"],
       "dependsOn": [],
       "appliesTo": {
-        "text": "Gäller när reservutgången är utförd med betongelement.",
+        "text": "Gäller när reservutgången är utförd med betongelement.", "textEn": "Applies when the emergency exit is built with concrete elements.",
         "sourceIds": ["MCF0197:utrustning:alla"]
       }
     },
@@ -94,7 +94,7 @@
       "id": "sr15.ventilation.aggregat",
       "phaseId": "sr15.fas.ventilation",
       "order": 1,
-      "title": "Montera ventilationsaggregatet och skyddsfiltret",
+      "title": "Montera ventilationsaggregatet och skyddsfiltret", "titleEn": "Fit the ventilation unit and the protective filter",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:13", "SK16:4:14:25"],
       "dependsOn": ["sr15.tomning"]
     },
@@ -102,7 +102,7 @@
       "id": "sr15.ventilation.tilluftskanal",
       "phaseId": "sr15.fas.ventilation",
       "order": 2,
-      "title": "Montera tilluftskanalen",
+      "title": "Montera tilluftskanalen", "titleEn": "Fit the supply air duct",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:14", "SK16:4:14:25"],
       "dependsOn": ["sr15.ventilation.aggregat"]
     },
@@ -110,7 +110,7 @@
       "id": "sr15.ventilation.overtrycksmatare",
       "phaseId": "sr15.fas.ventilation",
       "order": 3,
-      "title": "Montera övertrycksmätaren",
+      "title": "Montera övertrycksmätaren", "titleEn": "Fit the overpressure gauge",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SR15:7:13", "SK16:4:14:15"],
       "dependsOn": []
     },
@@ -118,11 +118,11 @@
       "id": "sr15.ventilation.skyddsplatar",
       "phaseId": "sr15.fas.ventilation",
       "order": 4,
-      "title": "Sätt igen fredsventilationen med skyddsplåtarna",
+      "title": "Sätt igen fredsventilationen med skyddsplåtarna", "titleEn": "Close off the peacetime ventilation with the protective plates",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:09", "SK16:4:14:25"],
       "dependsOn": [],
       "appliesTo": {
-        "text": "Gäller när skyddsrummet har skyddsplåtar.",
+        "text": "Gäller när skyddsrummet har skyddsplåtar.", "textEn": "Applies when the shelter has protective plates.",
         "sourceIds": ["MCF0197:utrustning:vissa"]
       }
     },
@@ -130,11 +130,11 @@
       "id": "sr15.pelare",
       "phaseId": "sr15.fas.ovrigt",
       "order": 1,
-      "title": "Montera de monterbara pelarna",
+      "title": "Montera de monterbara pelarna", "titleEn": "Fit the removable columns",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:11"],
       "dependsOn": ["sr15.tomning"],
       "appliesTo": {
-        "text": "Gäller när det finns infästningspunkter för pelare i taket.",
+        "text": "Gäller när det finns infästningspunkter för pelare i taket.", "textEn": "Applies when there are fixing points for columns in the ceiling.",
         "sourceIds": ["MCF0197:utrustning:vissa"]
       }
     },
@@ -142,11 +142,11 @@
       "id": "sr15.ovrig-utrustning",
       "phaseId": "sr15.fas.ovrigt",
       "order": 2,
-      "title": "Montera övrig utrustning enligt dess instruktioner",
+      "title": "Montera övrig utrustning enligt dess instruktioner", "titleEn": "Fit other equipment according to its instructions",
       "sourceIds": ["MCF0197:iordningstallande:montera-utrustning", "SK16:4:14:25"],
       "dependsOn": [],
       "appliesTo": {
-        "text": "Vilken utrustning som finns skiljer sig mellan skyddsrum.",
+        "text": "Vilken utrustning som finns skiljer sig mellan skyddsrum.", "textEn": "Which equipment there is differs between shelters.",
         "sourceIds": ["MCF0197:utrustning:alla", "MCF0197:utrustning:vissa"]
       }
     },
@@ -154,11 +154,11 @@
       "id": "sr15.elcentral",
       "phaseId": "sr15.fas.ovrigt",
       "order": 3,
-      "title": "Koppla bort elcentralen för fredsbruk",
+      "title": "Koppla bort elcentralen för fredsbruk", "titleEn": "Disconnect the distribution board for peacetime use",
       "sourceIds": ["MCF0197:iordningstallande:elcentral", "SR15:7:31", "SK16:4:14:21"],
       "dependsOn": [],
       "appliesTo": {
-        "text": "Gäller när det finns en elcentral för fredsbruk.",
+        "text": "Gäller när det finns en elcentral för fredsbruk.", "textEn": "Applies when there is a distribution board for peacetime use.",
         "sourceIds": ["MCF0197:iordningstallande:elcentral"]
       }
     },
@@ -166,7 +166,7 @@
       "id": "sr15.vattenkarl",
       "phaseId": "sr15.fas.vatten",
       "order": 1,
-      "title": "Fyll vattenkärlen",
+      "title": "Fyll vattenkärlen", "titleEn": "Fill the water containers",
       "sourceIds": ["MCF0197:iordningstallande:vattenkarl", "SR15:7:41", "SK16:4:14:19"],
       "dependsOn": []
     },
@@ -174,7 +174,7 @@
       "id": "sr15.golvbrunn",
       "phaseId": "sr15.fas.vatten",
       "order": 2,
-      "title": "Stäng ventilen i golvbrunnen eller ventilgropen",
+      "title": "Stäng ventilen i golvbrunnen eller ventilgropen", "titleEn": "Close the valve in the floor drain or the valve pit",
       "sourceIds": ["MCF0197:iordningstallande:golvbrunn", "SR15:7:22", "SK16:4:14:19", "SK16:4:14:18"],
       "dependsOn": []
     },
@@ -182,7 +182,7 @@
       "id": "sr15.toalettutrymmen",
       "phaseId": "sr15.fas.vatten",
       "order": 3,
-      "title": "Montera toalettutrymmena och ställ in toalettkärlen",
+      "title": "Montera toalettutrymmena och ställ in toalettkärlen", "titleEn": "Set up the toilet compartments and put the toilet containers in place",
       "sourceIds": ["MCF0197:iordningstallande:toalettutrymmen", "SR15:7:14", "SR15:7:41", "SK16:4:14:16"],
       "dependsOn": ["sr15.tomning"]
     }
@@ -190,24 +190,24 @@
   "notes": [
     {
       "id": "sr15.not.ritning",
-      "title": "Följ skyddsrummets iordningställanderitning om den finns.",
+      "title": "Följ skyddsrummets iordningställanderitning om den finns.", "titleEn": "Follow the shelter’s preparation drawing if there is one.",
       "sourceIds": ["MCF0197:iordningstallande:ritning", "SR15:7:42", "SK16:4:14:01"]
     },
     {
       "id": "sr15.not.tips",
-      "title": "Skriv ut instruktionerna för iordningställandet så att de finns lätt tillgängliga.",
+      "title": "Skriv ut instruktionerna för iordningställandet så att de finns lätt tillgängliga.", "titleEn": "Print the preparation instructions so that they are easy to reach.",
       "sourceIds": ["MCF0197:iordningstallande:tips"]
     },
     {
       "id": "sr15.not.tathet",
       "phaseId": "sr15.fas.ventilation",
-      "title": "Skyddsrummet behöver bli tätt för att övertryck ska uppnås.",
+      "title": "Skyddsrummet behöver bli tätt för att övertryck ska uppnås.", "titleEn": "The shelter needs to be airtight for overpressure to be reached.",
       "sourceIds": ["MCF0197:iordningstallande:tathet"]
     },
     {
       "id": "sr15.not.avbrott",
       "phaseId": "sr15.fas.vatten",
-      "title": "Var beredd på avbrott i vatten, el och värme.",
+      "title": "Var beredd på avbrott i vatten, el och värme.", "titleEn": "Be prepared for interruptions in water, electricity and heating.",
       "sourceIds": ["MCF0197:iordningstallande:avbrott"]
     }
   ]

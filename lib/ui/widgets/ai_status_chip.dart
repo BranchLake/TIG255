@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/ai_mode_settings.dart';
+import '../../language.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
 import 'ai_mode_picker.dart';
@@ -19,7 +20,7 @@ class AiStatusChip extends StatelessWidget {
   static const maxLabelScale = 1.15;
 
   /// The longest label, for measuring the full chip.
-  static const widestLabel = 'AI på telefonen';
+  static String get widestLabel => label(AiMode.onDevice);
 
   /// Width of the full chip around its label: border, padding, dot and
   /// the gap between dot and label.
@@ -33,12 +34,12 @@ class AiStatusChip extends StatelessWidget {
   static const tapTarget = 48.0;
 
   /// What screen readers say a double tap does.
-  static const tapHint = 'byta AI-läge';
+  static String get tapHint => tr('byta AI-läge', 'change AI mode');
 
   static String label(AiMode mode) => switch (mode) {
-        AiMode.none => 'Ingen AI',
-        AiMode.onDevice => 'AI på telefonen',
-        AiMode.online => 'Online-AI',
+        AiMode.none => tr('Ingen AI', 'No AI'),
+        AiMode.onDevice => tr('AI på telefonen', 'AI on the phone'),
+        AiMode.online => tr('Online-AI', 'Online AI'),
       };
 
   @override
@@ -147,7 +148,7 @@ class AiStatusChip extends StatelessWidget {
             ),
           );
     return Semantics(
-      label: 'AI-läge: $text',
+      label: tr('AI-läge: $text', 'AI mode: $text'),
       button: true,
       onTapHint: tapHint,
       onTap: open,

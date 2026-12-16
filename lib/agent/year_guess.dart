@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../ai/analyzer.dart';
 import '../ai/switching_analyzer.dart';
 import '../guide/edition_rule.dart';
+import '../language.dart';
 import '../retrieval/retriever.dart';
 import 'agent_analyzer.dart';
 import 'citation_verifier.dart';
@@ -12,14 +13,16 @@ import 'tools.dart';
 
 /// How sure the guess is (README §2). Never a percentage.
 enum YearGuessLevel {
-  hog('Hög'),
-  medel('Medel'),
-  lag('Låg');
+  hog,
+  medel,
+  lag;
 
-  const YearGuessLevel(this.label);
-
-  /// Swedish label for the chip.
-  final String label;
+  /// Label for the chip, in the app's language.
+  String get label => switch (this) {
+    hog => tr('Hög', 'High'),
+    medel => tr('Medel', 'Medium'),
+    lag => tr('Låg', 'Low'),
+  };
 
   static YearGuessLevel? parse(Object? value) {
     final s = value is String ? value.trim().toLowerCase() : '';

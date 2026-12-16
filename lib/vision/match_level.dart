@@ -1,13 +1,19 @@
+import '../language.dart';
+
 /// How alike a photo and a library figure are, in words (never percent).
 enum MatchLevel {
-  strong('Stark likhet'),
-  some('Viss likhet'),
-  weak('Svag likhet');
+  strong('Stark likhet', 'Strong likeness'),
+  some('Viss likhet', 'Some likeness'),
+  weak('Svag likhet', 'Weak likeness');
 
-  const MatchLevel(this.label);
+  const MatchLevel(this.svLabel, this.enLabel);
 
-  /// The Swedish text shown to the user.
-  final String label;
+  /// The Swedish text, for the AI (which always works in Swedish).
+  final String svLabel;
+  final String enLabel;
+
+  /// The text shown to the user, in the app's language.
+  String get label => tr(svLabel, enLabel);
 }
 
 /// Cosine score from which a match is "Stark likhet". Tuned by eye; to be
