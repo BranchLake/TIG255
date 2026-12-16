@@ -15,8 +15,9 @@ import '../widgets/storage_warning_banner.dart';
 import 'profile_edit_page.dart';
 
 /// The Mer tab (Figma 5.1): profile, QR handover, AI mode, thinking
-/// level, model status and library version, in that order. "Online-AI"
-/// (Gemini or Groq) is not in Figma; it sits right after AI-läge.
+/// level, model status and library version, in that order.
+/// "Online-tjänst" (Gemini or Groq) is not in Figma; it sits right after
+/// AI-läge.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -39,25 +40,33 @@ class MorePage extends StatelessWidget {
     onTap: () => AiModePicker.show(context),
   );
 
+  /// The title of the online service row and its dialog.
+  static const onlineServiceTitle = 'Online-tjänst';
+
   Widget _onlineAiRow(BuildContext context) {
     final settings = OnlineAiSettings.instance;
     final current = settings.choice.value;
+    final stale = settings.staleChoice;
     if (!settings.hasAnyKey) {
       return const _Row(
-        title: 'Online-AI',
+        title: onlineServiceTitle,
         value: 'Saknas',
         subtitle: OnlineAiSettings.noKeyReason,
         enabled: false,
       );
     }
     return _Row(
-      title: 'Online-AI',
+      title: onlineServiceTitle,
       value: OnlineAiSettings.label(current),
+      // The saved service lost its key in this build: say so until the
+      // user picks another. The saved choice is never changed silently.
+      subtitle: stale == null ? null : OnlineAiSettings.staleWarning(stale),
+      subtitleIsError: stale != null,
       onTap: () async {
         final chosen = await showDialog<OnlineAiChoice>(
           context: context,
           builder: (context) => SimpleDialog(
-            title: const Text('Online-AI'),
+            title: const Text(onlineServiceTitle),
             children: [
               RadioGroup<OnlineAiChoice>(
                 groupValue: current,
@@ -212,6 +221,7 @@ class _Row extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.enabled = true,
+    this.subtitleIsError = false,
   });
 
   final String title;
@@ -219,6 +229,9 @@ class _Row extends StatelessWidget {
   final String? subtitle;
   final VoidCallback? onTap;
   final bool enabled;
+
+  /// Shows [subtitle] in the error colour, as a warning.
+  final bool subtitleIsError;
 
   /// Above this text scale the value moves under the title, where it
   /// has the full width, instead of being squeezed on the right.
@@ -233,6 +246,9 @@ class _Row extends StatelessWidget {
     final Widget? chevron = onTap != null && enabled
         ? Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant)
         : null;
+    final subtitleStyle = subtitleIsError
+        ? TextStyle(color: theme.colorScheme.error)
+        : null;
     final stacked = MediaQuery.textScalerOf(context).scale(1) > stackAbove;
     if (stacked) {
       return ListTile(
@@ -242,7 +258,7 @@ class _Row extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(value, style: valueStyle),
-            if (subtitle != null) Text(subtitle!),
+            if (subtitle != null) Text(subtitle!, style: subtitleStyle),
           ],
         ),
         onTap: onTap,
@@ -251,7 +267,9 @@ class _Row extends StatelessWidget {
     return ListTile(
       enabled: enabled,
       title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: subtitleStyle),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

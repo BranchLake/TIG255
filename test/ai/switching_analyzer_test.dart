@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelter/ai/ai_mode_settings.dart';
 import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
 
 class FakeProbe implements NetworkProbe {
@@ -223,6 +224,49 @@ void main() {
     expect(b.onDevice, 'Nej');
   });
 
+  test('no-key reason is the one shared text', () {
+    expect(
+      SwitchingAnalyzer.noKeyReason,
+      'Saknar nyckel i den här versionen av appen.',
+    );
+    expect(SwitchingAnalyzer.noKeyReason, OnlineAiSettings.noKeyReason);
+  });
+
+  test('blockers: saved service lost its key, another has one', () async {
+    final keys = OnlineAiSettings(
+      store: _NoStore(),
+      hasGemini: false,
+      hasGroq: true,
+    )..choice.value = OnlineAiChoice.gemini;
+    gemini.available = false; // the routing engine has nothing for Gemini
+    final s = SwitchingAnalyzer(
+      online: gemini,
+      onDevice: gemma,
+      probe: probe,
+      onlineSettingsOverride: keys,
+    );
+    expect(
+      (await s.blockers()).online,
+      'Den valda online-tjänsten (Gemini) saknar nyckel. '
+      'Byt under Mer, Online-tjänst.',
+    );
+    expect(keys.choice.value, OnlineAiChoice.gemini,
+        reason: 'the saved choice is not changed silently');
+
+    // No service has a key at all: the plain no-key text.
+    final none = SwitchingAnalyzer(
+      online: gemini,
+      onDevice: gemma,
+      probe: probe,
+      onlineSettingsOverride: OnlineAiSettings(
+        store: _NoStore(),
+        hasGemini: false,
+        hasGroq: false,
+      )..choice.value = OnlineAiChoice.gemini,
+    );
+    expect((await none.blockers()).online, SwitchingAnalyzer.noKeyReason);
+  });
+
   test('Automatiskt offline with a key but no model: mode none', () async {
     probe.online = false;
     gemma.available = false;
@@ -270,4 +314,11 @@ void main() {
 class _Throwing extends FakeAnalyzer {
   @override
   Future<EngineAvailability> availability() async => throw StateError('x');
+}
+
+class _NoStore implements OnlineAiStore {
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String choice) async {}
 }

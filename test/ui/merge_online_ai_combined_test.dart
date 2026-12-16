@@ -46,6 +46,7 @@ SwitchingAnalyzer _switching({
   onDevice: FakeAnalyzer(available: device),
   probe: probe,
   settings: settings ?? AiModeSettings(store: MemoryAiModeStore()),
+  onlineSettingsOverride: keys,
 );
 
 void main() {
@@ -72,7 +73,11 @@ void main() {
       await s.refresh();
       expect(s.mode.value, AiMode.none);
       final b = await s.blockers();
-      expect(b.online, SwitchingAnalyzer.noKeyReason);
+      expect(
+        b.online,
+        'Den valda online-tjänsten (Gemini) saknar nyckel. '
+        'Byt under Mer, Online-tjänst.',
+      );
 
       keys.choice.value = OnlineAiChoice.groq;
       await s.refresh();
@@ -132,7 +137,7 @@ void main() {
       // pumping must leave the app working and still one listener set.
       await tester.tap(find.text('Mer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Online-AI'));
+      await tester.tap(find.widgetWithText(ListTile, 'Online-tjänst'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gemini'));
       await tester.pumpAndSettle();
@@ -145,7 +150,7 @@ void main() {
           reason: '_onlineChoice listener leaked after dispose');
     });
 
-    testWidgets('Mer: AI-läge, Online-AI, AI-minne in that order and both '
+    testWidgets('Mer: AI-läge, Online-tjänst, AI-minne in that order and both '
         'dialogs open with Swedish texts', (tester) async {
       OnlineAiSettings.instance = OnlineAiSettings(
         store: _MemStore(),
@@ -159,7 +164,7 @@ void main() {
       await tester.tap(find.text('Mer'));
       await tester.pumpAndSettle();
       final y1 = tester.getTopLeft(find.text('AI-läge')).dy;
-      final y2 = tester.getTopLeft(find.text('Online-AI')).dy;
+      final y2 = tester.getTopLeft(find.text('Online-tjänst')).dy;
       final y3 = tester.getTopLeft(find.text('AI-minne (offline)')).dy;
       expect(y1 < y2 && y2 < y3, isTrue);
 
@@ -179,8 +184,8 @@ void main() {
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
 
-      // Online-AI opens main's provider dialog; Groq has no key.
-      await tester.tap(find.text('Online-AI'));
+      // Online-tjänst opens main's provider dialog; Groq has no key.
+      await tester.tap(find.widgetWithText(ListTile, 'Online-tjänst'));
       await tester.pumpAndSettle();
       expect(find.text('Gemini för alla frågor'), findsOneWidget);
       expect(find.text(OnlineAiSettings.noKeyReason), findsOneWidget);
@@ -188,7 +193,7 @@ void main() {
 
     testWidgets('chip picker with injected analyzer: Groq only, forced '
         'Online-AI, then provider changed in Mer to Gemini: the picker '
-        'shows the no-key reason', (tester) async {
+        'names the service that lost its key', (tester) async {
       final keys = OnlineAiSettings(
         store: _MemStore(),
         hasGemini: false,
@@ -213,7 +218,11 @@ void main() {
       keys.choice.value = OnlineAiChoice.gemini;
       await tester.tap(find.byType(AiStatusChip));
       await tester.pumpAndSettle();
-      expect(find.text(SwitchingAnalyzer.noKeyReason), findsOneWidget);
+      expect(find.text(SwitchingAnalyzer.noKeyReason), findsNothing);
+      expect(
+        find.text(OnlineAiSettings.staleReason(OnlineAiChoice.gemini)),
+        findsOneWidget,
+      );
     });
   });
 }

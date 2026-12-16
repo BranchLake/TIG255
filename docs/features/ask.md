@@ -3,7 +3,7 @@
 Ask a question about preparing your shelter. The answer comes from the handbooks in the app and shows where it says so.
 
 ## Before you start
-- Online it uses the Gemini AI (a key must be built into the app). Offline it uses the Gemma model on the phone (ARM64 phone, model downloaded). The chip at the top shows **Online-AI**, **AI på telefonen** or **Ingen AI**. Tap the chip to choose the AI mode; see [Choosing the AI mode](ai-mode.md).
+- Online it uses the service chosen in **Mer** → **Online-tjänst** (Online service): Gemini or Groq (a key must be built into the app). Offline it uses the Gemma model on the phone (ARM64 phone, model downloaded). The chip at the top shows **Online-AI**, **AI på telefonen** or **Ingen AI**. Tap the chip to choose the AI mode; see [Choosing the AI mode](ai-mode.md).
 - When no AI can answer, a banner at the top says why, and sending and **Försök igen** (Try again) are greyed out. See "If something goes wrong" below.
 
 ## Step by step

@@ -15,8 +15,10 @@ import '../test/ui/guide/guide_test_app.dart' show loadRealGuide;
 import 'screenshot_helper.dart';
 
 class _NoStore implements OnlineAiStore {
+  _NoStore([this.saved]);
+  final String? saved;
   @override
-  Future<String?> read() async => null;
+  Future<String?> read() async => saved;
   @override
   Future<void> write(String choice) async {}
 }
@@ -260,8 +262,8 @@ void main() {
     await saveScreenshot(tester, '5_1_mer_stods_inte');
   });
 
-  // Mer → Online-AI (Gemini or Groq). Not in Figma. Both keys present.
-  testWidgets('5.1 Mer, välj online-AI', (tester) async {
+  // Mer → Online-tjänst (Gemini or Groq). Not in Figma. Both keys present.
+  testWidgets('5.1 Mer, välj online-tjänst', (tester) async {
     OnlineAiSettings.instance =
         OnlineAiSettings(store: _NoStore(), hasGemini: true, hasGroq: true);
     addTearDown(() => OnlineAiSettings.instance = OnlineAiSettings());
@@ -285,10 +287,49 @@ void main() {
       ),
     );
     await tapText(tester, 'Mer');
-    // The AI chip says "Online-AI" too; tap the row.
-    await tester.tap(find.widgetWithText(ListTile, 'Online-AI'));
+    await tester.tap(find.widgetWithText(ListTile, 'Online-tjänst'));
     await tester.pumpAndSettle();
     await saveScreenshot(tester, '5_1_mer_online_ai');
+  });
+
+  // Mer → Online-tjänst lost its key: Gemini was saved, but this build only
+  // has a Groq key. Mer warns in red, and the AI-läge picker names Gemini.
+  testWidgets('5.1 Mer, vald online-tjänst saknar nyckel', (tester) async {
+    OnlineAiSettings.instance = OnlineAiSettings(
+      store: _NoStore('gemini'),
+      hasGemini: false,
+      hasGroq: true,
+    );
+    addTearDown(() => OnlineAiSettings.instance = OnlineAiSettings());
+    await OnlineAiSettings.instance.load();
+    // The routing engine has nothing for Gemini: online is unavailable.
+    final switching = SwitchingAnalyzer(
+      online: FakeAnalyzer(available: false),
+      onDevice: FakeAnalyzer(),
+      probe: FakeProbe(true),
+      settings: AiModeSettings(store: MemoryAiModeStore()),
+    );
+    addTearDown(switching.dispose);
+    await switching.start();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: db(saved: profile),
+        installer: FakeModelInstaller(installed: true),
+        guide: loadRealGuide(),
+        analyzer: switching,
+      ),
+    );
+    await tapText(tester, 'Mer');
+    await saveScreenshot(tester, '5_1_mer_online_tjanst_saknar_nyckel');
+    await tester.tap(find.widgetWithText(ListTile, 'AI-läge'));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ai_lage_valjare_online_tjanst_saknar_nyckel');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Online-tjänst'));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, '5_1_mer_online_tjanst_saknar_nyckel_dialog');
   });
 
   // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)

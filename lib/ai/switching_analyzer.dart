@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../agent/agent_analyzer.dart';
 import 'ai_mode_settings.dart';
 import 'analyzer.dart';
+import 'online_ai.dart';
 
 export 'ai_mode_settings.dart' show AiModePreference;
 
@@ -91,8 +92,17 @@ class SwitchingAnalyzer implements Analyzer {
     required this.onDevice,
     required this.probe,
     AiModeSettings? settings,
+    this.onlineSettingsOverride,
   }) : _ownsSettings = settings == null,
        settings = settings ?? AiModeSettings(store: MemoryAiModeStore());
+
+  /// Replaces [OnlineAiSettings.instance]. For tests.
+  final OnlineAiSettings? onlineSettingsOverride;
+
+  /// The saved online service (Mer → Online-tjänst), to tell a lost key
+  /// apart from no key at all.
+  OnlineAiSettings get onlineSettings =>
+      onlineSettingsOverride ?? OnlineAiSettings.instance;
 
   /// The online AI (an `AgentAnalyzer` over `OnlineAi.engine()`, which
   /// routes to Gemini or Groq). Unavailable when no key fits the chosen
@@ -121,8 +131,10 @@ class SwitchingAnalyzer implements Analyzer {
 
   /// Picker reasons for Online-AI. [noKeyReason] is shown when [online]
   /// reports unavailable, i.e. no online service (Gemini or Groq) is usable.
+  /// When the saved service lost its key but another has one, the picker
+  /// names it instead ([OnlineAiSettings.staleReason]).
   static const noInternetReason = 'Ingen internetanslutning';
-  static const noKeyReason = 'Finns inte i den här versionen av appen';
+  static const noKeyReason = OnlineAiSettings.noKeyReason;
 
   final _mode = ValueNotifier<AiMode>(AiMode.none);
 
@@ -176,10 +188,20 @@ class SwitchingAnalyzer implements Analyzer {
     final onlineReason = results[1] as String?;
     return (
       online: onlineReason != null
-          ? noKeyReason
+          ? _noKeyReason()
           : (isOnline ? null : noInternetReason),
       onDevice: results[2] as String?,
     );
+  }
+
+  /// [noKeyReason], or the stale-key reason naming the saved service.
+  String _noKeyReason() {
+    try {
+      final stale = onlineSettings.staleChoice;
+      return stale == null ? noKeyReason : OnlineAiSettings.staleReason(stale);
+    } catch (_) {
+      return noKeyReason;
+    }
   }
 
   /// The engines that can answer now, in order, with the Swedish reason
