@@ -7,7 +7,6 @@ import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
-import 'package:shelter/ui/state/guide_controller.dart';
 import 'package:shelter/ui/storage_error_app.dart';
 
 import '../test/ai/switching_analyzer_test.dart' show FakeAnalyzer, FakeProbe;
@@ -126,7 +125,7 @@ void main() {
     await pumpPhone(tester,
         app(db(saved: profile),
             installer: FakeModelInstaller(installed: true),
-            guide: loadRealGuide()));
+            withLibrary: true));
     await saveScreenshot(tester, '2_1_guide');
   });
 
@@ -155,7 +154,7 @@ void main() {
     await pumpPhone(tester,
         app(withTicks(),
             installer: FakeModelInstaller(installed: true),
-            guide: loadRealGuide()));
+            withLibrary: true));
     await scrollToReset(tester);
     await saveScreenshot(tester, '2_1_guide_aterstall');
   });
@@ -164,7 +163,7 @@ void main() {
     await pumpPhone(tester,
         app(withTicks(),
             installer: FakeModelInstaller(installed: true),
-            guide: loadRealGuide()));
+            withLibrary: true));
     await scrollToReset(tester);
     await tapText(tester, 'Återställ guiden');
     await saveScreenshot(tester, '2_1_guide_aterstall_dialog');
