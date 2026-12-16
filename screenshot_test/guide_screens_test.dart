@@ -33,6 +33,12 @@ void main() {
     return db;
   }
 
+  /// The app on the Guide tab; it opens on Hem.
+  Future<void> pumpGuide(WidgetTester tester, Widget app) async {
+    await pumpPhone(tester, app);
+    await openGuideTab(tester);
+  }
+
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -71,12 +77,12 @@ void main() {
   }
 
   testWidgets('2.1 Guide – Faser', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await saveScreenshot(tester, '2_1_guide_faser');
   });
 
   testWidgets('2.1 Guide – stigen genom faserna', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('phase-sr15.fas.vatten')),
       200,
@@ -92,7 +98,7 @@ void main() {
     for (final s in guide.steps.steps) {
       db.progress.markDone(s.id);
     }
-    await pumpPhone(tester, app(db, guide));
+    await pumpGuide(tester, app(db, guide));
     await saveScreenshot(tester, '2_1_guide_alla_klara');
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
     await tester.pumpAndSettle();
@@ -100,7 +106,7 @@ void main() {
   });
 
   testWidgets('2.1 Guide – sök i guiden och källorna', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await tap(tester, find.byKey(const ValueKey('guide-search')));
     await tester.enterText(
       find.byKey(const ValueKey('guide-search-field')),
@@ -111,13 +117,13 @@ void main() {
   });
 
   testWidgets('2.2 Guide – Steg', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.dorrar');
     await saveScreenshot(tester, '2_2_guide_steg');
   });
 
   testWidgets('2.2b Stegdetalj', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.dorrar');
     await openStep(tester, 'sr15.dorrar.losa-delar');
     await loadImages(tester);
@@ -125,14 +131,14 @@ void main() {
   });
 
   testWidgets('2.2b Stegdetalj – bockad', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.rensa');
     await openStep(tester, 'sr15.fredsinredning');
     await saveScreenshot(tester, '2_2b_stegdetalj_klar');
   });
 
   testWidgets('Källtext', (tester) async {
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.rensa');
     await openStep(tester, 'sr15.fredsinredning');
     await tap(tester, find.text('Källa: SR 15 · 7:41'));
@@ -147,7 +153,7 @@ void main() {
     addTearDown(tester.view.reset);
     tester.platformDispatcher.textScaleFactorTestValue = 1.5;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await pumpGuide(tester, app(withProgress(), loadRealGuide()));
     tester.view.physicalSize = const Size(360 * 3, 740 * 3);
     tester.view.devicePixelRatio = 3;
     await tester.pumpAndSettle();
@@ -160,7 +166,7 @@ void main() {
   });
 
   testWidgets('2.1 Guide – biblioteket kunde inte öppnas', (tester) async {
-    await pumpPhone(tester, app(openGuideDatabase(), null));
+    await pumpGuide(tester, app(openGuideDatabase(), null));
     await saveScreenshot(tester, '2_1_guide_biblioteksfel');
   });
 }

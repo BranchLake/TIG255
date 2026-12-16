@@ -41,6 +41,13 @@ Future<void> goBack(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Switches to the Guide tab; the app opens on Hem.
+Future<void> openGuideTab(WidgetTester tester) async {
+  await tester.tap(find.descendant(
+      of: find.byType(NavigationBar), matching: find.text('Guide')));
+  await tester.pumpAndSettle();
+}
+
 /// The app on the Guide tab, on a phone-wide but tall screen so whole
 /// lists are built.
 Future<void> pumpGuideApp(
@@ -59,4 +66,5 @@ Future<void> pumpGuideApp(
     libraryVersion: guide?.library.libraryVersion,
   ));
   await tester.pumpAndSettle();
+  await openGuideTab(tester);
 }

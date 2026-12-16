@@ -4,6 +4,7 @@ import '../ask/ask_page.dart';
 import '../documents/documents_page.dart';
 import '../guide/guide_page.dart';
 import '../guide/now_playing_bar.dart';
+import '../home/home_page.dart';
 import '../more/more_page.dart';
 import '../theme.dart';
 import '../widgets/shelter_app_bar.dart';
@@ -13,11 +14,14 @@ import '../widgets/shelter_app_bar.dart';
 /// with the step to do next, like a music app's player. Fråga has its
 /// own field at the bottom, so the bar steps aside there. The tabs keep
 /// their state when the user switches between them.
+///
+/// The app opens on Hem (Figma 2.0), which is not a tab: no tab is marked
+/// there. The sign in the top bar and Android's back button lead back to it.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, this.initialTab = 0});
+  const MainShell({super.key, this.initialTab});
 
-  /// 0 Guide, 1 Fråga, 2 Dokument, 3 Mer.
-  final int initialTab;
+  /// 0 Guide, 1 Fråga, 2 Dokument, 3 Mer. Null: Hem.
+  final int? initialTab;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -67,29 +71,63 @@ const _tabs = [
 ];
 
 class _MainShellState extends State<MainShell> {
-  late int _index = widget.initialTab;
+  /// The open tab, or null on Hem.
+  late int? _index = widget.initialTab;
+
+  void _goHome() => setState(() => _index = null);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: ShelterAppBar(title: _tabs[_index].title),
-      body: IndexedStack(
-        index: _index,
-        children: [for (final tab in _tabs) tab.page ?? const DocumentsPage()],
-      ),
-      bottomNavigationBar: _TabBar(
-        top: _index == 1 ? null : const NowPlayingBar(),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: [
-            for (final tab in _tabs)
-              NavigationDestination(
-                icon: Icon(tab.icon),
-                selectedIcon: Icon(tab.selectedIcon),
-                label: tab.label,
-              ),
+    final index = _index;
+    final home = index == null;
+    Widget bar = NavigationBar(
+      // It needs an index even on Hem, where nothing is marked.
+      selectedIndex: index ?? 0,
+      onDestinationSelected: (i) => setState(() => _index = i),
+      destinations: [
+        for (final tab in _tabs)
+          NavigationDestination(
+            icon: Icon(tab.icon),
+            selectedIcon: Icon(home ? tab.icon : tab.selectedIcon),
+            label: tab.label,
+          ),
+      ],
+    );
+    if (home) {
+      final theme = NavigationBarTheme.of(context);
+      bar = NavigationBarTheme(
+        data: theme.copyWith(
+          indicatorColor: Colors.transparent,
+          iconTheme: WidgetStatePropertyAll(theme.iconTheme?.resolve({})),
+          labelTextStyle: WidgetStatePropertyAll(
+            theme.labelTextStyle?.resolve({}),
+          ),
+        ),
+        child: bar,
+      );
+    }
+    return PopScope(
+      canPop: home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goHome();
+      },
+      child: Scaffold(
+        appBar: ShelterAppBar(
+          title: home ? HomePage.title : _tabs[index].title,
+          onSymbolTap: home ? null : _goHome,
+          accentLine: home,
+        ),
+        body: IndexedStack(
+          index: home ? 0 : index + 1,
+          children: [
+            const HomePage(),
+            for (final tab in _tabs) tab.page ?? const DocumentsPage(),
           ],
+        ),
+        bottomNavigationBar: _TabBar(
+          // Hem already shows what to go on with.
+          top: home || index == 1 ? null : const NowPlayingBar(),
+          child: bar,
         ),
       ),
     );

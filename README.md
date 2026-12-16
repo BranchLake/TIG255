@@ -93,6 +93,7 @@ Reference photos from the `Dokument` page are added as extra examples.
 ## 7. Screens
 
 - **Gör appen redo** (first launch, until done): model download, shelter profile and construction year.
+- **Hem**: the opening screen (not a tab), with progress, the phase to go on with, and shortcuts to the camera check and the QR handover.
 - **Guide**: phases → steps, with checkmark, source, "Gör först" hint, camera check and AI detail steps.
 - **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle.
 - **Dokument**: the bundled official sources in their original form (PDF reader, offline), plus the user's own photos and documents, visually separated from the library.

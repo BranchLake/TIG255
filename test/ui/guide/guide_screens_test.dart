@@ -282,6 +282,7 @@ void main() {
       );
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
+      await openGuideTab(tester);
       // The guide opens with a tall hero; scroll to the first phase.
       await tester.scrollUntilVisible(find.text('Rensa och tillträde'), 200,
           scrollable: find.byType(Scrollable).first);
@@ -299,6 +300,7 @@ void main() {
         loadingGuide: pending.future,
       ));
       await tester.pumpAndSettle();
+      await openGuideTab(tester);
       expect(find.text(GuidePage.loadingTitle), findsOneWidget);
       pending.complete(guide);
       await tester.pumpAndSettle();

@@ -24,11 +24,11 @@ String _appBarTitle(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('four tabs with their titles', (tester) async {
+  testWidgets('opens on Hem, then four tabs with their titles', (tester) async {
     await pumpShelterApp(tester,
         database: openTestDatabase(profile: completedProfile));
 
-    expect(_appBarTitle(tester), 'Guide');
+    expect(_appBarTitle(tester), 'Hem');
     for (final (label, title) in [
       ('Fråga', 'Fråga källorna'),
       ('Dokument', 'Dokument'),
@@ -57,6 +57,7 @@ void main() {
     await pumpShelterApp(tester,
         database: openTestDatabase(
             profile: const ShelterProfile(setupCompleted: true)));
+    await _openTab(tester, 'Guide');
     expect(find.text('Byggår okänt'), findsOneWidget);
     // No library in this test app: the Guide shows its error state.
     expect(find.text('Biblioteket kunde inte öppnas.'), findsOneWidget);

@@ -25,6 +25,9 @@ class GuidePage extends StatelessWidget {
   const GuidePage({super.key});
 
   static const libraryErrorTitle = 'Biblioteket kunde inte öppnas.';
+  static const libraryErrorMessage =
+      'Guidens steg och källor kan inte visas just nu. '
+      'Starta om appen. Hjälper det inte, installera om den.';
   static const loadingTitle = 'Laddar guiden …';
 
   /// The tag on the first phase with steps left.
@@ -58,7 +61,7 @@ class GuidePage extends StatelessWidget {
   /// "2 av 5".
   static String countLabel(int done, int total) => '$done av $total';
 
-  /// "7 av 18 steg klara", for screen readers.
+  /// "7 av 18 steg klara".
   static String totalLabel(int done, int total) => '$done av $total steg klara';
 
   /// "Fas 1, Rensa och tillträde, 1 av 5 klara", for screen readers.
@@ -114,9 +117,7 @@ class GuidePage extends StatelessWidget {
               const EmptyState(
                 icon: Icons.error_outline,
                 title: libraryErrorTitle,
-                message:
-                    'Guidens steg och källor kan inte visas just nu. '
-                    'Starta om appen. Hjälper det inte, installera om den.',
+                message: libraryErrorMessage,
               )
             else ...[
               _Summary(
@@ -129,7 +130,7 @@ class GuidePage extends StatelessWidget {
               _SearchEntry(content: content),
               if (nextStep(content, guide) == null) ...[
                 const SizedBox(height: 12),
-                const _AllDoneCard(),
+                const AllDoneCard(),
               ],
               if (content.steps.notesFor(null).isNotEmpty) ...[
                 const SectionHeader(notesHeading),
@@ -303,8 +304,8 @@ class _SearchEntry extends StatelessWidget {
 }
 
 /// Takes the ongoing step's place once every step is ticked.
-class _AllDoneCard extends StatelessWidget {
-  const _AllDoneCard();
+class AllDoneCard extends StatelessWidget {
+  const AllDoneCard({super.key});
 
   @override
   Widget build(BuildContext context) {

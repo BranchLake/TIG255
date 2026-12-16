@@ -16,6 +16,8 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.showSymbol = true,
     this.backgroundColor,
+    this.onSymbolTap,
+    this.accentLine = false,
   });
 
   final String title;
@@ -23,6 +25,14 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// E.g. a phase's light at the top of its pages. Defaults to the page.
   final Color? backgroundColor;
+
+  /// Makes the sign a button that leads to Hem.
+  final VoidCallback? onSymbolTap;
+
+  /// The orange line under the bar, as on Hem in Figma.
+  final bool accentLine;
+
+  static const homeTooltip = 'Till Hem';
 
   @override
   Size get preferredSize =>
@@ -74,6 +84,25 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
         builder: (context, _) => _build(context),
       );
 
+  Widget _symbol() {
+    const symbol = Padding(
+      padding: EdgeInsets.only(left: 16),
+      child: Center(child: ShelterSymbol(size: 30)),
+    );
+    if (onSymbolTap == null) return symbol;
+    return Tooltip(
+      message: homeTooltip,
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          key: const ValueKey('go-home'),
+          onTap: onSymbolTap,
+          child: symbol,
+        ),
+      ),
+    );
+  }
+
   Widget _build(BuildContext context) {
     final theme = Theme.of(context);
     final titleStyle = theme.textTheme.headlineSmall!.copyWith(
@@ -87,11 +116,11 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       toolbarHeight: _toolbarHeight,
       backgroundColor: backgroundColor,
+      shape: accentLine
+          ? const Border(bottom: BorderSide(color: shelterOrange, width: 3))
+          : null,
       leading: showSymbol
-          ? const Padding(
-              padding: EdgeInsets.only(left: 16),
-              child: Center(child: ShelterSymbol(size: 30)),
-            )
+          ? _symbol()
           : null,
       leadingWidth: showSymbol ? _symbolWidth : null,
       titleSpacing: showSymbol ? _symbolTitleSpacing : null,

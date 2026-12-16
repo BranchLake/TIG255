@@ -6,7 +6,7 @@ import 'ui/fake_model_installer.dart';
 import 'ui/test_app.dart';
 
 void main() {
-  testWidgets('first launch: Gör appen redo, then the Guide tab',
+  testWidgets('first launch: Gör appen redo, then Hem',
       (tester) async {
     final db = openTestDatabase();
     await pumpShelterApp(tester, database: db);
@@ -27,7 +27,7 @@ void main() {
     await tester.tap(find.text('Fortsätt'));
     await tester.pumpAndSettle();
 
-    // Main shell on the Guide tab.
+    // Main shell on Hem.
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Källaren, Storgatan 4 · Byggår 1972'), findsOneWidget);
 

@@ -28,6 +28,7 @@ void main() {
         analyzer: detailAnalyzer(guide, engine),
       ),
     );
+    await openGuideTab(tester);
     Future<void> tap(Finder f) async {
       await tester.ensureVisible(f);
       await tester.pumpAndSettle();

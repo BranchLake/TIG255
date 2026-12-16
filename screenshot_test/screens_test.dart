@@ -104,6 +104,7 @@ void main() {
   testWidgets('2.1 Guide', (tester) async {
     await pumpPhone(tester,
         app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Guide');
     await saveScreenshot(tester, '2_1_guide');
   });
 
@@ -173,6 +174,7 @@ void main() {
   testWidgets('T Guide, långt namn', (tester) async {
     await pumpPhone(tester,
         app(db(saved: longProfile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Guide');
     await saveScreenshot(tester, 't_guide_langt_namn');
   });
 

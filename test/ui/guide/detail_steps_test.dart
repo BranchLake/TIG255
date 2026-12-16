@@ -59,6 +59,7 @@ Future<void> pumpDetailApp(
     analyzer: analyzer,
   ));
   await tester.pumpAndSettle();
+  await openGuideTab(tester);
 }
 
 Future<void> openDetailStep(WidgetTester tester) async {
