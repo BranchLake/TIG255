@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ui/theme.dart';
 
 
 import 'package:shelter/ui/camera/camera_check_page.dart';
@@ -69,6 +70,9 @@ void main() {
           libraryVersion: '1',
           analyzer: RecordingAnalyzer(),
           child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildShelterTheme(),
+            darkTheme: buildShelterDarkTheme(),
             home: CameraScope(
               index: FigureIndex(
                   source: FakeSource(),

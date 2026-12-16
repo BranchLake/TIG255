@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ui/theme.dart';
 import 'package:shelter/ui/handover/qr_scanner.dart';
 import 'package:shelter/ui/handover/scan_qr_page.dart';
 import 'package:shelter/ui/handover/show_qr_page.dart';
@@ -14,7 +15,12 @@ void main() {
     final service = serviceFor(phoneA(n: 18));
     await pumpPhone(
       tester,
-      MaterialApp(home: ShowQrPage(service: service, clock: () => fixedNow)),
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildShelterTheme(),
+        darkTheme: buildShelterDarkTheme(),
+        home: ShowQrPage(service: service, clock: () => fixedNow),
+      ),
     );
     await saveScreenshot(tester, 'handover_show');
   });
@@ -24,6 +30,9 @@ void main() {
     await pumpPhone(
       tester,
       MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildShelterTheme(),
+        darkTheme: buildShelterDarkTheme(),
         home: ScanQrPage(
           service: serviceFor(phoneA(n: 1)),
           scannerBuilder: scanner.build,

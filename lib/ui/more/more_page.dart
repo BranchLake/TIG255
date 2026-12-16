@@ -121,7 +121,7 @@ class MorePage extends StatelessWidget {
       builder: (context, _) {
         final ShelterProfile profile = scope.profile.value;
         final name = profile.name?.trim() ?? '';
-        final rows = [
+        final shelterRows = [
           _Row(
             title: 'Skyddsrumsprofil',
             value: name.isEmpty ? 'Inte angiven' : name,
@@ -159,6 +159,8 @@ class MorePage extends StatelessWidget {
               ),
             ),
           ],
+        ];
+        final aiRows = [
           _aiModeRow(context, scope.switching),
           _memoryRow(context),
           const _Row(title: 'Tankenivå', value: 'Snabb'),
@@ -166,17 +168,36 @@ class MorePage extends StatelessWidget {
             title: 'Modellstatus',
             value: modelStatusText(scope.model.value.phase),
           ),
-          _ModelCard(model: scope.model),
-          _Row(title: 'Biblioteksversion', value: scope.libraryVersion ?? '–'),
         ];
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const StorageWarningBanner(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: EdgeInsets.only(top: 8, bottom: 8),
               ),
-              ...ListTile.divideTiles(context: context, tiles: rows),
+              _Group(
+                icon: Icons.shield_outlined,
+                title: 'Skyddsrummet',
+                children: shelterRows,
+              ),
+              _Group(
+                icon: Icons.auto_awesome_outlined,
+                title: 'AI',
+                footer: _ModelCard(model: scope.model),
+                children: aiRows,
+              ),
+              _Group(
+                icon: Icons.menu_book_outlined,
+                title: 'Biblioteket',
+                children: [
+                  _Row(
+                    title: 'Biblioteksversion',
+                    value: scope.libraryVersion ?? '–',
+                  ),
+                ],
+              ),
             ],
           ),
         );
@@ -185,7 +206,62 @@ class MorePage extends StatelessWidget {
   }
 }
 
-/// "Listrad" in Figma: a title with its value on the right.
+/// A group of rows on a flat panel, under a short heading.
+class _Group extends StatelessWidget {
+  const _Group({
+    required this.icon,
+    required this.title,
+    required this.children,
+    this.footer,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: scheme.onSurface),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(title, style: theme.textTheme.titleMedium),
+                ),
+              ],
+            ),
+          ),
+          Material(
+            color: scheme.surfaceContainerLow,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ...ListTile.divideTiles(context: context, tiles: children),
+                ?footer,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Row extends StatelessWidget {
   const _Row({
     required this.title,
@@ -295,11 +371,12 @@ class _ModelCard extends StatelessWidget {
     final failed = phase == ModelPhase.failed;
     final wrongFile = failed && status.problem == ModelProblem.wrongFile;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       child: Card(
         margin: EdgeInsets.zero,
         elevation: 0,
-        color: scheme.surfaceContainerHigh,
+        color: scheme.tertiaryContainer,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -310,14 +387,17 @@ class _ModelCard extends StatelessWidget {
                 children: [
                   Icon(
                     icon,
-                    color: failed ? scheme.error : scheme.onSurfaceVariant,
+                    color: failed ? scheme.error : scheme.onTertiaryContainer,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       text,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: failed ? scheme.error : null,
+                        fontWeight: FontWeight.w600,
+                        color: failed
+                            ? scheme.error
+                            : scheme.onTertiaryContainer,
                       ),
                     ),
                   ),

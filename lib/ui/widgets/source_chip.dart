@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// "Källchip" from Figma: a short source reference, e.g.
-/// "Källa: SR 15 · 7:41". Tapping it opens the quoted passage.
+import '../theme.dart';
+
+/// "Källchip": a short source reference, e.g. "Källa: SR 15 · 7:41".
+/// Tapping it opens the quoted passage. Yellow like everything from the
+/// library, with an ink edge because it can be pressed.
 class SourceChip extends StatelessWidget {
   const SourceChip({
     super.key,
@@ -16,16 +19,18 @@ class SourceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final palette = ShelterPalette.of(context);
     return ActionChip(
-      avatar: Icon(Icons.menu_book_outlined, size: 16, color: scheme.primary),
+      avatar: Icon(Icons.menu_book, size: 18, color: palette.onCitation),
       label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelMedium,
+      labelStyle: Theme.of(context)
+          .textTheme
+          .labelMedium
+          ?.copyWith(color: palette.onCitation),
+      backgroundColor: palette.citation,
       tooltip: tooltip,
       onPressed: onPressed,
-      visualDensity: VisualDensity.compact,
-      side: BorderSide(color: scheme.outlineVariant),
-      shape: const StadiumBorder(),
+      side: BorderSide(color: palette.edge, width: 1.5),
     );
   }
 }

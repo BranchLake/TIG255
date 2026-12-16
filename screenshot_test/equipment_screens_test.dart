@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ui/theme.dart';
 import 'package:shelter/equipment/equipment_controller.dart';
 import 'package:shelter/equipment/equipment_pickers.dart';
 import 'package:shelter/storage/storage.dart';
@@ -22,6 +23,9 @@ void main() {
   setUpAll(loadAppFonts);
 
   Widget page(EquipmentController? c) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildShelterTheme(),
+        darkTheme: buildShelterDarkTheme(),
         home: Scaffold(
           appBar: AppBar(title: const Text('Dokument')),
           body: EquipmentPage(controller: c),

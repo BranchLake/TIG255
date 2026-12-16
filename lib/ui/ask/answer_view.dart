@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
 import '../guide/source_format.dart';
+import '../theme.dart';
 import '../widgets/source_chip.dart';
 
 /// Opens the verbatim passage behind a citation.
@@ -19,9 +20,8 @@ String passageChipLabel(Passage p) {
 }
 
 /// The citation line under an answer. Web sources have no page number.
-String passageCitation(Passage p) => p.pageIndex > 0
-    ? p.citation
-    : '${p.sourceTitle}, ${p.sectionTitle}';
+String passageCitation(Passage p) =>
+    p.pageIndex > 0 ? p.citation : '${p.sourceTitle}, ${p.sectionTitle}';
 
 abstract final class AskTexts {
   static const aiLabel = 'AI-genererat svar';
@@ -65,9 +65,20 @@ class AnswerView extends StatelessWidget {
       ],
       AnswerStatus.refusedStructural => _refused(context),
     };
-    return Card(
-      margin: EdgeInsets.zero,
-      color: theme.colorScheme.surfaceContainerLow,
+    // An AI answer: a violet frame, so it is never mistaken for the
+    // library. The verbatim quotes inside keep the library's yellow.
+    return Container(
+      margin: const EdgeInsets.only(right: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(4),
+          topRight: Radius.circular(20),
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
+        ),
+        border: Border.all(color: theme.colorScheme.tertiary, width: 2),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -105,7 +116,7 @@ class AnswerView extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         for (final p in answer.paragraphs) ...[
-          Text(p.text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
+          Text(p.text, style: theme.textTheme.bodyLarge),
           const SizedBox(height: 6),
           _Chips(passages: p.citations, onOpen: onOpen),
           const SizedBox(height: 12),
@@ -147,19 +158,33 @@ class _AiBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(Icons.auto_awesome, size: 16, color: theme.colorScheme.primary),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            AskTexts.aiLabel,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
+    final scheme = theme.colorScheme;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.tertiary,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome, size: 16, color: scheme.onTertiary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  AskTexts.aiLabel,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onTertiary,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -249,7 +274,11 @@ class _SourcesList extends StatelessWidget {
 }
 
 class _Quote extends StatelessWidget {
-  const _Quote({required this.text, required this.passage, required this.onOpen});
+  const _Quote({
+    required this.text,
+    required this.passage,
+    required this.onOpen,
+  });
 
   final String text;
   final Passage passage;
@@ -263,14 +292,20 @@ class _Quote extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Verbatim from the library: the library's yellow.
           Container(
+            width: double.infinity,
             decoration: BoxDecoration(
-              border: Border(
-                left: BorderSide(color: theme.colorScheme.primary, width: 3),
+              color: ShelterPalette.of(context).citation,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+            child: Text(
+              '”$text”',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: ShelterPalette.of(context).onCitation,
               ),
             ),
-            padding: const EdgeInsets.only(left: 12),
-            child: Text('”$text”', style: theme.textTheme.bodyMedium),
           ),
           const SizedBox(height: 6),
           _Chips(passages: [passage], onOpen: onOpen),
@@ -301,10 +336,7 @@ class _Conflict extends StatelessWidget {
           children: [
             Text('”${p.text.trim()}”', style: theme.textTheme.bodySmall),
             const SizedBox(height: 6),
-            SourceChip(
-              label: passageChipLabel(p),
-              onPressed: () => onOpen(p),
-            ),
+            SourceChip(label: passageChipLabel(p), onPressed: () => onOpen(p)),
           ],
         ),
       ),

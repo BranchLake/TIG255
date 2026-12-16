@@ -7,6 +7,7 @@ import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
+import '../theme.dart';
 import '../widgets/empty_state.dart';
 import 'answer_view.dart';
 
@@ -136,9 +137,7 @@ class _AskPageState extends State<AskPage> {
       setState(() => turn.error = e);
     } catch (_) {
       if (!mounted) return;
-      setState(
-        () => turn.error = const AiException(AiErrorKind.badResponse),
-      );
+      setState(() => turn.error = const AiException(AiErrorKind.badResponse));
     }
     _scrollDown();
   }
@@ -196,7 +195,9 @@ class _AskPageState extends State<AskPage> {
       // EXIF and GPS are removed before the photo goes anywhere (README §8).
       final clean = await stripPhotoMetadata(raw);
       if (!mounted) return;
-      setState(() => _photos.add(AskPhoto(bytes: clean, mimeType: 'image/png')));
+      setState(
+        () => _photos.add(AskPhoto(bytes: clean, mimeType: 'image/png')),
+      );
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('Kunde inte läsa bilden.')),
@@ -243,13 +244,18 @@ class _AskPageState extends State<AskPage> {
                   },
                 ),
         ),
-        Material(
-          elevation: 2,
-          color: theme.colorScheme.surface,
+        // The composer: a panel with a hard top edge, above the dock.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainer,
+            border: Border(
+              top: BorderSide(color: ShelterPalette.of(context).edge, width: 2),
+            ),
+          ),
           child: SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,9 +264,10 @@ class _AskPageState extends State<AskPage> {
                     value: _thinking,
                     onChanged: (v) => setState(() => _thinking = v),
                   ),
+                  const SizedBox(height: 8),
                   if (_photos.isNotEmpty)
                     SizedBox(
-                      height: 64,
+                      height: 76,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
@@ -276,11 +283,12 @@ class _AskPageState extends State<AskPage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      IconButton(
+                      IconButton.outlined(
                         tooltip: 'Lägg till foto',
                         icon: const Icon(Icons.add_a_photo_outlined),
                         onPressed: _unavailable != null ? null : _attach,
                       ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
                           controller: _text,
@@ -290,12 +298,18 @@ class _AskPageState extends State<AskPage> {
                           textInputAction: TextInputAction.newline,
                           decoration: const InputDecoration(
                             hintText: AskPage.hint,
-                            border: OutlineInputBorder(),
-                            isDense: true,
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       IconButton.filled(
+                        iconSize: 26,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(56, 56),
+                          backgroundColor: signalYellow,
+                          foregroundColor: ink,
+                          side: const BorderSide(color: ink, width: 2),
+                        ),
                         tooltip: 'Skicka',
                         icon: const Icon(Icons.send),
                         onPressed: _unavailable != null ? null : _send,
@@ -322,7 +336,10 @@ class _LevelToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return SegmentedButton<ThinkingLevel>(
       showSelectedIcon: false,
-      style: const ButtonStyle(visualDensity: VisualDensity.compact),
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
       segments: const [
         ButtonSegment(value: ThinkingLevel.snabb, label: Text('Snabb')),
         ButtonSegment(value: ThinkingLevel.grundlig, label: Text('Grundlig')),
@@ -342,32 +359,51 @@ class _Thumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8, top: 4),
+      padding: const EdgeInsets.only(right: 4, top: 4),
       child: Stack(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.memory(
-              bytes,
-              width: 56,
-              height: 56,
-              fit: BoxFit.cover,
-              semanticLabel: 'Bifogat foto',
-              errorBuilder: (_, _, _) =>
-                  const SizedBox(width: 56, height: 56, child: Icon(Icons.image)),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, right: 16),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.memory(
+                bytes,
+                width: 56,
+                height: 56,
+                fit: BoxFit.cover,
+                semanticLabel: 'Bifogat foto',
+                errorBuilder: (_, _, _) => const SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Icon(Icons.image),
+                ),
+              ),
             ),
           ),
+          // A 48 dp target over the photo's corner.
           Positioned(
             right: 0,
             top: 0,
-            child: InkWell(
-              onTap: onRemove,
-              child: Tooltip(
-                message: 'Ta bort foto',
-                child: Icon(
-                  Icons.cancel,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.error,
+            child: Tooltip(
+              message: 'Ta bort foto',
+              child: InkResponse(
+                onTap: onRemove,
+                radius: 24,
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Center(
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: ink,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: Icon(Icons.close, size: 18, color: signalYellow),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -391,7 +427,7 @@ class _UnavailableBanner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -432,10 +468,17 @@ class _TurnView extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: Container(
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.only(left: 40),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            // The user's own words: an ink bubble, its tail corner square.
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
+              color: ShelterPalette.of(context).dock,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(4),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,8 +509,8 @@ class _TurnView extends StatelessWidget {
                   ),
                 Text(
                   turn.question,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: const Color(0xFFF1F2EE),
                   ),
                 ),
               ],
@@ -524,8 +567,10 @@ class _ErrorCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.error_outline,
-                    color: theme.colorScheme.onErrorContainer),
+                Icon(
+                  Icons.error_outline,
+                  color: theme.colorScheme.onErrorContainer,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

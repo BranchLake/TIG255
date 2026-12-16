@@ -77,6 +77,27 @@ flutter:
     - assets/library/figures/
     - assets/guide/
     - officielladokument/
+    # Licences of the bundled fonts, shown on the licence page.
+    - assets/fonts/OFL-FamiljenGrotesk.txt
+    - assets/fonts/OFL-BigShouldersStencil.txt
+
+  # Bundled fonts (SIL Open Font License 1.1, see assets/fonts/OFL-*.txt).
+  # Static instances of the variable fonts from google/fonts.
+  fonts:
+    - family: FamiljenGrotesk
+      fonts:
+        - asset: assets/fonts/FamiljenGrotesk-400.ttf
+          weight: 400
+        - asset: assets/fonts/FamiljenGrotesk-500.ttf
+          weight: 500
+        - asset: assets/fonts/FamiljenGrotesk-600.ttf
+          weight: 600
+        - asset: assets/fonts/FamiljenGrotesk-700.ttf
+          weight: 700
+    - family: BigShouldersStencil
+      fonts:
+        - asset: assets/fonts/BigShouldersStencil-800.ttf
+          weight: 800
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

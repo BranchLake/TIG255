@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../library/library.dart';
 import '../equipment/equipment_page.dart';
 import '../state/app_scope.dart';
+import '../theme.dart';
 import '../widgets/shelter_app_bar.dart';
 import 'folder_card.dart';
 import 'pdf_reader_page.dart';
@@ -36,6 +37,7 @@ class DocumentsPage extends StatelessWidget {
       children: [
         FolderCard(
           key: const ValueKey('folder-official'),
+          library: true,
           icon: Icons.account_balance_outlined,
           title: officialHeading,
           description: 'SR 15, SK 16 och MCF:s skrifter i originalform.',
@@ -132,19 +134,22 @@ class _SourceCard extends StatelessWidget {
     final asset = source.assetPath;
     final isPdf = !source.isWeb && asset != null;
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: keycapCard(context, radius: 18, lip: 4),
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
         key: ValueKey('source-${source.id}'),
-        leading: Icon(isPdf
-            ? Icons.picture_as_pdf_outlined
-            : Icons.language_outlined),
+        leading: Icon(
+            isPdf ? Icons.picture_as_pdf_outlined : Icons.language_outlined,
+            size: 28),
         title: Text(source.title),
         subtitle: Text(
           '${sourceSubtitle(source)}\n'
           '${isPdf ? 'PDF · ${source.pageCount} sidor' : DocumentsPage.webLabel}',
         ),
         isThreeLine: true,
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Icons.chevron_right, size: 28),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => isPdf

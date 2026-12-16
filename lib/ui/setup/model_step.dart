@@ -101,17 +101,18 @@ class _DownloadPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final (String text, double? progress, IconData? icon) =
+    final (String text, double? progress, IconData icon) =
         switch (status.phase) {
-      ModelPhase.checking => ('Kontrollerar modellen …', null, null),
+      ModelPhase.checking =>
+        ('Kontrollerar modellen …', null, Icons.hourglass_empty),
       ModelPhase.unsupported =>
         ('Stöds inte på den här enheten', null, Icons.block),
       ModelPhase.notInstalled =>
-        ('AI-modellen är inte nedladdad ännu', null, null),
+        ('AI-modellen är inte nedladdad ännu', null, Icons.download),
       ModelPhase.downloading => (
           'Nedladdning ${formatPercent(status.progress)}',
           status.progress / 100,
-          null,
+          Icons.downloading,
         ),
       ModelPhase.failed => (
           modelProblemText(status.problem),
@@ -121,10 +122,14 @@ class _DownloadPanel extends StatelessWidget {
       ModelPhase.installed =>
         ('Modellen är nedladdad', 1, Icons.check_circle_outline),
     };
+    // The AI model: violet, like everything AI in the app.
+    final failed = status.phase == ModelPhase.failed;
+    final fg = failed ? scheme.error : scheme.onTertiaryContainer;
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: scheme.surfaceContainerHigh,
+      color: scheme.tertiaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 120),
         child: Padding(
@@ -132,23 +137,21 @@ class _DownloadPanel extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
-                Icon(
-                  icon,
-                  color: status.phase == ModelPhase.failed
-                      ? scheme.error
-                      : scheme.onSurfaceVariant,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                const SizedBox(height: 8),
-              ],
+                child: SizedBox.square(
+                  dimension: 56,
+                  child: Icon(icon, size: 30, color: fg),
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 text,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: status.phase == ModelPhase.failed
-                      ? scheme.error
-                      : scheme.onSurfaceVariant,
-                ),
+                style: theme.textTheme.titleMedium?.copyWith(color: fg),
               ),
               if (progress != null) ...[
                 const SizedBox(height: 12),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ui/theme.dart';
 import 'package:shelter/equipment/equipment_pickers.dart';
 import 'package:shelter/library/library.dart';
 import 'package:shelter/ui/camera/camera_check_page.dart';
@@ -34,6 +35,8 @@ Widget cameraApp({
   Uint8List? photo,
 }) =>
     MaterialApp(
+      theme: buildShelterTheme(),
+      darkTheme: buildShelterDarkTheme(),
       home: CameraScope(
         index: index,
         pickers: FakePickers(photo),

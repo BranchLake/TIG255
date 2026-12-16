@@ -7,8 +7,9 @@ import '../more/more_page.dart';
 import '../widgets/shelter_app_bar.dart';
 
 /// The main screens after "Gör appen redo": a top bar and the tab bar
-/// "Flikmeny" (Guide · Fråga · Dokument · Mer). The tabs keep their
-/// state when the user switches between them.
+/// (Guide, Fråga, Dokument, Mer) as a floating ink dock, where the open
+/// tab is a yellow key. The tabs keep their state when the user
+/// switches between them.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialTab = 0});
 
@@ -54,17 +55,23 @@ class _MainShellState extends State<MainShell> {
             tab.page ?? const DocumentsPage(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          for (final tab in _tabs)
-            NavigationDestination(
-              icon: Icon(tab.icon),
-              selectedIcon: Icon(tab.selectedIcon),
-              label: tab.label,
-            ),
-        ],
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (i) => setState(() => _index = i),
+            destinations: [
+              for (final tab in _tabs)
+                NavigationDestination(
+                  icon: Icon(tab.icon),
+                  selectedIcon: Icon(tab.selectedIcon),
+                  label: tab.label,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

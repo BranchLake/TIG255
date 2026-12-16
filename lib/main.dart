@@ -44,6 +44,7 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   runApp(await createApp());
 }
 
@@ -448,6 +449,9 @@ class _ShelterAppState extends State<ShelterApp> {
         supportedLocales: const [appLocale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: buildShelterTheme(),
+        // Follows the phone: dark mode is easier on the eyes in a dim
+        // basement.
+        darkTheme: buildShelterDarkTheme(),
         home:
             widget.home ??
             ValueListenableBuilder<ShelterProfile>(

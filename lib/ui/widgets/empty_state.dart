@@ -21,18 +21,28 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: theme.colorScheme.outline),
-          const SizedBox(height: 12),
+          // The icon on a stencilled tile, like a sign on the wall.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: SizedBox.square(
+              dimension: 80,
+              child: Icon(icon, size: 40, color: theme.colorScheme.onSurface),
+            ),
+          ),
+          const SizedBox(height: 16),
           Text(
             title,
-            style: theme.textTheme.titleMedium,
+            style: theme.textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
           if (message != null) ...[
             const SizedBox(height: 8),
             Text(
               message!,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,

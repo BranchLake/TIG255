@@ -64,7 +64,7 @@ void main() {
     expect(
         find.text('Följ skyddsrummets iordningställanderitning om den finns.'),
         findsOneWidget);
-    expect(find.text('Fas 1: Rensa och tillträde'), findsOneWidget);
+    expect(find.text('Rensa och tillträde'), findsOneWidget);
     expect(await countIn(tester, 'sr15.fas.rensa'), '2 av 3');
     expect(await countIn(tester, 'sr15.fas.dorrar'), '1 av 5');
     expect(await countIn(tester, 'sr15.fas.ventilation'), '0 av 4');
@@ -282,7 +282,10 @@ void main() {
       );
       await tester.pumpWidget(app);
       await tester.pumpAndSettle();
-      expect(find.text('Fas 1: Rensa och tillträde'), findsOneWidget);
+      // The guide opens with a tall hero; scroll to the first phase.
+      await tester.scrollUntilVisible(find.text('Rensa och tillträde'), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Rensa och tillträde'), findsOneWidget);
       await openMer(tester);
       expect(find.text('2026.12.1'), findsOneWidget);
     });
@@ -300,7 +303,9 @@ void main() {
       pending.complete(guide);
       await tester.pumpAndSettle();
       expect(find.text(GuidePage.loadingTitle), findsNothing);
-      expect(find.text('Fas 1: Rensa och tillträde'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Rensa och tillträde'), 200,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text('Rensa och tillträde'), findsOneWidget);
     });
   });
 }

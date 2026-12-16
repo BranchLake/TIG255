@@ -7,6 +7,7 @@ import '../../equipment/equipment_pickers.dart';
 import '../../storage/storage.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_banner.dart';
+import '../design/tape.dart';
 
 /// `2048` bytes → `2,0 kB`. Decimal comma, no-break space before the unit.
 String formatFileSize(int bytes) {
@@ -40,8 +41,7 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final heading =
-        theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold);
+    final heading = theme.textTheme.titleLarge;
     final photos = c?.photos ?? const <MediaRef>[];
     final docs = c?.documents ?? const <UserDocument>[];
     return ListView(
@@ -56,7 +56,7 @@ class _Body extends StatelessWidget {
         else
           for (final p in photos) _PhotoTile(c!, p),
         if (c != null)
-          Wrap(spacing: 8, children: [
+          Wrap(spacing: 8, runSpacing: 10, children: [
             OutlinedButton.icon(
               key: const ValueKey('add-camera'),
               onPressed: () => c!.addPhoto(PhotoSource.camera),
@@ -80,11 +80,14 @@ class _Body extends StatelessWidget {
         else
           for (final d in docs) _DocumentTile(c!, d),
         if (c != null)
-          OutlinedButton.icon(
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: OutlinedButton.icon(
             key: const ValueKey('add-document'),
             onPressed: c!.addDocument,
             icon: const Icon(Icons.note_add_outlined),
             label: const Text('Lägg till dokument'),
+          ),
           ),
         if (c?.error case final error?)
           Padding(
@@ -168,7 +171,10 @@ class _PhotoTile extends StatelessWidget {
   void _open(BuildContext context) => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(photo.label ?? 'Foto')),
+            appBar: AppBar(
+              title: Text(photo.label ?? 'Foto'),
+              bottom: hazardBottom,
+            ),
             body: InteractiveViewer(
               child: Center(
                 child: Image.file(File(photo.filePath),

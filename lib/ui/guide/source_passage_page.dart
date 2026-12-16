@@ -5,6 +5,7 @@ import '../documents/pdf_reader_page.dart';
 import '../widgets/shelter_app_bar.dart';
 import 'library_lookup.dart';
 import 'source_format.dart';
+import '../theme.dart';
 
 /// The quoted passage behind a source chip: source, section, pages,
 /// library version, the verbatim section text and its figures.
@@ -50,7 +51,7 @@ class SourcePassagePage extends StatelessWidget {
     final header = <Widget>[
       Text(section.sourceTitle, style: theme.textTheme.titleSmall),
       const SizedBox(height: 4),
-      Text(sectionHeading(section), style: theme.textTheme.titleLarge),
+      Text(sectionHeading(section), style: theme.textTheme.headlineSmall),
       const SizedBox(height: 4),
       Text(pageRangeLabel(section), style: muted),
       Text(libraryVersionLabel(section.libraryVersion), style: muted),
@@ -70,7 +71,7 @@ class SourcePassagePage extends StatelessWidget {
     final figureWidgets = <Widget>[
       if (figures.isNotEmpty) ...[
         const SizedBox(height: 16),
-        Text('Bilder och tabeller', style: theme.textTheme.titleSmall),
+        Text('Bilder och tabeller', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
       ],
       for (final f in figures) _PassageFigure(figure: f),
@@ -129,13 +130,20 @@ class _QuoteBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // The library's own words: on the library's yellow.
     return Container(
+      margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: scheme.primary, width: 3)),
+        color: ShelterPalette.of(context).citation,
+        borderRadius: BorderRadius.circular(14),
+        border: Border(left: BorderSide(color: scheme.primary, width: 5)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 2, 0, 2),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: DefaultTextStyle.merge(
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4),
+        style: Theme.of(context)
+            .textTheme
+            .bodyLarge
+            ?.copyWith(color: scheme.onSurface),
         child: child,
       ),
     );

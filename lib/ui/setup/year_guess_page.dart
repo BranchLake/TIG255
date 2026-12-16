@@ -325,12 +325,17 @@ class YearGuessCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final sets = guess.ruleSets.map((s) => s.name).join(' · ');
+    // An AI suggestion: violet frame, like every AI text in the app.
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
       color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: scheme.tertiary, width: 2),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -339,12 +344,15 @@ class YearGuessCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '${guess.from}–${guess.to}',
-                    style: theme.textTheme.titleLarge,
+                    style: theme.textTheme.headlineMedium,
                   ),
                 ),
                 Chip(
                   label: Text(guess.level.label),
-                  visualDensity: VisualDensity.compact,
+                  labelStyle: theme.textTheme.labelLarge
+                      ?.copyWith(color: scheme.onTertiaryContainer),
+                  backgroundColor: scheme.tertiaryContainer,
+                  side: BorderSide(color: scheme.tertiary),
                 ),
               ],
             ),
@@ -374,7 +382,7 @@ class YearGuessCard extends StatelessWidget {
               Row(
                 children: [
                   Icon(Icons.warning_amber_outlined,
-                      size: 18, color: scheme.tertiary),
+                      size: 20, color: scheme.onSurface),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

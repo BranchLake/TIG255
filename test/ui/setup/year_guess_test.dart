@@ -78,11 +78,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hög'), findsOneWidget);
-    expect(find.text('Medel'), findsOneWidget);
     expect(find.text('1980–1990'), findsOneWidget);
+    expect(find.text('Regelverk: TB 78'), findsOneWidget);
+    // The cards are taller in the redesign: scroll to the second one.
+    await tester.scrollUntilVisible(find.text('Medel'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Medel'), findsOneWidget);
     expect(find.textContaining('Dörrtyp som användes'), findsOneWidget);
     expect(find.textContaining('Källa:'), findsWidgets);
-    expect(find.text('Regelverk: TB 78'), findsOneWidget);
     // Only the spanning range is flagged.
     expect(find.text('Kontrollera – skiljer sig mellan årgångar'),
         findsOneWidget);
@@ -167,6 +170,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(YearGuessPage.describeKey), 'Dörr');
     await tester.tap(find.text('Föreslå byggår'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Välj det här (1980)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Välj det här (1980)'));
     await tester.pumpAndSettle();

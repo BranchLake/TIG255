@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
+import '../theme.dart';
 
 /// "AI-lägesmärke" from Figma: which engine answers (README §5).
 /// One shared widget for every top bar; it follows the shared model state.
@@ -20,10 +21,10 @@ class AiStatusChip extends StatelessWidget {
 
   /// Width of the full chip around its label: border, padding, dot and
   /// the gap between dot and label.
-  static const chromeWidth = 50.0;
+  static const chromeWidth = 54.0;
 
   /// Width of the compact chip.
-  static const compactWidth = 28.0;
+  static const compactWidth = 32.0;
 
   static String label(AiMode mode) => switch (mode) {
         AiMode.none => 'Ingen AI',
@@ -52,22 +53,24 @@ class AiStatusChip extends StatelessWidget {
 
   Widget _chip(BuildContext context, AiMode mode) {
     final scheme = Theme.of(context).colorScheme;
+    final edge = ShelterPalette.of(context).edge;
+    // AI is violet everywhere in the app; no AI is a grey dot.
     final dot = switch (mode) {
       AiMode.none => BoxDecoration(
           color: scheme.outline,
           shape: BoxShape.circle,
         ),
       AiMode.onDevice => BoxDecoration(
-          border: Border.all(color: scheme.primary, width: 1.5),
+          border: Border.all(color: scheme.tertiary, width: 2.5),
           shape: BoxShape.circle,
         ),
       AiMode.online => BoxDecoration(
-          color: scheme.primary,
+          color: scheme.tertiary,
           shape: BoxShape.circle,
         ),
     };
     final text = label(mode);
-    final dotBox = Container(width: 8, height: 8, decoration: dot);
+    final dotBox = Container(width: 10, height: 10, decoration: dot);
 
     final Widget chip = compact
         ? Tooltip(
@@ -76,7 +79,8 @@ class AiStatusChip extends StatelessWidget {
               width: compactWidth,
               height: compactWidth,
               decoration: ShapeDecoration(
-                shape: CircleBorder(side: BorderSide(color: scheme.outline)),
+                color: scheme.surfaceContainerLow,
+                shape: CircleBorder(side: BorderSide(color: edge, width: 1.5)),
               ),
               alignment: Alignment.center,
               child: dotBox,
@@ -87,9 +91,13 @@ class AiStatusChip extends StatelessWidget {
             child: Chip(
               avatar: dotBox,
               label: Text(text),
-              labelStyle: Theme.of(context).textTheme.labelMedium,
+              labelStyle: Theme.of(context)
+                  .textTheme
+                  .labelMedium
+                  ?.copyWith(color: scheme.onSurface),
+              backgroundColor: scheme.surfaceContainerLow,
               shape: const StadiumBorder(),
-              side: BorderSide(color: scheme.outline),
+              side: BorderSide(color: edge, width: 1.5),
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),

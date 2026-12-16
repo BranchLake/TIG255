@@ -5,6 +5,7 @@ import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
 import '../../library/library.dart';
 import '../state/guide_controller.dart';
+import '../theme.dart';
 import '../widgets/source_chip.dart';
 import '../ask/answer_view.dart' show passageChipLabel;
 import 'library_lookup.dart';
@@ -79,10 +80,8 @@ class _SourceChipsState extends State<SourceChips> {
             label: Text(moreSourcesLabel(hidden)),
             labelStyle: Theme.of(context).textTheme.labelMedium,
             tooltip: 'Visa alla källor',
-            visualDensity: VisualDensity.compact,
-            shape: const StadiumBorder(),
             side: BorderSide(
-                color: Theme.of(context).colorScheme.outlineVariant),
+                color: ShelterPalette.of(context).edge, width: 1.5),
             onPressed: widget.onMore ?? () => setState(() => _expanded = true),
           ),
       ],
@@ -100,16 +99,18 @@ class NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: scheme.surfaceContainerHighest,
+    // Flat: a note informs, it can't be ticked.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info, size: 20, color: scheme.primary),
+            Icon(Icons.push_pin_outlined, size: 20, color: scheme.onSurface),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -120,9 +121,9 @@ class NoteCard extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w500),
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   SourceChips(library: library, sourceIds: note.sourceIds),
                 ],
               ),
@@ -167,11 +168,24 @@ class DependsOnHint extends StatelessWidget {
         for (final t in titles)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Gör först: $t',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1, right: 4),
+                  child: Icon(Icons.low_priority,
+                      size: 16, color: theme.colorScheme.onSurfaceVariant),
+                ),
+                Expanded(
+                  child: Text(
+                    'Gör först: $t',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -202,7 +216,7 @@ class ConditionText extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 1, right: 4),
               child: Icon(Icons.help_outline,
-                  size: 14, color: theme.colorScheme.onSurfaceVariant),
+                  size: 16, color: theme.colorScheme.onSurfaceVariant),
             ),
             Expanded(child: Text(condition.text, style: style)),
           ],
@@ -379,7 +393,9 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(DetailTexts.heading, style: theme.textTheme.titleSmall),
+            Text(DetailTexts.heading,
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(color: scheme.tertiary)),
             const SizedBox(height: 4),
             Text(
               DetailTexts.disclaimer,
@@ -403,12 +419,15 @@ class _DetailStepsSectionState extends State<DetailStepsSection> {
 
   Widget _panel(ColorScheme scheme, Widget child) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: scheme.tertiaryContainer.withValues(alpha: 0.4),
-          borderRadius: BorderRadius.circular(12),
+          color: scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(16),
         ),
-        child: child,
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: scheme.onTertiaryContainer),
+          child: child,
+        ),
       );
 }
 
@@ -424,32 +443,38 @@ class DetailStepCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // AI is violet: a tinted panel with a violet rule on the left, so it
+    // never looks like a library step.
     return Container(
       key: const ValueKey('detail-step'),
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: scheme.tertiaryContainer.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.5)),
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(16),
+        border: Border(left: BorderSide(color: scheme.tertiary, width: 5)),
       ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.auto_awesome, size: 14, color: scheme.tertiary),
-              const SizedBox(width: 4),
-              Text(
-                DetailTexts.label,
-                style: theme.textTheme.labelMedium
-                    ?.copyWith(color: scheme.tertiary),
+              Icon(Icons.auto_awesome, size: 16, color: scheme.tertiary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  DetailTexts.label,
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: scheme.tertiary),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(detail.text, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 6),
+          Text(detail.text,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onTertiaryContainer)),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 4,

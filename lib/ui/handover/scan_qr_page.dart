@@ -4,6 +4,7 @@ import '../../handover/handover.dart';
 import '../../storage/storage.dart';
 import 'handover_scope.dart';
 import 'qr_scanner.dart';
+import '../design/tape.dart';
 
 /// "Skanna QR-kod": scans a code from another phone, shows what it would
 /// change, and replaces this phone's status only after the user confirms.
@@ -90,7 +91,10 @@ class _ScanQrPageState extends State<ScanQrPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Skanna QR-kod')),
+      appBar: AppBar(
+        title: const Text('Skanna QR-kod'),
+        bottom: hazardBottom,
+      ),
       body: switch (_phase) {
         _Phase.scanning => _scanning(context),
         _Phase.preview => _PreviewView(

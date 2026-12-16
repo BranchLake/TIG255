@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 import 'widgets/shelter_app_bar.dart';
+import 'design/tape.dart';
 
 /// The app's name, as on the Android launcher.
 const appTitle = 'Skyddsrum 48h';
@@ -23,17 +24,19 @@ class StorageErrorApp extends StatelessWidget {
       supportedLocales: const [appLocale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildShelterTheme(),
+      darkTheme: buildShelterDarkTheme(),
       home: Builder(builder: (context) {
         final theme = Theme.of(context);
         return Scaffold(
           appBar: AppBar(
             leading: const Padding(
               padding: EdgeInsets.only(left: 16),
-              child: Center(child: ShelterSymbol()),
+              child: Center(child: ShelterSymbol(size: 30)),
             ),
             leadingWidth: 48,
             titleSpacing: 8,
             title: const Text(appTitle),
+            bottom: hazardBottom,
           ),
           body: ListView(
             padding: const EdgeInsets.all(24),

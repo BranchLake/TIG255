@@ -14,8 +14,9 @@ class _FileInstaller extends FakeModelInstaller implements ModelFileInstaller {
 }
 
 Future<void> _openMer(WidgetTester tester, FakeModelInstaller installer) async {
-  // The Mer list grew by one row; keep the model card on screen.
-  tester.view.physicalSize = const Size(1080, 3000);
+  // The Mer list grew by one row, then got group headings in the
+  // redesign; keep the model card on screen.
+  tester.view.physicalSize = const Size(1080, 3900);
   addTearDown(tester.view.resetPhysicalSize);
   await pumpShelterApp(
     tester,

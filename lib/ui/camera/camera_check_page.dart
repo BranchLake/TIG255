@@ -19,6 +19,8 @@ import '../guide/library_lookup.dart';
 import '../guide/source_format.dart';
 import '../widgets/source_chip.dart';
 import 'camera_scope.dart';
+import '../design/tape.dart';
+import '../theme.dart';
 
 /// An embedder whose model can be downloaded from inside the app. The
 /// Kamerakoll page offers the download when the embedder is not available
@@ -183,18 +185,33 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(CameraCheckPage.title)),
+      appBar: AppBar(
+        title: const Text(CameraCheckPage.title),
+        bottom: hazardBottom,
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
+          DecoratedBox(
             key: const ValueKey('camera-disclaimer'),
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
-            child: const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(CameraCheckPage.disclaimer),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.compare, color: theme.colorScheme.onSurface),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(CameraCheckPage.disclaimer,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -337,8 +354,15 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                   key: ValueKey('assess-loading'))),
         ])
       else
+        // AI is violet.
         FilledButton.icon(
           key: const ValueKey('camera-assess'),
+          style: noAi
+              ? null
+              : FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.tertiary,
+                  foregroundColor: theme.colorScheme.onTertiary,
+                ),
           onPressed: noAi ? null : _assess,
           icon: const Icon(Icons.auto_awesome_outlined),
           label: const Text(CameraAssessment.button),
@@ -386,10 +410,10 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           padding: const EdgeInsets.only(bottom: 8),
           child: Card(
             key: ValueKey('own-${m.photo.id}'),
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
+            shape: keycapCard(context, radius: 18, lip: 4),
+            clipBehavior: Clip.antiAlias,
             child: ListTile(
+              contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
               onTap: () => _openOwn(m.photo),
               leading: SizedBox(
                 width: 56,
@@ -483,7 +507,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                   ),
                   const SizedBox(height: 8),
                   Text('Liknar ${m.label}: ${m.level.label}',
-                      style: theme.textTheme.titleSmall),
+                      style: theme.textTheme.titleMedium),
                   if (m.caption != null && m.caption!.trim().isNotEmpty)
                     Text(m.caption!, style: theme.textTheme.bodySmall),
                   if (library != null)
