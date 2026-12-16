@@ -11,7 +11,7 @@ Every screen has a chip at the top right that shows which AI answers right now: 
 
 The dialog lists, in this order:
 - **Automatiskt** (Automatic): the default. The online AI when there is internet, the AI on the phone otherwise. If the online AI fails to answer, the app tries the phone once instead.
-- **Online-AI**: only the online AI.
+- **Online-AI**: only the online AI. Which online service answers (Gemini or Groq) is set in **Mer** → **Online-AI**, see [Choose the online AI](settings.md#4-choose-the-online-ai).
 - **AI på telefonen**: only the AI model on the phone.
 - **Ingen AI**: AI turned off. The guide and the sources still work.
 
@@ -39,7 +39,7 @@ The reasons are:
 | Choice | Reason shown | What it means |
 |---|---|---|
 | **Online-AI** | **Ingen internetanslutning** (No internet connection) | Connect to Wi-Fi or mobile data. |
-| **Online-AI** | **Finns inte i den här versionen av appen** (Not available in this version of the app) | This build of the app has no online AI. Use the AI on the phone. |
+| **Online-AI** | **Finns inte i den här versionen av appen** (Not available in this version of the app) | This build of the app has no key for any online service (neither Gemini nor Groq). Use the AI on the phone. |
 | **AI på telefonen** | **Modellen är inte nedladdad** (The model is not downloaded) | Download the model, see [Getting the app ready](first-launch.md). |
 | **AI på telefonen** | **Modellen laddas ner** (The model is downloading) | Wait until the download is done. |
 | **AI på telefonen** | **Kontrollerar modellen …** (Checking the model …) | The app is test-loading the model. Try again shortly. |

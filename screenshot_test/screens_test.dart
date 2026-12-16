@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/ai_mode_settings.dart';
 import 'package:shelter/ai/analyzer.dart';
 import 'package:shelter/ai/gemma_settings.dart';
+import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
@@ -12,6 +13,13 @@ import '../test/ai/switching_analyzer_test.dart' show FakeAnalyzer, FakeProbe;
 import '../test/ui/fake_model_installer.dart';
 import '../test/ui/guide/guide_test_app.dart' show loadRealGuide;
 import 'screenshot_helper.dart';
+
+class _NoStore implements OnlineAiStore {
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String choice) async {}
+}
 
 /// One PNG per screen in build/screenshots/. Look at them, and compare them
 /// with the Figma wireframes. Add a block here for every new screen.
@@ -250,6 +258,37 @@ void main() {
             withLibrary: true));
     await tapText(tester, 'Mer');
     await saveScreenshot(tester, '5_1_mer_stods_inte');
+  });
+
+  // Mer → Online-AI (Gemini or Groq). Not in Figma. Both keys present.
+  testWidgets('5.1 Mer, välj online-AI', (tester) async {
+    OnlineAiSettings.instance =
+        OnlineAiSettings(store: _NoStore(), hasGemini: true, hasGroq: true);
+    addTearDown(() => OnlineAiSettings.instance = OnlineAiSettings());
+    // With a key, the app would build the real analyzer, whose network
+    // check needs the connectivity plugin. Fakes stand in for it.
+    final switching = SwitchingAnalyzer(
+      online: FakeAnalyzer(),
+      onDevice: FakeAnalyzer(),
+      probe: FakeProbe(true),
+      settings: AiModeSettings(store: MemoryAiModeStore()),
+    );
+    addTearDown(switching.dispose);
+    await switching.start();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: db(saved: profile),
+        installer: FakeModelInstaller(installed: true),
+        guide: loadRealGuide(),
+        analyzer: switching,
+      ),
+    );
+    await tapText(tester, 'Mer');
+    // The AI chip says "Online-AI" too; tap the row.
+    await tester.tap(find.widgetWithText(ListTile, 'Online-AI'));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, '5_1_mer_online_ai');
   });
 
   // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)

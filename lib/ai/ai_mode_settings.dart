@@ -9,7 +9,7 @@ enum AiModePreference {
   /// Online when there is internet, else the phone, with one fallback.
   auto,
 
-  /// Only Gemini.
+  /// Only the online AI (Gemini or Groq, see `OnlineAi`).
   onlineOnly,
 
   /// Only Gemma on the phone.

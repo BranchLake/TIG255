@@ -15,7 +15,7 @@ enum AiMode {
   /// Gemma on the phone.
   onDevice('AI på telefonen'),
 
-  /// Gemini over the network.
+  /// The online AI (Gemini or Groq) over the network.
   online('Online-AI'),
 
   /// No engine can answer.
@@ -82,7 +82,7 @@ class ConnectivityNetworkProbe implements NetworkProbe {
   }
 }
 
-/// [Analyzer] that picks Gemini when online and Gemma when offline, and
+/// [Analyzer] that picks the online AI when online and Gemma when offline, and
 /// falls back to the other engine once when the chosen one fails with a
 /// network error. Each answer carries a notice saying who answered.
 class SwitchingAnalyzer implements Analyzer {
@@ -94,8 +94,9 @@ class SwitchingAnalyzer implements Analyzer {
   }) : _ownsSettings = settings == null,
        settings = settings ?? AiModeSettings(store: MemoryAiModeStore());
 
-  /// Gemini (an `AgentAnalyzer` over `GeminiEngine`).
-  /// Without a Gemini key it is simply unavailable.
+  /// The online AI (an `AgentAnalyzer` over `OnlineAi.engine()`, which
+  /// routes to Gemini or Groq). Unavailable when no key fits the chosen
+  /// online service.
   final Analyzer online;
 
   /// Gemma (an `AgentAnalyzer` over `GemmaEngine`).
@@ -118,7 +119,8 @@ class SwitchingAnalyzer implements Analyzer {
   static const aiOffText =
       'AI är avstängd (Ingen AI). Guiden och källorna fungerar som vanligt.';
 
-  /// Picker reasons for Online-AI.
+  /// Picker reasons for Online-AI. [noKeyReason] is shown when [online]
+  /// reports unavailable, i.e. no online service (Gemini or Groq) is usable.
   static const noInternetReason = 'Ingen internetanslutning';
   static const noKeyReason = 'Finns inte i den här versionen av appen';
 
@@ -181,8 +183,8 @@ class SwitchingAnalyzer implements Analyzer {
   }
 
   /// The engines that can answer now, in order, with the Swedish reason
-  /// to show when there is none. Online-AI needs the internet: Gemini's own
-  /// check only looks at the key, so the probe decides (README §5).
+  /// to show when there is none. Online-AI needs the internet: the online
+  /// engines' own check only looks at the key, so the probe decides (README §5).
   Future<_Check> _check() async {
     final pref = preference.value;
     if (pref == AiModePreference.none) {
