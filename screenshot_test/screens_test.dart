@@ -7,6 +7,7 @@ import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
+import 'package:shelter/ui/state/guide_controller.dart';
 import 'package:shelter/ui/storage_error_app.dart';
 
 import '../test/ai/switching_analyzer_test.dart' show FakeAnalyzer, FakeProbe;
@@ -123,8 +124,50 @@ void main() {
   // Figma 2.1 Guide – Faser
   testWidgets('2.1 Guide', (tester) async {
     await pumpPhone(tester,
-        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+        app(db(saved: profile),
+            installer: FakeModelInstaller(installed: true),
+            guide: loadRealGuide()));
     await saveScreenshot(tester, '2_1_guide');
+  });
+
+  // Figma 2.1 Guide – Faser, scrolled to "Återställ guiden"
+  ShelterDatabase withTicks() {
+    final database = db(saved: profile);
+    for (final id in [
+      'sr15.tomning',
+      'sr15.fredsinredning',
+      'sr15.luftsluss',
+      'sr15.ventilation.aggregat',
+    ]) {
+      database.progress.markDone(id);
+    }
+    return database;
+  }
+
+  Future<void> scrollToReset(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('guide-reset')), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('2.1 Guide, återställ-knappen', (tester) async {
+    await pumpPhone(tester,
+        app(withTicks(),
+            installer: FakeModelInstaller(installed: true),
+            guide: loadRealGuide()));
+    await scrollToReset(tester);
+    await saveScreenshot(tester, '2_1_guide_aterstall');
+  });
+
+  testWidgets('2.1 Guide, återställ-dialogen', (tester) async {
+    await pumpPhone(tester,
+        app(withTicks(),
+            installer: FakeModelInstaller(installed: true),
+            guide: loadRealGuide()));
+    await scrollToReset(tester);
+    await tapText(tester, 'Återställ guiden');
+    await saveScreenshot(tester, '2_1_guide_aterstall_dialog');
   });
 
   // Figma 3.1 Fråga källorna

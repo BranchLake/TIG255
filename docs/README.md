@@ -3,7 +3,7 @@
 One guide per feature. UI texts are quoted exactly as they appear in the app (Swedish), with an English translation the first time.
 
 - [Getting the app ready](features/first-launch.md): the three set-up steps (AI model, profile, construction year, including "Gissa byggåret").
-- [Guide](features/guide.md): phases, steps, sources, ticking steps and the AI detail steps.
+- [Guide](features/guide.md): phases, steps, sources, ticking steps, the AI detail steps and resetting all ticks.
 - [Camera check](features/camera-check.md): compare a photo with the library's figures from a step.
 - [Ask the sources](features/ask.md): ask a question and get a cited answer.
 - [Equipment](features/equipment.md): your own photos and documents, kept on the phone.
