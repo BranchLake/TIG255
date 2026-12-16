@@ -69,11 +69,23 @@ const Map<String, Object?> answerJsonSchema = {
 };
 
 /// [answerJsonSchema], plus `ideas` in Idéläge (README §4).
-Map<String, Object?> answerSchema({bool ideaMode = false}) {
-  if (!ideaMode) return answerJsonSchema;
-  final props = answerJsonSchema['properties'] as Map<String, Object?>;
+///
+/// [onDevice]: the same fields without descriptions (the system prompt
+/// explains them) and with `maxItems` / `maxLength` bounds, so a complete
+/// answer always fits the on-device model's output limit (1 024 tokens).
+/// Without the bounds a long answer was cut off mid-JSON and failed.
+Map<String, Object?> answerSchema({
+  bool ideaMode = false,
+  bool onDevice = false,
+}) {
+  final base = ideaMode ? _withIdeas(answerJsonSchema) : answerJsonSchema;
+  return onDevice ? _bounded(base, '') : base;
+}
+
+Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
+  final props = schema['properties'] as Map<String, Object?>;
   return {
-    ...answerJsonSchema,
+    ...schema,
     'properties': {
       for (final e in props.entries)
         if (e.key != 'status') e.key: e.value,
@@ -84,6 +96,54 @@ Map<String, Object?> answerSchema({bool ideaMode = false}) {
       },
       'status': props['status'],
     },
+  };
+}
+
+/// Bounds per JSON path in the on-device schema. The worst case (every
+/// array full, every string at its limit, plus JSON syntax) is about
+/// 2 150 characters: at 2,5 characters per token that is under 85 % of the
+/// 1 024-token output limit. Chunk ids are allowed 64 characters: the
+/// longest in the library has 59.
+const onDeviceSchemaBounds = <String, int>{
+  '/paragraphs': 3,
+  '/paragraphs/text': 200,
+  '/paragraphs/citations': 2,
+  '/paragraphs/citations/*': 64,
+  '/quotes': 1,
+  '/quotes/chunkId': 64,
+  '/quotes/text': 160,
+  '/conflict/firstChunkId': 64,
+  '/conflict/secondChunkId': 64,
+  '/conflict/description': 100,
+  '/own_thoughts': 2,
+  '/own_thoughts/*': 100,
+  '/ideas': 2,
+  '/ideas/*': 100,
+};
+
+Map<String, Object?> _bounded(Map<String, Object?> node, String path) {
+  final type = node['type'];
+  final bound = onDeviceSchemaBounds[path];
+  return {
+    for (final e in node.entries)
+      if (e.key != 'description')
+        e.key: switch (e.key) {
+          'properties' => {
+            for (final p in (e.value as Map<String, Object?>).entries)
+              p.key: _bounded(
+                p.value as Map<String, Object?>,
+                '$path/${p.key}',
+              ),
+          },
+          'items' => _bounded(
+            e.value as Map<String, Object?>,
+            (e.value as Map)['type'] == 'object' ? path : '$path/*',
+          ),
+          _ => e.value,
+        },
+    if (type == 'array' && bound != null) 'maxItems': bound,
+    if (type == 'string' && bound != null && !node.containsKey('enum'))
+      'maxLength': bound,
   };
 }
 

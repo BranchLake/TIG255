@@ -62,12 +62,86 @@ void main() {
     expect(a.notices, ['Fast text', SwitchingAnalyzer.onlineNotice]);
   });
 
+  for (final kind in [
+    AiErrorKind.quotaExhausted,
+    AiErrorKind.modelUnavailable,
+    AiErrorKind.accessDenied,
+    AiErrorKind.serviceError,
+  ]) {
+    test('Gemini $kind falls back to installed Gemma', () async {
+      gemini.error = AiException(kind, code: '429');
+      final a = await make().ask(_req);
+      expect(gemma.requests.single.mode, AnalyzerMode.offline);
+      expect(a.notices.last, SwitchingAnalyzer.fellBackToDeviceNotice);
+    });
+  }
+
+  test('when Gemma fails after Gemini, its own error is shown', () async {
+    gemini.error = const AiException(AiErrorKind.quotaExhausted, code: '429');
+    gemma.error = const AiException(
+      AiErrorKind.replyTooLong,
+      code: 'GEMMA-LÄNGD',
+    );
+    await expectLater(
+      make().ask(_req),
+      throwsA(
+        isA<AiException>()
+            .having((e) => e.kind, 'kind', AiErrorKind.replyTooLong)
+            .having((e) => e.message, 'message', contains('telefonen'))
+            .having((e) => e.message, 'message', endsWith('(kod GEMMA-LÄNGD)')),
+      ),
+    );
+  });
+
+  test('offline, a Gemma failure falls back to Gemini once', () async {
+    probe.online = false;
+    gemma.error = const AiException(
+      AiErrorKind.contextFull,
+      code: 'GEMMA-KONTEXT',
+    );
+    final a = await make().ask(_req);
+    expect(gemini.requests, hasLength(1));
+    expect(a.notices.last, SwitchingAnalyzer.fellBackToOnlineNotice);
+  });
+
+  test('offline, Gemma failing and no network keeps Gemma\'s error', () async {
+    probe.online = false;
+    gemma.error = const AiException(
+      AiErrorKind.contextFull,
+      code: 'GEMMA-KONTEXT',
+    );
+    gemini.error = const AiException(AiErrorKind.noConnection);
+    await expectLater(
+      make().ask(_req),
+      throwsA(
+        isA<AiException>().having(
+          (e) => e.kind,
+          'kind',
+          AiErrorKind.contextFull,
+        ),
+      ),
+    );
+  });
+
+  test('Gemini quota without Gemma installed says the quota is out', () async {
+    gemma.available = false;
+    gemini.error = const AiException(AiErrorKind.quotaExhausted, code: '429');
+    await expectLater(
+      make().ask(_req),
+      throwsA(
+        isA<AiException>().having(
+          (e) => e.message,
+          'message',
+          startsWith('Dagens gratiskvot'),
+        ),
+      ),
+    );
+  });
+
   test('Idéläge and own thoughts pass through the switch', () async {
     gemini = _Answering();
     final s = make();
-    final a = await s.ask(
-      const AskRequest(question: 'Fråga?', ideaMode: true),
-    );
+    final a = await s.ask(const AskRequest(question: 'Fråga?', ideaMode: true));
     expect((gemini as _Answering).requests.single.ideaMode, isTrue);
     expect(a.ownThoughts, ['Tanke.']);
     expect(a.ideas, ['Idé.']);
@@ -102,7 +176,11 @@ void main() {
     await expectLater(
       make().ask(_req),
       throwsA(
-        isA<AiException>().having((e) => e.kind, 'kind', AiErrorKind.serviceError),
+        isA<AiException>().having(
+          (e) => e.kind,
+          'kind',
+          AiErrorKind.serviceError,
+        ),
       ),
     );
     expect(gemini.requests, hasLength(1));

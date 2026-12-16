@@ -17,8 +17,16 @@ class PromptBudget {
   /// Reserved for the model's reply.
   final int outputTokens;
 
-  /// Conservative: Swedish text and JSON tokenize at about 3 chars/token.
-  static int estimate(String s) => (s.length / 3).ceil();
+  /// Conservative: Swedish text, JSON and chunk ids (digits are single
+  /// tokens) tokenize at about 3 chars/token; 2,5 leaves a real margin.
+  static int estimate(String s) => (s.length / 2.5).ceil();
+
+  /// Chat-template tokens around each message (role markers, tool-call
+  /// framing).
+  static const messageOverhead = 12;
+
+  /// Tokens one photo takes in the on-device model's context.
+  static const photoTokens = 300;
 
   /// Tokens left for the conversation after the reply, the system prompt
   /// and [extraTokens] (schema or tool specs) are reserved.
@@ -38,14 +46,16 @@ class PromptBudget {
       estimate(jsonEncode(schema));
 
   static int messageTokens(EngineMessage m) => switch (m) {
-    UserMessage() => estimate(m.text),
+    UserMessage() =>
+      estimate(m.text) + photoTokens * m.photos.length + messageOverhead,
     ModelMessage() =>
       estimate(m.text) +
           estimate(jsonEncode([for (final c in m.toolCalls) c.args])) +
-          8 * m.toolCalls.length,
-    ToolResultsMessage() => estimate(
-      jsonEncode([for (final r in m.results) r.response]),
-    ),
+          8 * m.toolCalls.length +
+          messageOverhead,
+    ToolResultsMessage() =>
+      estimate(jsonEncode([for (final r in m.results) r.response])) +
+          messageOverhead * m.results.length,
   };
 
   static int conversationTokens(EngineConversation c) =>
@@ -99,11 +109,19 @@ class PromptBudget {
   AnswerFit fitAnswer(AskRequest r, List<Passage> passages, String draft) {
     final room = available(
       system: AgentPrompts.answerSystem(ideaMode: r.ideaMode),
-      extraTokens: schemaTokens(answerSchema(ideaMode: r.ideaMode)),
+      extraTokens: schemaTokens(
+        answerSchema(ideaMode: r.ideaMode, onDevice: true),
+      ),
     );
     final question = AgentPrompts.userMessage(_withoutHistory(r));
-    final draftText = shorten(draft, 1200);
-    final fixed = estimate(question) + estimate(draftText) + 120;
+    // A small window keeps less of the tool phase's summary.
+    final draftText = shorten(draft, contextTokens <= 4096 ? 600 : 1200);
+    final fixed =
+        estimate(question) +
+        photoTokens * r.photos.length +
+        estimate(draftText) +
+        messageOverhead +
+        120;
     var left = room - fixed;
 
     // Passages first, in rank order; history only gets what is left.
@@ -156,6 +174,23 @@ class PromptBudget {
 
   static int _passageTokens(Passage p, String text) =>
       estimate('[${p.chunkId}] ${p.citation}\n$text') + 4;
+
+  /// [r] with only the newest history turns that keep its user message
+  /// (and photos) within [maxTokens]. The question itself always stays.
+  static AskRequest trimHistory(AskRequest r, int maxTokens) {
+    int cost(AskRequest q) => messageTokens(
+      UserMessage(AgentPrompts.userMessage(q), photos: q.photos),
+    );
+    var history = r.history.length > 6
+        ? r.history.sublist(r.history.length - 6)
+        : r.history;
+    var trimmed = _withHistory(r, history);
+    while (history.isNotEmpty && cost(trimmed) > maxTokens) {
+      history = history.sublist(1);
+      trimmed = _withHistory(r, history);
+    }
+    return trimmed;
+  }
 
   static AskRequest _withoutHistory(AskRequest r) => _withHistory(r, const []);
 

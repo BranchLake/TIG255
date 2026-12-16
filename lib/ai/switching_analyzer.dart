@@ -5,6 +5,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
 import '../agent/agent_analyzer.dart';
+import '../diagnostics/diag_log.dart';
 import 'analyzer.dart';
 
 /// Which AI answers now. Feeds the AI status chip (README §5).
@@ -173,7 +174,15 @@ class SwitchingAnalyzer implements Analyzer {
     AiErrorKind.noConnection ||
     AiErrorKind.timeout ||
     AiErrorKind.serviceError ||
-    AiErrorKind.rateLimited => true,
+    AiErrorKind.rateLimited ||
+    AiErrorKind.quotaExhausted ||
+    AiErrorKind.modelUnavailable ||
+    AiErrorKind.accessDenied ||
+    // The phone's model failed: the online one may still answer.
+    AiErrorKind.contextFull ||
+    AiErrorKind.replyTooLong ||
+    AiErrorKind.modelLoadFailed ||
+    AiErrorKind.onDeviceError => true,
     _ => false,
   };
 
@@ -191,6 +200,11 @@ class SwitchingAnalyzer implements Analyzer {
     }
     _mode.value = usable.first.mode;
     final first = usable.first;
+    DiagLog.instance.info(
+      'AI',
+      'Motor: ${first.mode.name} (val ${preference.value.name}, '
+          'möjliga ${usable.map((c) => c.mode.name).join(', ')})',
+    );
     try {
       return _stamp(await _run(first, request), first.mode, fellBack: false);
     } on AiException catch (e) {
@@ -202,7 +216,22 @@ class SwitchingAnalyzer implements Analyzer {
       }
       final second = usable[1];
       _mode.value = second.mode;
-      return _stamp(await _run(second, request), second.mode, fellBack: true);
+      DiagLog.instance.warn(
+        'AI',
+        'Byter från ${first.mode.name} till ${second.mode.name} efter '
+            '${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}',
+      );
+      try {
+        return _stamp(await _run(second, request), second.mode, fellBack: true);
+      } on AiException catch (f) {
+        // A fallback that could not even start says less than the first
+        // engine's own failure.
+        if (f.kind == AiErrorKind.noConnection ||
+            f.kind == AiErrorKind.notConfigured) {
+          throw e;
+        }
+        rethrow;
+      }
     }
   }
 

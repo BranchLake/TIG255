@@ -128,30 +128,77 @@ enum AiErrorKind {
 
   /// The reply couldn't be used (bad JSON, wrong shape).
   badResponse,
+
+  /// The free daily quota of the online model is used up (HTTP 429 with a
+  /// per-day quota).
+  quotaExhausted,
+
+  /// The online model id is unknown or retired (HTTP 404).
+  modelUnavailable,
+
+  /// On-device: the prompt did not fit the model's context window.
+  contextFull,
+
+  /// On-device: the reply hit the output limit before it was complete.
+  replyTooLong,
+
+  /// On-device: the model could not be loaded or opened.
+  modelLoadFailed,
+
+  /// On-device: any other failure in the on-device runtime.
+  onDeviceError,
 }
 
 /// An AI failure, with a Swedish text for the user.
 class AiException implements Exception {
-  const AiException(this.kind, {this.cause});
+  const AiException(this.kind, {this.cause, this.code});
 
   final AiErrorKind kind;
 
   /// Technical detail, for logs only. Never shown to the user.
   final Object? cause;
 
-  /// Swedish, ready to show.
-  String get message => switch (kind) {
+  /// A short code the user can report (e.g. `429`, `GEMMA-KONTEXT`),
+  /// shown after the message. Never user text or secrets.
+  final String? code;
+
+  /// Swedish, ready to show, with the [code] if any.
+  String get message => code == null ? baseMessage : '$baseMessage (kod $code)';
+
+  /// Swedish, without the [code].
+  String get baseMessage => switch (kind) {
     AiErrorKind.notConfigured =>
       'Online-AI är inte tillgänglig i den här versionen av appen.',
     AiErrorKind.noConnection => 'Ingen internetanslutning.',
     AiErrorKind.timeout => 'AI-tjänsten svarade inte i tid. Försök igen.',
     AiErrorKind.accessDenied => 'AI-tjänsten nekade åtkomst.',
     AiErrorKind.rateLimited =>
-      'AI-tjänsten är överbelastad just nu. Försök igen om en stund.',
-    AiErrorKind.serviceError => 'AI-tjänsten svarade inte. Försök igen.',
+      'AI-tjänsten får för många frågor just nu. Vänta en minut och '
+          'försök igen.',
+    AiErrorKind.serviceError =>
+      'AI-tjänsten är överbelastad eller har ett fel just nu. Försök igen '
+          'om en stund.',
     AiErrorKind.blocked =>
       'AI-tjänsten kunde inte svara på den här frågan. Formulera om den.',
     AiErrorKind.badResponse => 'AI-tjänsten gav ett oväntat svar. Försök igen.',
+    AiErrorKind.quotaExhausted =>
+      'Dagens gratiskvot för AI-tjänsten är slut. Försök igen senare eller '
+          'använd AI på telefonen.',
+    AiErrorKind.modelUnavailable =>
+      'AI-modellen finns inte längre hos AI-tjänsten. Appen behöver '
+          'uppdateras.',
+    AiErrorKind.contextFull =>
+      'Frågan och källorna fick inte plats i AI-minnet på telefonen. '
+          'Ställ en kortare fråga, börja en ny chatt eller välj större '
+          'AI-minne under Mer.',
+    AiErrorKind.replyTooLong =>
+      'Svaret från AI på telefonen blev för långt och avbröts. Försök igen '
+          'eller ställ en mer avgränsad fråga.',
+    AiErrorKind.modelLoadFailed =>
+      'AI-modellen på telefonen kunde inte startas. Stäng appen helt och '
+          'försök igen.',
+    AiErrorKind.onDeviceError =>
+      'AI på telefonen kunde inte svara. Försök igen.',
   };
 
   @override

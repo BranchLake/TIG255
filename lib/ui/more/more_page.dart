@@ -10,10 +10,12 @@ import '../state/app_scope.dart';
 import '../format.dart';
 import '../state/model_status.dart';
 import '../widgets/storage_warning_banner.dart';
+import 'diag_log_page.dart';
 import 'profile_edit_page.dart';
 
 /// The Mer tab (Figma 5.1): profile, QR handover, AI mode, thinking
-/// level, model status and library version, in that order.
+/// level, model status and library version, in that order, then the
+/// diagnostic log (not in Figma).
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -168,6 +170,13 @@ class MorePage extends StatelessWidget {
           ),
           _ModelCard(model: scope.model),
           _Row(title: 'Biblioteksversion', value: scope.libraryVersion ?? '–'),
+          _Row(
+            title: 'Felsökningslogg',
+            value: 'Visa och dela',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DiagLogPage()),
+            ),
+          ),
         ];
         return SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 8),

@@ -187,6 +187,87 @@ class AgentAnswer {
 
   String get versionStamp => AnswerTexts.versionStamp(libraryVersion);
 
+  /// The whole answer as JSON, for the local chat history. Read it back
+  /// with [AgentAnswer.fromJson].
+  Map<String, Object?> toJson() => {
+    'status': status.name,
+    'quotes': [
+      for (final q in quotes) {'text': q.text, 'passage': _passageToJson(q.passage)},
+    ],
+    'explanationLabel': explanationLabel,
+    'paragraphs': [
+      for (final p in paragraphs)
+        {
+          'text': p.text,
+          'citations': [for (final c in p.citations) _passageToJson(c)],
+        },
+    ],
+    'conflict': conflict == null
+        ? null
+        : {
+            'first': _passageToJson(conflict!.first),
+            'second': _passageToJson(conflict!.second),
+            'description': conflict!.description,
+          },
+    'notices': notices,
+    'ownThoughts': ownThoughts,
+    'ideas': ideas,
+    'libraryVersion': libraryVersion,
+    'searchesUsed': searchesUsed,
+    'searchCap': searchCap,
+    'droppedClaims': droppedClaims,
+  };
+
+  /// Reads an answer written by [toJson]. Throws [FormatException] when
+  /// [json] is not one.
+  factory AgentAnswer.fromJson(Map<String, Object?> json) {
+    try {
+      final conflict = json['conflict'] as Map<String, Object?>?;
+      List<Object?> list(String key) => (json[key] as List?) ?? const [];
+      return AgentAnswer(
+        status: AnswerStatus.values.byName(json['status']! as String),
+        quotes: [
+          for (final q in list('quotes').cast<Map<String, Object?>>())
+            AnswerQuote(
+              q['text']! as String,
+              _passageFromJson(q['passage']! as Map<String, Object?>),
+            ),
+        ],
+        explanationLabel: json['explanationLabel'] as String?,
+        paragraphs: [
+          for (final p in list('paragraphs').cast<Map<String, Object?>>())
+            AnswerParagraph(p['text']! as String, [
+              for (final c in (p['citations']! as List)
+                  .cast<Map<String, Object?>>())
+                _passageFromJson(c),
+            ]),
+        ],
+        conflict: conflict == null
+            ? null
+            : SourceConflict(
+                first: _passageFromJson(
+                  conflict['first']! as Map<String, Object?>,
+                ),
+                second: _passageFromJson(
+                  conflict['second']! as Map<String, Object?>,
+                ),
+                description: conflict['description'] as String?,
+              ),
+        notices: list('notices').cast<String>().toList(),
+        ownThoughts: list('ownThoughts').cast<String>().toList(),
+        ideas: list('ideas').cast<String>().toList(),
+        libraryVersion: json['libraryVersion']! as String,
+        searchesUsed: (json['searchesUsed'] as int?) ?? 0,
+        searchCap: (json['searchCap'] as int?) ?? 0,
+        droppedClaims: (json['droppedClaims'] as int?) ?? 0,
+      );
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      throw FormatException('Not a saved answer: $e');
+    }
+  }
+
   /// The whole answer as plain Swedish text (without sources and stamp).
   /// Exactly [AnswerTexts.offTopic] for that status, and exactly
   /// [AnswerTexts.nothingFound] when nothing was found and there are no
@@ -224,3 +305,29 @@ class AgentAnswer {
     }
   }
 }
+
+Map<String, Object?> _passageToJson(Passage p) => {
+  'chunkId': p.chunkId,
+  'sectionId': p.sectionId,
+  'sectionTitle': p.sectionTitle,
+  'sectionNumber': p.sectionNumber,
+  'sourceId': p.sourceId,
+  'sourceTitle': p.sourceTitle,
+  'page': p.page,
+  'pageIndex': p.pageIndex,
+  'text': p.text,
+  'libraryVersion': p.libraryVersion,
+};
+
+Passage _passageFromJson(Map<String, Object?> j) => Passage(
+  chunkId: j['chunkId']! as String,
+  sectionId: j['sectionId']! as String,
+  sectionTitle: j['sectionTitle']! as String,
+  sectionNumber: j['sectionNumber'] as String?,
+  sourceId: j['sourceId']! as String,
+  sourceTitle: j['sourceTitle']! as String,
+  page: j['page']! as String,
+  pageIndex: j['pageIndex']! as int,
+  text: j['text']! as String,
+  libraryVersion: j['libraryVersion']! as String,
+);

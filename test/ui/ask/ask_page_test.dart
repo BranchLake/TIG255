@@ -75,7 +75,18 @@ void main() {
     final fake = FakeAnalyzer((_) async => answered());
     await pumpAsk(tester, fake);
     await ask(tester);
-    expect(find.text('Vad ska finnas?'), findsOneWidget);
+    final turns = find.byKey(const ValueKey('ask-turns'));
+    expect(
+      find.descendant(of: turns, matching: find.text('Vad ska finnas?')),
+      findsOneWidget,
+    );
+    // The bar above the chat names the conversation after the question.
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('ask-conversation-title')))
+          .data,
+      'Vad ska finnas?',
+    );
     expect(find.text('”Grundutrustningen ska finnas på plats.”'), findsOneWidget);
     expect(find.text(AnswerTexts.plainLanguageLabel), findsOneWidget);
     expect(find.text('Ni behöver grundutrustning.'), findsOneWidget);

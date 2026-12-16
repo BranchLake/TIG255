@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,8 +9,11 @@ import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
+import '../widgets/ai_status_chip.dart';
 import '../widgets/empty_state.dart';
 import 'answer_view.dart';
+import 'chat_history.dart';
+import 'chat_history_page.dart';
 
 /// The "Fråga källorna" tab (Figma 3.1): a chat where every answer cites
 /// the library. The analyzer comes from [AppScope.analyzer], so tests use
@@ -32,6 +36,15 @@ class AskPage extends StatefulWidget {
   static const ideaModeOn =
       'Idéläge är på: AI:n kan även föreslå nödlösningar och idéer utanför '
       'källorna. De visas märkta som idéer från AI:n.';
+  static const newConversation = 'Ny konversation';
+  static const historyTooltip = 'Historik';
+  static const photoGone = 'Fotot finns inte längre';
+  static const saveFailed = 'Konversationen kunde inte sparas på telefonen.';
+
+  /// Under a saved answer from an older library version.
+  static String olderVersion(String answer, String current) =>
+      'Svaret bygger på biblioteksversion $answer. Appen har nu version '
+      '$current, så en källa kan ha ändrats eller tagits bort.';
 
   @override
   State<AskPage> createState() => _AskPageState();
@@ -44,11 +57,32 @@ class _Turn {
     this.thinking,
     this.history, {
     this.ideaMode = false,
+    this.savedPhotoPaths = const [],
+    this.answer,
+    this.saved = false,
   });
+
+  /// Read back from the chat history, not asked in this session.
+  final bool saved;
+
+  /// A turn read back from the chat history.
+  factory _Turn.saved(SavedTurn t) => _Turn(
+    t.question,
+    const [],
+    ThinkingLevel.values.asNameMap()[t.thinkingLevel] ?? ThinkingLevel.snabb,
+    const [],
+    ideaMode: t.ideaMode,
+    savedPhotoPaths: t.photoPaths,
+    answer: t.answer,
+    saved: true,
+  );
 
   final String question;
   final bool ideaMode;
   final List<AskPhoto> photos;
+
+  /// The local photo copies of a saved turn. The files may be gone.
+  final List<String> savedPhotoPaths;
   final ThinkingLevel thinking;
   final List<ChatTurn> history;
   AgentAnswer? answer;
@@ -56,10 +90,24 @@ class _Turn {
   bool get loading => answer == null && error == null;
 }
 
+/// The conversation on screen. [id] is null until its first answer is
+/// saved. A turn keeps its session, so an answer that arrives after the
+/// user switched conversation is still saved in the right one.
+class _Session {
+  _Session({this.id, this.title, List<_Turn>? turns}) : turns = turns ?? [];
+
+  int? id;
+  String? title;
+  final List<_Turn> turns;
+}
+
 class _AskPageState extends State<AskPage> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
-  final _turns = <_Turn>[];
+  _Session _session = _Session();
+  List<_Turn> get _turns => _session.turns;
+  ChatHistory? _history;
+  bool _restored = false;
   final _photos = <AskPhoto>[];
   ThinkingLevel _thinking = ThinkingLevel.snabb;
   EquipmentPickers? _pickers;
@@ -87,12 +135,105 @@ class _AskPageState extends State<AskPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _history = ChatHistoryScope.maybeOf(context);
+    if (!_restored && _history != null) {
+      _restored = true;
+      _restoreLatest();
+    }
     final analyzer = AppScope.of(context).analyzer;
     if (!_started || !identical(analyzer, _checked)) {
       _started = true;
       _checked = analyzer;
       _unavailable = analyzer == null ? AskPage.unavailableNotice : null;
       if (analyzer != null) _checkAvailability(analyzer);
+    }
+  }
+
+  /// Opens the most recently used conversation, as the user left it.
+  void _restoreLatest() {
+    try {
+      final latest = _history!.latest();
+      if (latest != null) _show(latest.id);
+    } catch (e) {
+      debugPrint('Could not restore the chat: $e');
+    }
+  }
+
+  /// Shows saved conversation [id], ready for more questions.
+  void _show(int id) {
+    final history = _history;
+    if (history == null) return;
+    final c = history.get(id);
+    if (c == null) return;
+    final turns = [for (final t in history.turns(id)) _Turn.saved(t)];
+    _session = _Session(id: id, title: c.title, turns: turns);
+    _scrollDown();
+  }
+
+  void _newConversation() {
+    setState(() => _session = _Session());
+  }
+
+  Future<void> _openHistory() async {
+    final history = _history;
+    if (history == null) return;
+    final picked = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ChatHistoryPage(history: history, currentId: _session.id),
+      ),
+    );
+    if (!mounted) return;
+    if (picked != null) {
+      try {
+        setState(() => _show(picked));
+      } catch (e) {
+        debugPrint('Could not open the conversation: $e');
+      }
+      return;
+    }
+    // The open conversation may have been renamed or deleted meanwhile.
+    final id = _session.id;
+    if (id == null) return;
+    try {
+      final c = history.get(id);
+      setState(() {
+        if (c == null) {
+          _session = _Session();
+        } else {
+          _session.title = c.title;
+        }
+      });
+    } catch (_) {}
+  }
+
+  /// Saves an answered turn. Error turns are never saved.
+  Future<void> _persist(_Session session, _Turn turn) async {
+    final history = _history;
+    final answer = turn.answer;
+    if (history == null || answer == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final scope = AppScope.of(context);
+      final id = await history.saveTurn(
+        conversationId: session.id,
+        question: turn.question,
+        answer: answer,
+        ideaMode: turn.ideaMode,
+        thinkingLevel: turn.thinking.name,
+        engine: AiStatusChip.currentMode(scope).name,
+        photos: [for (final p in turn.photos) p.bytes],
+      );
+      if (session.id == null) {
+        session.id = id;
+        session.title = history.get(id)?.title;
+        if (mounted) setState(() {});
+      }
+    } catch (e) {
+      debugPrint('Could not save the chat turn: $e');
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(AskPage.saveFailed)),
+      );
     }
   }
 
@@ -125,6 +266,7 @@ class _AskPageState extends State<AskPage> {
   void _send() {
     final q = _text.text.trim();
     if (q.isEmpty || _unavailable != null || _busy) return;
+    final session = _session;
     final turn = _Turn(
       q,
       List.of(_photos),
@@ -137,12 +279,12 @@ class _AskPageState extends State<AskPage> {
       _text.clear();
       _photos.clear();
     });
-    _run(turn);
+    _run(session, turn);
   }
 
   bool get _busy => _turns.isNotEmpty && _turns.last.loading;
 
-  Future<void> _run(_Turn turn) async {
+  Future<void> _run(_Session session, _Turn turn) async {
     final analyzer = AppScope.of(context).analyzer;
     if (analyzer == null) return;
     _scrollDown();
@@ -159,6 +301,8 @@ class _AskPageState extends State<AskPage> {
       );
       if (!mounted) return;
       setState(() => turn.answer = answer);
+      await _persist(session, turn);
+      if (!mounted) return;
     } on AiException catch (e) {
       if (!mounted) return;
       setState(() => turn.error = e);
@@ -173,7 +317,7 @@ class _AskPageState extends State<AskPage> {
 
   void _retry(_Turn turn) {
     setState(() => turn.error = null);
-    _run(turn);
+    _run(_session, turn);
   }
 
   void _scrollDown() {
@@ -237,6 +381,11 @@ class _AskPageState extends State<AskPage> {
     final theme = Theme.of(context);
     return Column(
       children: [
+        _ConversationBar(
+          title: _session.title,
+          onNew: _busy || _turns.isEmpty ? null : _newConversation,
+          onHistory: _history == null ? null : _openHistory,
+        ),
         if (_ideas.enabled.value) const _IdeaModeBanner(),
         Expanded(
           child: _turns.isEmpty
@@ -255,6 +404,7 @@ class _AskPageState extends State<AskPage> {
                   ],
                 )
               : ListView.separated(
+                  key: const ValueKey('ask-turns'),
                   controller: _scroll,
                   padding: const EdgeInsets.all(16),
                   itemCount: _turns.length + (_unavailable != null ? 1 : 0),
@@ -266,6 +416,7 @@ class _AskPageState extends State<AskPage> {
                     }
                     return _TurnView(
                       turn: _turns[i],
+                      libraryVersion: AppScope.of(context).libraryVersion,
                       onOpen: _open,
                       onRetry: () => _retry(_turns[i]),
                     );
@@ -352,6 +503,58 @@ class _AskPageState extends State<AskPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The open conversation's name, with "Historik" and "Ny konversation".
+/// Fråga is a tab under the shared top bar, so these sit in the tab.
+class _ConversationBar extends StatelessWidget {
+  const _ConversationBar({
+    required this.title,
+    required this.onNew,
+    required this.onHistory,
+  });
+
+  final String? title;
+  final VoidCallback? onNew;
+  final VoidCallback? onHistory;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      key: const ValueKey('ask-conversation-bar'),
+      color: theme.colorScheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16, right: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title ?? AskPage.newConversation,
+                key: const ValueKey('ask-conversation-title'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+            if (onHistory != null)
+              IconButton(
+                key: const ValueKey('ask-history'),
+                tooltip: AskPage.historyTooltip,
+                icon: const Icon(Icons.history),
+                onPressed: onHistory,
+              ),
+            IconButton(
+              key: const ValueKey('ask-new-conversation'),
+              tooltip: AskPage.newConversation,
+              icon: const Icon(Icons.add_comment_outlined),
+              onPressed: onNew,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -494,11 +697,15 @@ class _UnavailableBanner extends StatelessWidget {
 class _TurnView extends StatelessWidget {
   const _TurnView({
     required this.turn,
+    required this.libraryVersion,
     required this.onOpen,
     required this.onRetry,
   });
 
   final _Turn turn;
+
+  /// The bundled library's version now, or null if unknown.
+  final String? libraryVersion;
   final PassageOpener onOpen;
   final VoidCallback onRetry;
 
@@ -519,6 +726,16 @@ class _TurnView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (turn.savedPhotoPaths.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Wrap(
+                      spacing: 4,
+                      children: [
+                        for (final p in turn.savedPhotoPaths) _SavedPhoto(p),
+                      ],
+                    ),
+                  ),
                 if (turn.photos.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -575,8 +792,22 @@ class _TurnView extends StatelessWidget {
           )
         else if (turn.error != null)
           _ErrorCard(message: turn.error!.message, onRetry: onRetry)
-        else
+        else ...[
+          if (turn.saved &&
+              libraryVersion != null &&
+              turn.answer!.libraryVersion != libraryVersion)
+            Padding(
+              key: const ValueKey('ask-older-version'),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                AskPage.olderVersion(turn.answer!.libraryVersion, libraryVersion!),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           AnswerView(answer: turn.answer!, onOpen: onOpen),
+        ],
       ],
     );
   }
@@ -624,6 +855,45 @@ class _ErrorCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A photo kept with a saved question, or a placeholder when the file is
+/// gone.
+class _SavedPhoto extends StatelessWidget {
+  const _SavedPhoto(this.path);
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Semantics(
+      label: AskPage.photoGone,
+      child: Tooltip(
+        message: AskPage.photoGone,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(
+            Icons.hide_image_outlined,
+            color: Theme.of(context).colorScheme.onPrimaryContainer,
+          ),
+        ),
+      ),
+    );
+    final file = File(path);
+    if (!file.existsSync()) return placeholder;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Image.file(
+        file,
+        width: 48,
+        height: 48,
+        fit: BoxFit.cover,
+        semanticLabel: 'Bifogat foto',
+        errorBuilder: (_, _, _) => placeholder,
       ),
     );
   }

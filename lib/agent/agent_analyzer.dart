@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../ai/analyzer.dart';
+import '../diagnostics/diag_log.dart';
 import '../retrieval/retriever.dart';
 import 'answer_schema.dart';
 import 'citation_verifier.dart';
@@ -53,31 +54,84 @@ class AgentAnalyzer implements Analyzer {
   static const _minToolRoom = 500;
   static const _replyReserve = 200;
 
+  /// Room kept free in the tool phase for at least one search result.
+  static const _searchRoom = 700;
+
   /// Tool rounds allowed beyond the search cap (for `get_section`).
   static const extraRounds = 3;
 
   @override
   Future<EngineAvailability> availability() => engine.availability();
 
+  /// Logs one line per question to [DiagLog]: the setup, the time per
+  /// phase and the outcome. Never the question or the answer text.
   @override
   Future<AgentAnswer> ask(AskRequest request) async {
+    final ctx = contextTokens?.call();
+    final trace = _Trace();
+    final setup =
+        '${engine.runtimeType}, läge ${request.mode.name}, '
+        'nivå ${request.thinkingLevel.name}, '
+        'idéläge ${request.ideaMode ? 'på' : 'av'}, '
+        'kontext ${ctx ?? 'obegränsad'}, bilder ${request.photos.length}, '
+        'historik ${request.history.length}';
+    try {
+      final answer = await _ask(request, ctx, trace);
+      trace.end();
+      DiagLog.instance.info(
+        'AI',
+        'Fråga klar: $setup; ${trace.summary}; status ${answer.status.name}',
+      );
+      return answer;
+    } on AiException catch (e) {
+      trace.end();
+      DiagLog.instance.error(
+        'AI',
+        'Fråga misslyckades i ${trace.phase}: $setup; ${trace.summary}; '
+            'fel ${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}'
+            '${e.cause == null ? '' : ', orsak ${e.cause.runtimeType}'}',
+      );
+      rethrow;
+    } catch (e) {
+      trace.end();
+      DiagLog.instance.error(
+        'AI',
+        'Fråga misslyckades i ${trace.phase}: $setup; ${trace.summary}; '
+            'oväntat fel ${e.runtimeType}',
+      );
+      rethrow;
+    }
+  }
+
+  Future<AgentAnswer> _ask(AskRequest request, int? ctx, _Trace trace) async {
     final cap = searchCap(request.thinkingLevel, request.mode);
     final ledger = RetrievalLedger(photos: request.photos);
-    final conversation = EngineConversation(
-      system: AgentPrompts.toolPhase(
-        searchCap: cap,
-        ideaMode: request.ideaMode,
-      ),
-      messages: [
-        UserMessage(AgentPrompts.userMessage(request), photos: request.photos),
-      ],
+    final system = AgentPrompts.toolPhase(
+      searchCap: cap,
+      ideaMode: request.ideaMode,
     );
     final specs = [for (final t in tools) t.spec];
-    final ctx = contextTokens?.call();
     final budget = ctx == null ? null : PromptBudget(ctx);
     final toolRoom = budget?.available(
-      system: conversation.system,
+      system: system,
       extraTokens: PromptBudget.specsTokens(specs),
+    );
+    // Small context: keep only the newest history that leaves room for
+    // the searches (the answer phase fits its own history).
+    final toolRequest = toolRoom == null
+        ? request
+        : PromptBudget.trimHistory(
+            request,
+            toolRoom - _minToolRoom - _searchRoom,
+          );
+    final conversation = EngineConversation(
+      system: system,
+      messages: [
+        UserMessage(
+          AgentPrompts.userMessage(toolRequest),
+          photos: request.photos,
+        ),
+      ],
     );
     final byName = {for (final t in tools) t.spec.name: t};
 
@@ -91,6 +145,7 @@ class AgentAnalyzer implements Analyzer {
               _minToolRoom) {
         break;
       }
+      trace.rounds++;
       final reply = await engine.toolTurn(
         conversation,
         tools: specs,
@@ -136,6 +191,9 @@ class AgentAnalyzer implements Analyzer {
       if (searches >= cap) break;
     }
 
+    trace
+      ..searches = searches
+      ..startAnswer();
     // Small context: only passages that fit are shown, and only those can
     // be cited.
     var answerLedger = ledger;
@@ -156,7 +214,7 @@ class AgentAnalyzer implements Analyzer {
     final parsed = await _answerJson(
       answerConversation,
       request.thinkingLevel,
-      answerSchema(ideaMode: request.ideaMode),
+      answerSchema(ideaMode: request.ideaMode, onDevice: budget != null),
     );
     return finalize(
       parsed,
@@ -280,9 +338,9 @@ class AgentAnalyzer implements Analyzer {
       );
       if (hazards > 0) hazardRemoved = true;
       dropped += fire + hazards;
-      if (Guardrails.sentences(rest).any(
-        (x) => Guardrails.protectionUse(x) == ProtectionUse.sealStopgap,
-      )) {
+      if (Guardrails.sentences(
+        rest,
+      ).any((x) => Guardrails.protectionUse(x) == ProtectionUse.sealStopgap)) {
         sealStopgap = true;
       }
       return rest.trim();
@@ -482,4 +540,36 @@ class AgentAnalyzer implements Analyzer {
       '${unresolved.isEmpty ? '' : '; unresolved ids: ${unresolved.take(5).join(', ')}'}',
     );
   }
+}
+
+/// Timings of one question, for [DiagLog].
+class _Trace {
+  final _clock = Stopwatch()..start();
+  int? _toolMs;
+  int? _answerMs;
+  int rounds = 0;
+  int searches = 0;
+
+  bool _answering = false;
+
+  String get phase => _answering ? 'svarsfasen' : 'sökfasen';
+
+  void startAnswer() {
+    _answering = true;
+    _toolMs = _clock.elapsedMilliseconds;
+  }
+
+  void end() {
+    final total = _clock.elapsedMilliseconds;
+    if (_answering) {
+      _answerMs = total - _toolMs!;
+    } else {
+      _toolMs = total;
+    }
+    _clock.stop();
+  }
+
+  String get summary =>
+      'sökfas ${_toolMs ?? 0} ms ($rounds rundor, $searches sökningar), '
+      'svarsfas ${_answerMs == null ? '-' : '$_answerMs ms'}';
 }

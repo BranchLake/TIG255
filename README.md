@@ -107,7 +107,7 @@ Reference photos from the `Dokument` page are added as extra examples.
 
 - **Gör appen redo** (first launch, until done): model download, shelter profile and construction year.
 - **Guide**: phases → steps, with checkmark, source, "Gör först" hint, camera check and AI detail steps.
-- **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle.
+- **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle. Conversations are saved on the phone only (SQLite) and reopen where you left off; *Historik* lists them (pin, rename, delete).
 - **Dokument**: the bundled official sources in their original form (PDF reader, offline), plus the user's own photos and documents, visually separated from the library.
 - **Mer**: shelter profile, QR handover (show / scan), AI mode, model status, library version.
 

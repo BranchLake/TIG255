@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
@@ -17,6 +18,8 @@ import 'ai/switching_analyzer.dart';
 import 'ai/gemma_service.dart';
 import 'ai/gemma_settings.dart';
 import 'ai/model_installer.dart';
+import 'diagnostics/app_diagnostics.dart';
+import 'diagnostics/diag_log.dart';
 import 'equipment/equipment_controller.dart';
 import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
@@ -30,6 +33,7 @@ import 'vision/figure_index.dart';
 import 'vision/own_photo_index.dart';
 import 'vision/find_similar_images_tool.dart';
 import 'vision/image_embedder.dart';
+import 'ui/ask/chat_history.dart';
 import 'ui/camera/camera_check_page.dart';
 import 'ui/camera/camera_scope.dart';
 import 'ui/handover/handover_scope.dart';
@@ -42,9 +46,25 @@ import 'ui/state/profile_controller.dart';
 import 'ui/storage_error_app.dart';
 import 'ui/theme.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(await createApp());
+void main() {
+  // Everything runs in one zone, so errors no one catches reach the
+  // diagnostic log ("Felsökningslogg" under Mer).
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      final log = DiagLog.instance;
+      installErrorHooks(log);
+      await log.init();
+      unawaited(logAppStart(log));
+      runApp(await createApp());
+    },
+    (error, stack) => DiagLog.instance.error(
+      'zon',
+      'Ofångat fel',
+      error: error,
+      stack: stack,
+    ),
+  );
 }
 
 /// Opens the database and the library, and returns the app to run. Never
@@ -305,6 +325,7 @@ class _ShelterAppState extends State<ShelterApp> {
     if (!identical(library, _analyzerLibrary)) {
       _analyzerLibrary = library;
       _model.removeListener(_refreshAi);
+      _defaultAnalyzer?.mode.removeListener(_logAiMode);
       _defaultAnalyzer?.dispose();
       GemmaSettings.instance.load();
       final retriever = KeywordSearch(library);
@@ -334,10 +355,91 @@ class _ShelterAppState extends State<ShelterApp> {
         ),
         probe: ConnectivityNetworkProbe(),
       )..start();
+      _defaultAnalyzer!.mode.addListener(_logAiMode);
       _model.addListener(_refreshAi);
     }
     return _defaultAnalyzer;
   }
+
+  /// Logs which AI answers, and what the user chose.
+  void _logAiMode() {
+    final s = _defaultAnalyzer;
+    if (s == null) return;
+    DiagLog.instance.info(
+      'ai',
+      'AI-läge: ${s.mode.value.name} (val: ${s.preference.value.name})',
+    );
+  }
+
+  ModelPhase? _loggedPhase;
+
+  /// Logs each new phase of the on-device model, with the error if any.
+  void _logModel() {
+    final s = _model.value;
+    if (s.phase == _loggedPhase) return;
+    _loggedPhase = s.phase;
+    if (s.phase == ModelPhase.failed) {
+      DiagLog.instance.error(
+        'modell',
+        'Gemma-modellen: failed (${s.problem?.name ?? '–'})',
+        error: s.error,
+      );
+    } else {
+      DiagLog.instance.info('modell', 'Gemma-modellen: ${s.phase.name}');
+    }
+  }
+
+  /// The app's state in the summary at the top of the shared log.
+  void _registerDiagnostics() {
+    final log = DiagLog.instance;
+    log.setSummary('AI-läge', () {
+      final s = _defaultAnalyzer;
+      if (s != null) {
+        return 'val ${s.preference.value.name}, nu ${s.mode.value.name}';
+      }
+      return widget.analyzer == null ? 'ingen AI-motor' : 'testmotor';
+    });
+    log.setSummary('AI-motorer', () async {
+      final status = _model.value;
+      final gemma = StringBuffer('Gemma ${status.phase.name}');
+      if (status.problem != null) gemma.write(' (${status.problem!.name})');
+      if (!_model.installer.isSupportedHere) gemma.write(', stöds inte här');
+      final gemini = GeminiConfig.apiKey.isEmpty
+          ? 'Gemini utan nyckel'
+          : 'Gemini med nyckel';
+      bool embedder;
+      try {
+        embedder = await InstallableEdgeAiEmbedder().isSupported();
+      } catch (_) {
+        embedder = false;
+      }
+      return '$gemma; $gemini; bildmodell '
+          '${embedder ? 'stöds' : 'stöds inte'}';
+    });
+    log.setSummary('Senaste modellfel', () {
+      final e = _model.value.error;
+      return e == null ? null : '${e.runtimeType}: $e';
+    });
+    log.setSummary(
+      'Biblioteksversion',
+      () =>
+          widget.libraryVersion ??
+          _guide.content?.library.libraryVersion ??
+          '–',
+    );
+    log.setSummary(
+      'Databas',
+      () => widget.storageAvailable ? 'sparas på telefonen' : 'bara i minnet',
+    );
+  }
+
+  static const _summaryLabels = [
+    'AI-läge',
+    'AI-motorer',
+    'Senaste modellfel',
+    'Biblioteksversion',
+    'Databas',
+  ];
 
   /// The model may have been downloaded: let the chip notice.
   void _refreshAi() => _defaultAnalyzer?.refresh();
@@ -347,6 +449,8 @@ class _ShelterAppState extends State<ShelterApp> {
   @override
   void initState() {
     super.initState();
+    _registerDiagnostics();
+    _model.addListener(_logModel);
     _model.refresh();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
@@ -368,7 +472,11 @@ class _ShelterAppState extends State<ShelterApp> {
 
   @override
   void dispose() {
+    for (final label in _summaryLabels) {
+      DiagLog.instance.removeSummary(label);
+    }
     _profile.dispose();
+    _model.removeListener(_logModel);
     _model.removeListener(_refreshAi);
     _defaultAnalyzer?.dispose();
     _model.dispose();
@@ -439,23 +547,26 @@ class _ShelterAppState extends State<ShelterApp> {
       analyzer: analyzer,
       switching: analyzer is SwitchingAnalyzer ? analyzer : null,
       equipment: _equipment,
-      child: MaterialApp(
-        title: appTitle,
-        debugShowCheckedModeBanner: false,
-        // The app is Swedish only: this also makes Flutter's own texts
-        // (tooltips, dialogs, date pickers) Swedish.
-        locale: appLocale,
-        supportedLocales: const [appLocale],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: buildShelterTheme(),
-        home:
-            widget.home ??
-            ValueListenableBuilder<ShelterProfile>(
-              valueListenable: _profile,
-              builder: (context, profile, _) => profile.setupCompleted
-                  ? const MainShell()
-                  : const SetupFlow(),
-            ),
+      child: ChatHistoryScope(
+        store: widget.database.chats,
+        child: MaterialApp(
+          title: appTitle,
+          debugShowCheckedModeBanner: false,
+          // The app is Swedish only: this also makes Flutter's own texts
+          // (tooltips, dialogs, date pickers) Swedish.
+          locale: appLocale,
+          supportedLocales: const [appLocale],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: buildShelterTheme(),
+          home:
+              widget.home ??
+              ValueListenableBuilder<ShelterProfile>(
+                valueListenable: _profile,
+                builder: (context, profile, _) => profile.setupCompleted
+                    ? const MainShell()
+                    : const SetupFlow(),
+              ),
+        ),
       ),
     );
   }

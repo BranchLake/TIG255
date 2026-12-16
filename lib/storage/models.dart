@@ -195,3 +195,94 @@ class UserDocument {
   @override
   String toString() => 'UserDocument($id, $title, $filePath)';
 }
+
+/// One saved conversation from "Fråga källorna". Stays on the phone.
+class ChatConversation {
+  ChatConversation({
+    required this.id,
+    required this.title,
+    this.pinned = false,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.preview = '',
+    this.turnCount = 0,
+  })  : createdAt = createdAt.toUtc(),
+        updatedAt = updatedAt.toUtc();
+
+  final int id;
+
+  /// From the first question, or set by the user ("Byt namn").
+  final String title;
+
+  /// "Fäst": shown at the top of the history list.
+  final bool pinned;
+  final DateTime createdAt;
+
+  /// When the last turn was added (or the conversation was created).
+  final DateTime updatedAt;
+
+  /// Short plain text from the latest answer, for the history list.
+  final String preview;
+  final int turnCount;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChatConversation &&
+      other.id == id &&
+      other.title == title &&
+      other.pinned == pinned &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt &&
+      other.preview == preview &&
+      other.turnCount == turnCount;
+
+  @override
+  int get hashCode => Object.hash(
+      id, title, pinned, createdAt, updatedAt, preview, turnCount);
+
+  @override
+  String toString() =>
+      'ChatConversation($id, $title, pinned: $pinned, turns: $turnCount)';
+}
+
+/// One question and its answer in a [ChatConversation]. Error turns are
+/// not saved.
+class ChatTurnRecord {
+  ChatTurnRecord({
+    required this.id,
+    required this.conversationId,
+    required this.question,
+    required this.answerJson,
+    this.answerPreview = '',
+    this.ideaMode = false,
+    required this.thinkingLevel,
+    this.engine,
+    this.photoPaths = const [],
+    required DateTime createdAt,
+  }) : createdAt = createdAt.toUtc();
+
+  final int id;
+  final int conversationId;
+  final String question;
+
+  /// The structured answer as JSON (`AgentAnswer.toJson`). The storage
+  /// layer does not read it.
+  final String answerJson;
+  final String answerPreview;
+  final bool ideaMode;
+
+  /// `ThinkingLevel.name`, e.g. `snabb`.
+  final String thinkingLevel;
+
+  /// Which AI answered, e.g. `online` or `onDevice`, or null.
+  final String? engine;
+
+  /// Local copies of the attached photos (metadata already stripped).
+  /// The files may have been removed since.
+  final List<String> photoPaths;
+  final DateTime createdAt;
+
+  @override
+  String toString() => 'ChatTurnRecord($id, conversation: $conversationId, '
+      '$question)';
+}

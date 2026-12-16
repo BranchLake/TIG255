@@ -87,7 +87,9 @@ class GemmaEngine implements ChatEngine {
     } on AiException {
       rethrow;
     } catch (e) {
-      throw AiException(AiErrorKind.serviceError, cause: e);
+      // The runtime maps what it knows; anything else is still the phone's
+      // model failing, not an online service.
+      throw AiException(AiErrorKind.onDeviceError, cause: e, code: 'GEMMA-FEL');
     }
   }
 

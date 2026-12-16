@@ -1,7 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/analyzer.dart';
 import 'package:shelter/ai/idea_mode_settings.dart';
 import 'package:shelter/main.dart';
+import 'package:shelter/storage/storage.dart';
+import 'package:shelter/ui/ask/chat_history.dart';
+import 'package:shelter/ui/ask/chat_history_page.dart';
+import 'package:shelter/ui/theme.dart';
 import 'package:shelter/ui/shell/main_shell.dart';
 
 import '../test/ai/idea_mode_settings_test.dart' show MemoryStore;
@@ -107,5 +114,94 @@ void main() {
         'ask-error',
         FakeAnalyzer(
             (_) async => throw const AiException(AiErrorKind.noConnection)));
+  });
+
+  // ----------------------------------------------------------- Historik
+  final now = DateTime(2026, 12, 16, 18, 30);
+
+  /// A database with a few saved conversations, one pinned.
+  ShelterDatabase seeded() {
+    var t = now.subtract(const Duration(days: 40));
+    final db = ShelterDatabase.openInMemory(clock: () => t);
+    addTearDown(db.close);
+    db.profile.save(const ShelterProfile(
+        name: 'Brf Åkern', setupCompleted: true, editionId: 'SR15'));
+    void add(String q, AgentAnswer a, Duration later, {bool pin = false}) {
+      t = t.add(later);
+      final c = db.chats.create(title: ChatStore.titleFrom(q));
+      db.chats.addTurn(c.id,
+          question: q,
+          answerJson: jsonEncode(a.toJson()),
+          answerPreview: ChatStore.previewFrom(a.text),
+          thinkingLevel: 'snabb',
+          engine: 'online');
+      if (pin) db.chats.setPinned(c.id, true);
+    }
+
+    add('Vad ska finnas i skyddsrummet?', answered(), Duration.zero,
+        pin: true);
+    add('Hur ofta ska filtret bytas?', plain(AnswerStatus.nothingFound),
+        const Duration(days: 20));
+    add('Dörrpackningen läcker och vi har ingen ny. Vad gör vi?', answered(),
+        const Duration(days: 19, hours: 2));
+    add('Hur mycket vatten behöver vi per person och dygn?', answered(),
+        const Duration(hours: 22));
+    return db;
+  }
+
+  Widget historyApp(ShelterDatabase db, {bool dark = false}) {
+    final page = ChatHistoryPage(
+      history: ChatHistory(db.chats),
+      now: () => now,
+    );
+    return ShelterApp(
+      database: db,
+      installer: FakeModelInstaller(),
+      guide: loadRealGuide(),
+      home: dark
+          ? Theme(
+              data: ThemeData(
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: shelterBlue,
+                  brightness: Brightness.dark,
+                ),
+              ),
+              child: page,
+            )
+          : page,
+    );
+  }
+
+  testWidgets('ask: history list', (tester) async {
+    await pumpPhone(tester, historyApp(seeded()));
+    await saveScreenshot(tester, 'ask-history');
+  });
+
+  testWidgets('ask: history list, dark', (tester) async {
+    await pumpPhone(tester, historyApp(seeded(), dark: true));
+    await saveScreenshot(tester, 'ask-history-dark');
+  });
+
+  testWidgets('ask: history empty', (tester) async {
+    await pumpPhone(tester, historyApp(openGuideDatabase()));
+    await saveScreenshot(tester, 'ask-history-empty');
+  });
+
+  testWidgets('ask: restored conversation', (tester) async {
+    final db = seeded();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: db,
+        installer: FakeModelInstaller(),
+        guide: loadRealGuide(),
+        analyzer: FakeAnalyzer((_) async => answered()),
+        home: ChatHistoryScope(
+          store: db.chats,
+          child: const MainShell(initialTab: 1),
+        ),
+      ),
+    );
+    await saveScreenshot(tester, 'ask-restored');
   });
 }

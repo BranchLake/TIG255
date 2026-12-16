@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../diagnostics/diag_log.dart';
 import '../analyzer.dart';
 import 'gemini_config.dart';
 
@@ -252,24 +253,55 @@ class GeminiEngine implements ChatEngine {
     }
     final downUntil = _primaryDownUntil;
     if (downUntil != null && _now().isBefore(downUntil)) {
+      _log.info(
+        _tag,
+        '${_phase(body)}: $model vilar efter ett fel, går till $fallback',
+      );
       return _postModel(fallback, body, thinking, retryTimeout: false);
     }
     try {
       return await _postModel(model, body, thinking, retryTimeout: false);
     } on AiException catch (e) {
-      if (e.kind != AiErrorKind.serviceError && e.kind != AiErrorKind.timeout) {
-        rethrow;
-      }
+      if (!_fallbackKinds.contains(e.kind)) rethrow;
       _primaryDownUntil = _now().add(fallbackCooldown);
-      return _postModel(
-        fallback,
-        body,
-        thinking,
-        retryTimeout: false,
-        retryServiceError: false,
+      _log.warn(
+        _tag,
+        '${_phase(body)}: $model gav ${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}, '
+        'reservmodellen $fallback används i ${fallbackCooldown.inMinutes} min',
       );
+      try {
+        return await _postModel(
+          fallback,
+          body,
+          thinking,
+          retryTimeout: false,
+          retryServiceError: false,
+        );
+      } on AiException catch (f) {
+        // The fallback's error wins; both codes are kept for reports.
+        final codes = [?e.code, ?f.code];
+        _log.error(
+          _tag,
+          '${_phase(body)}: reservmodellen $fallback gav också fel: '
+          '${f.kind.name}${f.code == null ? '' : ' kod ${f.code}'}',
+        );
+        throw AiException(
+          f.kind,
+          cause: f.cause,
+          code: codes.isEmpty ? null : codes.join(', '),
+        );
+      }
     }
   }
+
+  /// Failures of one model that the other model may not have: its own
+  /// quota, its own overload, a retired id.
+  static const _fallbackKinds = {
+    AiErrorKind.serviceError,
+    AiErrorKind.timeout,
+    AiErrorKind.quotaExhausted,
+    AiErrorKind.modelUnavailable,
+  };
 
   /// One call to [model] with its retries: HTTP 429 with a short
   /// `retryDelay` once, HTTP 5xx once if [retryServiceError], a timeout
@@ -310,7 +342,37 @@ class GeminiEngine implements ChatEngine {
     return d <= maxRetryDelay ? d : null;
   }
 
+  static const _tag = 'Gemini';
+  static DiagLog get _log => DiagLog.instance;
+
+  static String _phase(Map<String, Object?> body) {
+    final config = body['generationConfig'];
+    return config is Map && config.containsKey('responseJsonSchema')
+        ? 'svarsfas'
+        : 'sökfas';
+  }
+
+  /// [_send], with every failure logged: model, phase, thinking level,
+  /// kind and code. Never the key or the request text.
   Future<Map<String, Object?>> _postOnce(
+    String model,
+    Map<String, Object?> body,
+    ThinkingLevel thinking,
+  ) async {
+    try {
+      return await _send(model, body, thinking);
+    } on AiException catch (e) {
+      _log.warn(
+        _tag,
+        '${_phase(body)}: $model, tänkande ${thinkingLevel(thinking)}: '
+        '${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}'
+        '${e.cause is String ? '' : ', ${e.cause.runtimeType}'}',
+      );
+      rethrow;
+    }
+  }
+
+  Future<Map<String, Object?>> _send(
     String model,
     Map<String, Object?> body,
     ThinkingLevel thinking,
@@ -332,14 +394,22 @@ class GeminiEngine implements ChatEngine {
         final text = await response.transform(utf8.decoder).join();
         return (response.statusCode, text);
       }().timeout(timeout);
-      if (status == 429) {
-        throw AiException(
-          AiErrorKind.rateLimited,
-          cause: retryDelay(text) ?? 'HTTP 429',
-        );
-      }
       if (status != 200) {
-        throw AiException(_kindFor(status), cause: 'HTTP $status');
+        final kind = kindFor(status, text);
+        // Status and quota id only: never the key or the user's text.
+        final quota = RegExp(r'"quotaId"\s*:\s*"([\w-]+)"').firstMatch(text);
+        _log.warn(
+          _tag,
+          '$model HTTP $status ${kind.name}'
+          '${quota == null ? '' : ' ${quota.group(1)}'}',
+        );
+        throw AiException(
+          kind,
+          cause: kind == AiErrorKind.rateLimited
+              ? retryDelay(text) ?? 'HTTP 429'
+              : 'HTTP $status',
+          code: '$status',
+        );
       }
       final decoded = jsonDecode(text);
       if (decoded is! Map) throw const FormatException('not an object');
@@ -361,10 +431,17 @@ class GeminiEngine implements ChatEngine {
     }
   }
 
-  static AiErrorKind _kindFor(int status) => switch (status) {
-    401 || 403 => AiErrorKind.accessDenied,
-    429 => AiErrorKind.rateLimited,
-    400 => AiErrorKind.badResponse,
-    _ => AiErrorKind.serviceError,
-  };
+  /// The error kind of a non-200 reply. A 429 whose quota is per day
+  /// (`GenerateRequestsPerDay…` in the body) is [AiErrorKind.quotaExhausted]:
+  /// waiting a minute does not help.
+  static AiErrorKind kindFor(int status, [String body = '']) =>
+      switch (status) {
+        401 || 403 => AiErrorKind.accessDenied,
+        404 => AiErrorKind.modelUnavailable,
+        429 when RegExp(r'"quotaId"\s*:\s*"[^"]*PerDay').hasMatch(body) =>
+          AiErrorKind.quotaExhausted,
+        429 => AiErrorKind.rateLimited,
+        400 => AiErrorKind.badResponse,
+        _ => AiErrorKind.serviceError,
+      };
 }

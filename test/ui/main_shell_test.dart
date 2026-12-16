@@ -114,6 +114,7 @@ void main() {
         'Tankenivå',
         'Modellstatus',
         'Biblioteksversion',
+        'Felsökningslogg',
       ]);
       expect(find.text('Källaren, Storgatan 4'), findsOneWidget);
       expect(find.text('Visa / skanna'), findsOneWidget);
