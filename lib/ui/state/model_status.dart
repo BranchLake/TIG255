@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../ai/model_installer.dart';
+import '../../language.dart';
 import '../../ai/switching_analyzer.dart' show AiMode;
 
 export '../../ai/switching_analyzer.dart' show AiMode;
@@ -32,19 +33,27 @@ enum ModelPhase {
 /// Why the last install failed, for a Swedish message to the user.
 enum ModelProblem { noInternet, noSpace, interrupted, wrongFile, other }
 
-/// Swedish text for [problem]. Never shows technical details.
+/// Text for [problem], in the app's language. Never shows technical details.
 String modelProblemText(ModelProblem? problem) => switch (problem) {
-      ModelProblem.noInternet =>
-        'Ingen internetanslutning. Anslut till wifi och försök igen, eller '
-            'välj en modellfil på telefonen.',
-      ModelProblem.noSpace =>
-        'Det finns för lite ledigt utrymme på telefonen. Frigör lagring '
-            'och försök igen.',
-      ModelProblem.interrupted =>
-        'Nedladdningen avbröts. Försök igen, eller hoppa över.',
-      ModelProblem.wrongFile =>
-        'Det är inte rätt modellfil. Välj filen gemma-4-E2B-it.litertlm.',
-      _ => 'Nedladdningen misslyckades. Försök igen, eller hoppa över.',
+      ModelProblem.noInternet => tr(
+          'Ingen internetanslutning. Anslut till wifi och försök igen, eller '
+              'välj en modellfil på telefonen.',
+          'No internet connection. Connect to wifi and try again, or choose '
+              'a model file on the phone.'),
+      ModelProblem.noSpace => tr(
+          'Det finns för lite ledigt utrymme på telefonen. Frigör lagring '
+              'och försök igen.',
+          'There is too little free space on the phone. Free up storage '
+              'and try again.'),
+      ModelProblem.interrupted => tr(
+          'Nedladdningen avbröts. Försök igen, eller hoppa över.',
+          'The download was interrupted. Try again, or skip.'),
+      ModelProblem.wrongFile => tr(
+          'Det är inte rätt modellfil. Välj filen gemma-4-E2B-it.litertlm.',
+          'That is not the right model file. Choose the file '
+              'gemma-4-E2B-it.litertlm.'),
+      _ => tr('Nedladdningen misslyckades. Försök igen, eller hoppa över.',
+          'The download failed. Try again, or skip.'),
     };
 
 /// Sorts a technical install error into a [ModelProblem].

@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../diagnostics/diag_log.dart';
+import '../../language.dart';
 
 /// Opens the Android share sheet with [text] as a .txt file.
 typedef LogSharer = Future<void> Function(String text, String fileName);
@@ -17,7 +18,7 @@ Future<void> _shareAsFile(String text, String fileName) async {
   await SharePlus.instance.share(
     ShareParams(
       files: [XFile(file.path, mimeType: 'text/plain')],
-      subject: 'Shelter felsökningslogg',
+      subject: tr('Shelter felsökningslogg', 'Shelter troubleshooting log'),
     ),
   );
 }
@@ -34,11 +35,16 @@ class DiagLogPage extends StatefulWidget {
   /// Shares the exported text. Defaults to the Android share sheet.
   final LogSharer share;
 
-  static const intro =
-      'Loggen visar vad appen har gjort, till exempel när AI-modellen '
-      'startar och vilka fel som har uppstått, och fakta om telefonen. '
-      'Den innehåller inga frågor, svar, bilder eller nycklar. Loggen '
-      'stannar på telefonen tills du själv delar den.';
+  static String get intro => tr(
+    'Loggen visar vad appen har gjort, till exempel när AI-modellen '
+        'startar och vilka fel som har uppstått, och fakta om telefonen. '
+        'Den innehåller inga frågor, svar, bilder eller nycklar. Loggen '
+        'stannar på telefonen tills du själv delar den.',
+    'The log shows what the app has done, for example when the AI model '
+        'starts and which errors have occurred, and facts about the phone. '
+        'It contains no questions, answers, photos or keys. The log stays '
+        'on the phone until you share it yourself.',
+  );
 
   @override
   State<DiagLogPage> createState() => _DiagLogPageState();
@@ -74,7 +80,7 @@ class _DiagLogPageState extends State<DiagLogPage> {
   Future<void> _copy() async {
     final text = await _log.export();
     await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) _snack('Loggen är kopierad');
+    if (mounted) _snack(tr('Loggen är kopierad', 'The log is copied'));
   }
 
   Future<void> _shareLog() async {
@@ -83,7 +89,14 @@ class _DiagLogPageState extends State<DiagLogPage> {
       await widget.share(text, DiagLog.exportFileName(DateTime.now()));
     } catch (e) {
       _log.warn('logg', 'Kunde inte dela loggen: ${e.runtimeType}');
-      if (mounted) _snack('Kunde inte dela loggen. Prova Kopiera logg.');
+      if (mounted) {
+        _snack(
+          tr(
+            'Kunde inte dela loggen. Prova Kopiera logg.',
+            'Could not share the log. Try Copy log.',
+          ),
+        );
+      }
     }
   }
 
@@ -91,16 +104,21 @@ class _DiagLogPageState extends State<DiagLogPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Rensa loggen?'),
-        content: const Text('Allt i felsökningsloggen tas bort.'),
+        title: Text(tr('Rensa loggen?', 'Clear the log?')),
+        content: Text(
+          tr(
+            'Allt i felsökningsloggen tas bort.',
+            'Everything in the troubleshooting log is removed.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Avbryt'),
+            child: Text(tr('Avbryt', 'Cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Rensa'),
+            child: Text(tr('Rensa', 'Clear')),
           ),
         ],
       ),
@@ -108,7 +126,7 @@ class _DiagLogPageState extends State<DiagLogPage> {
     if (ok != true) return;
     await _log.clear();
     await _load();
-    if (mounted) _snack('Loggen är rensad');
+    if (mounted) _snack(tr('Loggen är rensad', 'The log is cleared'));
   }
 
   @override
@@ -116,7 +134,7 @@ class _DiagLogPageState extends State<DiagLogPage> {
     final theme = Theme.of(context);
     final lines = _lines;
     return Scaffold(
-      appBar: AppBar(title: const Text('Felsökningslogg')),
+      appBar: AppBar(title: Text(tr('Felsökningslogg', 'Troubleshooting log'))),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -134,19 +152,19 @@ class _DiagLogPageState extends State<DiagLogPage> {
                   style: FilledButton.styleFrom(minimumSize: _buttonSize),
                   onPressed: _shareLog,
                   icon: const Icon(Icons.share),
-                  label: const Text('Dela logg'),
+                  label: Text(tr('Dela logg', 'Share log')),
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: _buttonSize),
                   onPressed: _copy,
                   icon: const Icon(Icons.copy),
-                  label: const Text('Kopiera logg'),
+                  label: Text(tr('Kopiera logg', 'Copy log')),
                 ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: _buttonSize),
                   onPressed: _clear,
                   icon: const Icon(Icons.delete_outline),
-                  label: const Text('Rensa logg'),
+                  label: Text(tr('Rensa logg', 'Clear log')),
                 ),
               ],
             ),

@@ -8,6 +8,7 @@ import '../../ai/idea_mode_settings.dart';
 import '../../ai/switching_analyzer.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
+import '../../language.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
 import '../widgets/ai_status_chip.dart';
@@ -25,27 +26,41 @@ class AskPage extends StatefulWidget {
   /// Camera and gallery. Defaults to the system pickers.
   final EquipmentPickers? pickers;
 
-  static const unavailableNotice =
+  static String get unavailableNotice => tr(
       'Online-AI är inte tillgänglig just nu. Guiden fungerar som vanligt, '
-      'också utan internet.';
-  static const hint = 'Skriv din fråga';
-  static const retry = 'Försök igen';
-  static const loading = 'Söker i källorna …';
-  static const loadingGrundlig =
-      'Söker i källorna. Grundlig kan ta flera minuter.';
-  static const ideaModeLabel = 'Idéläge – nödlösningar och idéer';
-  static const ideaModeOn =
+          'också utan internet.',
+      'Online AI is not available right now. The guide works as usual, '
+          'also without internet.');
+  static String get hint => tr('Skriv din fråga', 'Write your question');
+  static String get retry => tr('Försök igen', 'Try again');
+  static String get loading =>
+      tr('Söker i källorna …', 'Searching the sources …');
+  static String get loadingGrundlig => tr(
+      'Söker i källorna. Grundlig kan ta flera minuter.',
+      'Searching the sources. Thorough can take several minutes.');
+  static String get ideaModeLabel => tr(
+      'Idéläge – nödlösningar och idéer',
+      'Idea mode – stopgaps and ideas');
+  static String get ideaModeOn => tr(
       'Idéläge är på: AI:n kan även föreslå nödlösningar och idéer utanför '
-      'källorna. De visas märkta som idéer från AI:n.';
-  static const newConversation = 'Ny konversation';
-  static const historyTooltip = 'Historik';
-  static const photoGone = 'Fotot finns inte längre';
-  static const saveFailed = 'Konversationen kunde inte sparas på telefonen.';
+          'källorna. De visas märkta som idéer från AI:n.',
+      'Idea mode is on: the AI may also suggest stopgaps and ideas beyond '
+          'the sources. They are shown marked as ideas from the AI.');
+  static String get newConversation =>
+      tr('Ny konversation', 'New conversation');
+  static String get historyTooltip => tr('Historik', 'History');
+  static String get photoGone =>
+      tr('Fotot finns inte längre', 'The photo is no longer there');
+  static String get saveFailed => tr(
+      'Konversationen kunde inte sparas på telefonen.',
+      'The conversation could not be saved on the phone.');
 
   /// Under a saved answer from an older library version.
-  static String olderVersion(String answer, String current) =>
+  static String olderVersion(String answer, String current) => tr(
       'Svaret bygger på biblioteksversion $answer. Appen har nu version '
-      '$current, så en källa kan ha ändrats eller tagits bort.';
+          '$current, så en källa kan ha ändrats eller tagits bort.',
+      'The answer is based on library version $answer. The app now has '
+          'version $current, so a source may have changed or been removed.');
 
   @override
   State<AskPage> createState() => _AskPageState();
@@ -248,7 +263,7 @@ class _AskPageState extends State<AskPage> {
     } catch (e) {
       debugPrint('Could not save the chat turn: $e');
       messenger?.showSnackBar(
-        const SnackBar(content: Text(AskPage.saveFailed)),
+        SnackBar(content: Text(AskPage.saveFailed)),
       );
     }
   }
@@ -373,12 +388,12 @@ class _AskPageState extends State<AskPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Ta foto'),
+              title: Text(tr('Ta foto', 'Take photo')),
               onTap: () => Navigator.pop(context, PhotoSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Välj från galleriet'),
+              title: Text(tr('Välj från galleriet', 'Choose from the gallery')),
               onTap: () => Navigator.pop(context, PhotoSource.gallery),
             ),
           ],
@@ -396,7 +411,9 @@ class _AskPageState extends State<AskPage> {
       setState(() => _photos.add(AskPhoto(bytes: clean, mimeType: 'image/png')));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Kunde inte läsa bilden.')),
+        SnackBar(
+            content: Text(
+                tr('Kunde inte läsa bilden.', 'Could not read the picture.'))),
       );
     }
   }
@@ -419,12 +436,15 @@ class _AskPageState extends State<AskPage> {
                   children: [
                     if (_unavailable != null) _banner(),
                     const SizedBox(height: 16),
-                    const EmptyState(
+                    EmptyState(
                       icon: Icons.forum_outlined,
-                      title: 'Fråga källorna',
-                      message:
+                      title: tr('Fråga källorna', 'Ask the sources'),
+                      message: tr(
                           'Ställ en fråga om ert skyddsrum. Svaret bygger på '
-                          'handböckerna i appen och visar var det står.',
+                              'handböckerna i appen och visar var det står.',
+                          'Ask a question about your shelter. The answer is '
+                              'based on the handbooks in the app and shows '
+                              'where it says so.'),
                     ),
                   ],
                 )
@@ -475,7 +495,7 @@ class _AskPageState extends State<AskPage> {
                         key: const ValueKey('idea-mode'),
                         avatar: const Icon(Icons.lightbulb_outline, size: 18),
                         showCheckmark: false,
-                        label: const Text(AskPage.ideaModeLabel),
+                        label: Text(AskPage.ideaModeLabel),
                         selected: _ideas.enabled.value,
                         onSelected: _ideas.set,
                       ),
@@ -500,7 +520,7 @@ class _AskPageState extends State<AskPage> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       IconButton(
-                        tooltip: 'Lägg till foto',
+                        tooltip: tr('Lägg till foto', 'Add photo'),
                         icon: const Icon(Icons.add_a_photo_outlined),
                         onPressed: _unavailable != null ? null : _attach,
                       ),
@@ -511,7 +531,7 @@ class _AskPageState extends State<AskPage> {
                           minLines: 1,
                           maxLines: 4,
                           textInputAction: TextInputAction.newline,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: AskPage.hint,
                             border: OutlineInputBorder(),
                             isDense: true,
@@ -519,7 +539,7 @@ class _AskPageState extends State<AskPage> {
                         ),
                       ),
                       IconButton.filled(
-                        tooltip: 'Skicka',
+                        tooltip: tr('Skicka', 'Send'),
                         icon: const Icon(Icons.send),
                         onPressed: _unavailable != null ? null : _send,
                       ),
@@ -632,10 +652,10 @@ class _LevelToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return SegmentedButton<ThinkingLevel>(
       showSelectedIcon: false,
-      style: const ButtonStyle(visualDensity: VisualDensity.compact),
-      segments: const [
-        ButtonSegment(value: ThinkingLevel.snabb, label: Text('Snabb')),
-        ButtonSegment(value: ThinkingLevel.grundlig, label: Text('Grundlig')),
+      style: ButtonStyle(visualDensity: VisualDensity.compact),
+      segments: [
+        ButtonSegment(value: ThinkingLevel.snabb, label: Text(tr('Snabb', 'Fast'))),
+        ButtonSegment(value: ThinkingLevel.grundlig, label: Text(tr('Grundlig', 'Thorough'))),
       ],
       selected: {value},
       onSelectionChanged: (s) => onChanged(s.first),
@@ -662,7 +682,7 @@ class _Thumb extends StatelessWidget {
               width: 56,
               height: 56,
               fit: BoxFit.cover,
-              semanticLabel: 'Bifogat foto',
+              semanticLabel: tr('Bifogat foto', 'Attached photo'),
               errorBuilder: (_, _, _) =>
                   const SizedBox(width: 56, height: 56, child: Icon(Icons.image)),
             ),
@@ -673,7 +693,7 @@ class _Thumb extends StatelessWidget {
             child: InkWell(
               onTap: onRemove,
               child: Tooltip(
-                message: 'Ta bort foto',
+                message: tr('Ta bort foto', 'Remove photo'),
                 child: Icon(
                   Icons.cancel,
                   size: 20,
@@ -886,7 +906,7 @@ class _ErrorCard extends StatelessWidget {
             TextButton.icon(
               onPressed: onRetry,
               icon: const Icon(Icons.refresh),
-              label: const Text(AskPage.retry),
+              label: Text(AskPage.retry),
             ),
           ],
         ),
@@ -927,7 +947,7 @@ class _SavedPhoto extends StatelessWidget {
         width: 48,
         height: 48,
         fit: BoxFit.cover,
-        semanticLabel: 'Bifogat foto',
+        semanticLabel: tr('Bifogat foto', 'Attached photo'),
         errorBuilder: (_, _, _) => placeholder,
       ),
     );

@@ -13,6 +13,7 @@ library;
 import 'dart:typed_data';
 
 import '../agent/agent_answer.dart';
+import '../language.dart';
 
 export '../agent/agent_answer.dart';
 
@@ -162,43 +163,84 @@ class AiException implements Exception {
   /// shown after the message. Never user text or secrets.
   final String? code;
 
-  /// Swedish, ready to show, with the [code] if any.
-  String get message => code == null ? baseMessage : '$baseMessage (kod $code)';
+  /// In the app's language, ready to show, with the [code] if any.
+  String get message =>
+      code == null ? baseMessage : '$baseMessage (${tr('kod', 'code')} $code)';
 
-  /// Swedish, without the [code].
+  /// In the app's language, without the [code].
   String get baseMessage => switch (kind) {
-    AiErrorKind.notConfigured =>
+    AiErrorKind.notConfigured => tr(
       'Online-AI är inte tillgänglig i den här versionen av appen.',
-    AiErrorKind.noConnection => 'Ingen internetanslutning.',
-    AiErrorKind.timeout => 'AI-tjänsten svarade inte i tid. Försök igen.',
-    AiErrorKind.accessDenied => 'AI-tjänsten nekade åtkomst.',
-    AiErrorKind.rateLimited =>
+      'Online AI is not available in this version of the app.',
+    ),
+    AiErrorKind.noConnection => tr(
+      'Ingen internetanslutning.',
+      'No internet connection.',
+    ),
+    AiErrorKind.timeout => tr(
+      'AI-tjänsten svarade inte i tid. Försök igen.',
+      'The AI service did not answer in time. Try again.',
+    ),
+    AiErrorKind.accessDenied => tr(
+      'AI-tjänsten nekade åtkomst.',
+      'The AI service denied access.',
+    ),
+    AiErrorKind.rateLimited => tr(
       'AI-tjänsten får för många frågor just nu. Vänta en minut och '
           'försök igen.',
-    AiErrorKind.serviceError =>
+      'The AI service is getting too many questions right now. Wait a '
+          'minute and try again.',
+    ),
+    AiErrorKind.serviceError => tr(
       'AI-tjänsten är överbelastad eller har ett fel just nu. Försök igen '
           'om en stund.',
-    AiErrorKind.blocked =>
+      'The AI service is overloaded or has a fault right now. Try again '
+          'in a while.',
+    ),
+    AiErrorKind.blocked => tr(
       'AI-tjänsten kunde inte svara på den här frågan. Formulera om den.',
-    AiErrorKind.badResponse => 'AI-tjänsten gav ett oväntat svar. Försök igen.',
-    AiErrorKind.quotaExhausted =>
+      'The AI service could not answer this question. Rephrase it.',
+    ),
+    AiErrorKind.badResponse => tr(
+      'AI-tjänsten gav ett oväntat svar. Försök igen.',
+      'The AI service gave an unexpected answer. Try again.',
+    ),
+    AiErrorKind.quotaExhausted => tr(
       'Dagens gratiskvot för AI-tjänsten är slut. Försök igen senare eller '
           'använd AI på telefonen.',
-    AiErrorKind.modelUnavailable =>
+      "Today's free quota for the AI service is used up. Try again later "
+          'or use AI on the phone.',
+    ),
+    AiErrorKind.modelUnavailable => tr(
       'AI-modellen finns inte längre hos AI-tjänsten. Appen behöver '
           'uppdateras.',
-    AiErrorKind.contextFull =>
+      'The AI model is no longer offered by the AI service. The app needs '
+          'to be updated.',
+    ),
+    AiErrorKind.contextFull => tr(
       'Frågan och källorna fick inte plats i AI-minnet på telefonen. '
           'Ställ en kortare fråga, börja en ny chatt eller välj större '
           'AI-minne under Mer.',
-    AiErrorKind.replyTooLong =>
+      'The question and the sources did not fit in the AI memory on the '
+          'phone. Ask a shorter question, start a new chat or choose a '
+          'larger AI memory under More.',
+    ),
+    AiErrorKind.replyTooLong => tr(
       'Svaret från AI på telefonen blev för långt och avbröts. Försök igen '
           'eller ställ en mer avgränsad fråga.',
-    AiErrorKind.modelLoadFailed =>
+      'The answer from AI on the phone got too long and was cut off. Try '
+          'again or ask a narrower question.',
+    ),
+    AiErrorKind.modelLoadFailed => tr(
       'AI-modellen på telefonen kunde inte startas. Stäng appen helt och '
           'försök igen.',
-    AiErrorKind.onDeviceError =>
+      'The AI model on the phone could not be started. Close the app '
+          'completely and try again.',
+    ),
+    AiErrorKind.onDeviceError => tr(
       'AI på telefonen kunde inte svara. Försök igen.',
+      'AI on the phone could not answer. Try again.',
+    ),
   };
 
   @override

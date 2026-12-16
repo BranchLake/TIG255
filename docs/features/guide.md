@@ -58,3 +58,8 @@ The reset is saved on the phone, so it stays after you restart the app. Your she
 - AI details **ersätter inte steget** (do not replace the step) and are **inte räknade som klara** (never count as done or progress).
 - Only you tick steps. Neither the AI nor Kamerakoll ever ticks one.
 - After a reset, a QR handover code made on this phone contains no done steps. See [QR handover](qr-handover.md).
+- With **Mer → Språk → English** the phases, steps, conditions and notes are shown in English. The source texts and the AI details stay in Swedish.
+
+![The guide's phases in English](../images/guide/2_1_guide_faser_english.png)
+
+![A phase's steps in English](../images/guide/2_2_guide_steg_english.png)

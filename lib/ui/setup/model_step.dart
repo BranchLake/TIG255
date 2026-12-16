@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../format.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
@@ -24,42 +25,54 @@ class ModelStep extends StatelessWidget {
         final wrongFile = phase == ModelPhase.failed &&
             status.problem == ModelProblem.wrongFile;
         return StepLayout(
-          stepLabel: 'Steg 1 av 3',
-          heading: 'Ladda ner AI-modellen',
+          stepLabel: tr('Steg 1 av 3', 'Step 1 of 3'),
+          heading: tr('Ladda ner AI-modellen', 'Download the AI model'),
           content: [
             Text(
-              'Med modellen kan du fråga källorna och använda kamerakoll '
-              'även utan internet. Den är ungefär $size, så använd wifi.',
+              tr(
+                  'Med modellen kan du fråga källorna och använda kamerakoll '
+                      'även utan internet. Den är ungefär $size, så använd wifi.',
+                  'With the model you can ask the sources and use the camera '
+                      'check even without internet. It is about $size, so '
+                      'use wifi.'),
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             _DownloadPanel(status: status),
             if (model.canInstallFromFile && phase != ModelPhase.installed)
               Text(
-                'Utan wifi: ladda ner filen gemma-4-E2B-it.litertlm på en '
-                'dator från Hugging Face (litert-community/'
-                'gemma-4-E2B-it-litert-lm), kopiera den till telefonen och '
-                'välj den här.',
+                tr(
+                    'Utan wifi: ladda ner filen gemma-4-E2B-it.litertlm på en '
+                        'dator från Hugging Face (litert-community/'
+                        'gemma-4-E2B-it-litert-lm), kopiera den till telefonen '
+                        'och välj den här.',
+                    'Without wifi: download the file gemma-4-E2B-it.litertlm '
+                        'on a computer from Hugging Face (litert-community/'
+                        'gemma-4-E2B-it-litert-lm), copy it to the phone and '
+                        'choose it here.'),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
-            const InfoBanner(
-              'Guiden med steg, bockar och källor fungerar fullt ut även '
-              'utan AI.',
+            InfoBanner(
+              tr(
+                  'Guiden med steg, bockar och källor fungerar fullt ut även '
+                      'utan AI.',
+                  'The guide with steps, ticks and sources works fully even '
+                      'without AI.'),
             ),
           ],
           actions: [
             if (phase == ModelPhase.installed)
-              FilledButton(onPressed: onNext, child: const Text('Fortsätt'))
+              FilledButton(onPressed: onNext, child: Text(tr('Fortsätt', 'Continue')))
             else if (phase == ModelPhase.unsupported) ...[
-              TextButton(onPressed: onNext, child: const Text('Hoppa över')),
+              TextButton(onPressed: onNext, child: Text(tr('Hoppa över', 'Skip'))),
             ] else ...[
               if (wrongFile) ...[
                 FilledButton(
                   onPressed: model.installFromFile,
-                  child: const Text('Välj fil igen'),
+                  child: Text(tr('Välj fil igen', 'Choose file again')),
                 ),
                 OutlinedButton(
                   onPressed: model.download,
-                  child: const Text('Ladda ner nu'),
+                  child: Text(tr('Ladda ner nu', 'Download now')),
                 ),
               ] else ...[
                 FilledButton(
@@ -68,9 +81,9 @@ class ModelStep extends StatelessWidget {
                       ? model.download
                       : null,
                   child: Text(switch (phase) {
-                    ModelPhase.downloading => 'Laddar ner …',
-                    ModelPhase.failed => 'Försök igen',
-                    _ => 'Ladda ner nu',
+                    ModelPhase.downloading => tr('Laddar ner …', 'Downloading …'),
+                    ModelPhase.failed => tr('Försök igen', 'Try again'),
+                    _ => tr('Ladda ner nu', 'Download now'),
                   }),
                 ),
                 if (model.canInstallFromFile)
@@ -79,10 +92,12 @@ class ModelStep extends StatelessWidget {
                             phase == ModelPhase.failed
                         ? model.installFromFile
                         : null,
-                    child: const Text('Välj modellfil på telefonen'),
+                    child: Text(tr(
+                        'Välj modellfil på telefonen',
+                        'Choose model file on the phone')),
                   ),
               ],
-              TextButton(onPressed: onNext, child: const Text('Hoppa över')),
+              TextButton(onPressed: onNext, child: Text(tr('Hoppa över', 'Skip'))),
             ],
           ],
         );
@@ -103,13 +118,26 @@ class _DownloadPanel extends StatelessWidget {
     final scheme = theme.colorScheme;
     final (String text, double? progress, IconData? icon) =
         switch (status.phase) {
-      ModelPhase.checking => ('Kontrollerar modellen …', null, null),
+      ModelPhase.checking => (
+          tr('Kontrollerar modellen …', 'Checking the model …'),
+          null,
+          null,
+        ),
       ModelPhase.unsupported =>
-        ('Stöds inte på den här enheten', null, Icons.block),
+        (
+          tr('Stöds inte på den här enheten', 'Not supported on this device'),
+          null,
+          Icons.block,
+        ),
       ModelPhase.notInstalled =>
-        ('AI-modellen är inte nedladdad ännu', null, null),
+        (
+          tr('AI-modellen är inte nedladdad ännu',
+              'The AI model is not downloaded yet'),
+          null,
+          null,
+        ),
       ModelPhase.downloading => (
-          'Nedladdning ${formatPercent(status.progress)}',
+          tr('Nedladdning ', 'Download ') + formatPercent(status.progress),
           status.progress / 100,
           null,
         ),
@@ -119,7 +147,11 @@ class _DownloadPanel extends StatelessWidget {
           Icons.error_outline,
         ),
       ModelPhase.installed =>
-        ('Modellen är nedladdad', 1, Icons.check_circle_outline),
+        (
+          tr('Modellen är nedladdad', 'The model is downloaded'),
+          1,
+          Icons.check_circle_outline,
+        ),
     };
     return Card(
       margin: EdgeInsets.zero,

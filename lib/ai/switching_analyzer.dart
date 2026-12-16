@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../agent/agent_analyzer.dart';
 import '../diagnostics/diag_log.dart';
+import '../language.dart';
 import 'ai_mode_settings.dart';
 import 'analyzer.dart';
 import 'online_ai.dart';
@@ -15,21 +16,24 @@ export 'ai_mode_settings.dart' show AiModePreference;
 /// Which AI answers now. Feeds the AI status chip (README §5).
 enum AiMode {
   /// Gemma on the phone.
-  onDevice('AI på telefonen'),
+  onDevice,
 
   /// The online AI (Gemini or Groq) over the network.
-  online('Online-AI'),
+  online,
 
   /// No engine can answer.
-  none('Ingen AI');
-
-  const AiMode(this.label);
+  none;
 
   /// The chip text.
-  final String label;
+  String get label => switch (this) {
+    AiMode.onDevice => tr('AI på telefonen', 'AI on the phone'),
+    AiMode.online => tr('Online-AI', 'Online AI'),
+    AiMode.none => tr('Ingen AI', 'No AI'),
+  };
 }
 
-/// Why an engine can't be picked right now, in Swedish; null when it can.
+/// Why an engine can't be picked right now, in the app's language; null
+/// when it can.
 typedef AiChoiceBlockers = ({String? online, String? onDevice});
 
 /// Tells whether the internet works. Injectable, so tests don't need a network.
@@ -114,30 +118,46 @@ class SwitchingAnalyzer implements Analyzer {
   final Analyzer onDevice;
   final NetworkProbe probe;
 
-  static const onDeviceNotice = 'Svar från AI på telefonen (offline)';
-  static const onlineNotice = 'Svar från online-AI';
-  static const fellBackToDeviceNotice =
-      'Svar från AI på telefonen (offline). Online-AI kunde inte nås.';
-  static const fellBackToOnlineNotice =
-      'Svar från online-AI. AI på telefonen kunde inte svara.';
-  static const noAiText =
-      'Ingen AI är tillgänglig just nu. Guiden fungerar ändå.';
+  static String get onDeviceNotice => tr(
+    'Svar från AI på telefonen (offline)',
+    'Answer from AI on the phone (offline)',
+  );
+  static String get onlineNotice =>
+      tr('Svar från online-AI', 'Answer from online AI');
+  static String get fellBackToDeviceNotice => tr(
+    'Svar från AI på telefonen (offline). Online-AI kunde inte nås.',
+    'Answer from AI on the phone (offline). Online AI could not be reached.',
+  );
+  static String get fellBackToOnlineNotice => tr(
+    'Svar från online-AI. AI på telefonen kunde inte svara.',
+    'Answer from online AI. AI on the phone could not answer.',
+  );
+  static String get noAiText => tr(
+    'Ingen AI är tillgänglig just nu. Guiden fungerar ändå.',
+    'No AI is available right now. The guide still works.',
+  );
 
   /// Online-AI is chosen, but there is no internet.
-  static const onlineOfflineText =
-      'Ingen internetanslutning. Online-AI kan inte användas just nu. '
-      'Guiden fungerar ändå.';
+  static String get onlineOfflineText => tr(
+    'Ingen internetanslutning. Online-AI kan inte användas just nu. '
+        'Guiden fungerar ändå.',
+    'No internet connection. Online AI cannot be used right now. '
+        'The guide still works.',
+  );
 
   /// The Ask page's notice when the user has chosen "Ingen AI".
-  static const aiOffText =
-      'AI är avstängd (Ingen AI). Guiden och källorna fungerar som vanligt.';
+  static String get aiOffText => tr(
+    'AI är avstängd (Ingen AI). Guiden och källorna fungerar som vanligt.',
+    'AI is turned off (No AI). The guide and the sources work as usual.',
+  );
 
   /// Picker reasons for Online-AI. [noKeyReason] is shown when [online]
   /// reports unavailable, i.e. no online service (Gemini or Groq) is usable.
   /// When the saved service lost its key but another has one, the picker
   /// names it instead ([OnlineAiSettings.staleReason]).
-  static const noInternetReason = 'Ingen internetanslutning';
-  static const noKeyReason = OnlineAiSettings.noKeyReason;
+  static String get noInternetReason =>
+      tr('Ingen internetanslutning', 'No internet connection');
+  static String get noKeyReason => OnlineAiSettings.noKeyReason;
 
   final _mode = ValueNotifier<AiMode>(AiMode.none);
 
@@ -213,7 +233,7 @@ class SwitchingAnalyzer implements Analyzer {
   Future<_Check> _check() async {
     final pref = preference.value;
     if (pref == AiModePreference.none) {
-      return const _Check([], aiOffText, AiErrorKind.notConfigured);
+      return _Check([], aiOffText, AiErrorKind.notConfigured);
     }
     final isOnline = await probe.isOnline().catchError((_) => false);
     final online = _Candidate(AiMode.online, this.online);

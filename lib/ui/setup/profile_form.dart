@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../guide/edition_rule.dart';
+import '../../language.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
 import '../widgets/source_chip.dart';
@@ -115,22 +116,22 @@ class _ProfileFormState extends State<ProfileForm> {
       key: _formKey,
       child: StepLayout(
         stepLabel: widget.stepLabel,
-        heading: 'Om ert skyddsrum',
+        heading: tr('Om ert skyddsrum', 'About your shelter'),
         content: [
           _LabeledField(
-            label: 'Namn eller adress',
+            label: tr('Namn eller adress', 'Name or address'),
             child: TextFormField(
               key: ProfileForm.nameFieldKey,
               controller: _name,
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'T.ex. Källaren, Storgatan 4',
+              decoration: InputDecoration(
+                hintText: tr('T.ex. Källaren, Storgatan 4', 'E.g. The basement, Storgatan 4'),
               ),
             ),
           ),
           _LabeledField(
-            label: 'Antal platser',
+            label: tr('Antal platser', 'Number of places'),
             child: TextFormField(
               key: ProfileForm.placesFieldKey,
               controller: _places,
@@ -138,11 +139,11 @@ class _ProfileFormState extends State<ProfileForm> {
               textInputAction: TextInputAction.next,
               inputFormatters: [digitsOnly],
               validator: validatePlaces,
-              decoration: const InputDecoration(hintText: 'T.ex. 60'),
+              decoration: InputDecoration(hintText: tr('T.ex. 60', 'E.g. 60')),
             ),
           ),
           _LabeledField(
-            label: 'Byggår',
+            label: tr('Byggår', 'Build year'),
             child: TextFormField(
               key: ProfileForm.yearFieldKey,
               controller: _year,
@@ -155,19 +156,19 @@ class _ProfileFormState extends State<ProfileForm> {
               validator: (text) =>
                   _skipYearCheck ? null : validateConstructionYear(text),
               onFieldSubmitted: (_) => _submit(),
-              decoration: const InputDecoration(hintText: 'T.ex. 1972'),
+              decoration: InputDecoration(hintText: tr('T.ex. 1972', 'E.g. 1972')),
             ),
           ),
           if (widget.guessYearInForm) ...[
             _RuleSetInfo(year: int.tryParse(_year.text.trim())),
             OutlinedButton(
               onPressed: _guessYear,
-              child: const Text('Hjälp mig gissa byggåret'),
+              child: Text(tr('Hjälp mig gissa byggåret', 'Help me guess the build year')),
             ),
           ] else if (widget.onUnknownYear != null)
             OutlinedButton(
               onPressed: _unknownYear,
-              child: const Text('Vet inte byggåret'),
+              child: Text(tr('Vet inte byggåret', 'I do not know the build year')),
             ),
         ],
         actions: [
@@ -227,15 +228,19 @@ class _RuleSetInfo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Byggt enligt ${match.ruleSetName} (typ ${match.shelterType})',
+          tr('Byggt enligt ${match.ruleSetName} (typ ${match.shelterType})',
+              'Built to ${match.ruleSetName} (type ${match.shelterType})'),
           style: theme.textTheme.titleSmall,
         ),
         if (match.ambiguous)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Kontrollera – skiljer sig mellan årgångar '
-              '(${match.otherCandidate!.name} eller ${match.ruleSetName})',
+              tr(
+                  'Kontrollera – skiljer sig mellan årgångar '
+                      '(${match.otherCandidate!.name} eller ${match.ruleSetName})',
+                  'Check – differs between years '
+                      '(${match.otherCandidate!.name} or ${match.ruleSetName})'),
               style: theme.textTheme.bodySmall,
             ),
           ),
@@ -243,7 +248,7 @@ class _RuleSetInfo extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: SourceChip(
-            label: 'Källa: SK 16 · 1',
+            label: tr('Källa: SK 16 · 1', 'Source: SK 16 · 1'),
             onPressed: library == null
                 ? null
                 : () => Navigator.of(context).push(

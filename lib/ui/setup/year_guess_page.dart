@@ -5,6 +5,7 @@ import '../../agent/year_guess.dart';
 import '../../ai/analyzer.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
+import '../../language.dart';
 import '../ask/answer_view.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
@@ -21,27 +22,42 @@ Future<int?> pickYearWithGuess(BuildContext context) =>
     );
 
 abstract final class YearGuessTexts {
-  static const title = 'Gissa byggåret';
-  static const intro =
+  static String get title => tr('Gissa byggåret', 'Guess the build year');
+  static String get intro => tr(
       'Beskriv skyddsrummet eller lägg till bilder, till exempel av dörrar, '
-      'ventilation eller märkningar. Appen föreslår några årsintervall och '
-      'visar vad i källorna som pekar dit. Du väljer själv.';
-  static const describeHint = 'T.ex. tjock stålgasdörr, handdriven fläkt';
-  static const submit = 'Föreslå byggår';
-  static const loading = 'Letar i källorna …';
-  static const noGuesses =
+          'ventilation eller märkningar. Appen föreslår några årsintervall och '
+          'visar vad i källorna som pekar dit. Du väljer själv.',
+      'Describe the shelter or add pictures, for example of doors, '
+          'ventilation or markings. The app suggests a few year ranges and '
+          'shows what in the sources points there. You choose yourself.');
+  static String get describeHint => tr(
+      'T.ex. tjock stålgasdörr, handdriven fläkt',
+      'E.g. thick steel gas door, hand-driven fan');
+  static String get submit => tr('Föreslå byggår', 'Suggest build year');
+  static String get loading =>
+      tr('Letar i källorna …', 'Searching the sources …');
+  static String get noGuesses => tr(
       'Hittade inget i källorna som räcker för att föreslå ett byggår. '
-      'Beskriv mer eller lägg till bilder, eller ange byggåret själv.';
-  static const needInput = 'Beskriv skyddsrummet eller lägg till en bild.';
-  static const spans = 'Kontrollera – skiljer sig mellan årgångar';
-  static const noAi =
+          'Beskriv mer eller lägg till bilder, eller ange byggåret själv.',
+      'Found nothing in the sources that is enough to suggest a build year. '
+          'Describe more or add pictures, or enter the build year yourself.');
+  static String get needInput => tr(
+      'Beskriv skyddsrummet eller lägg till en bild.',
+      'Describe the shelter or add a picture.');
+  static String get spans => tr('Kontrollera – skiljer sig mellan årgångar',
+      'Check – differs between years');
+  static String get noAi => tr(
       'AI-gissning av byggåret är inte tillgänglig just nu. Du kan ange '
-      'byggåret själv eller hoppa över det och ange det senare under Mer.';
-  static const manualLabel = 'Byggår';
-  static const manualUse = 'Använd byggåret';
-  static const skip = 'Hoppa över';
-  static const pick = 'Välj det här';
-  static const readError = 'Kunde inte läsa bilden.';
+          'byggåret själv eller hoppa över det och ange det senare under Mer.',
+      'AI guessing of the build year is not available right now. You can '
+          'enter the build year yourself or skip it and enter it later under '
+          'More.');
+  static String get manualLabel => tr('Byggår', 'Build year');
+  static String get manualUse => tr('Använd byggåret', 'Use the build year');
+  static String get skip => tr('Hoppa över', 'Skip');
+  static String get pick => tr('Välj det här', 'Choose this');
+  static String get readError =>
+      tr('Kunde inte läsa bilden.', 'Could not read the picture.');
 }
 
 /// The flow behind "Vet inte byggåret" (Issue #10): describe or attach
@@ -112,12 +128,12 @@ class _YearGuessPageState extends State<YearGuessPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Ta foto'),
+              title: Text(tr('Ta foto', 'Take photo')),
               onTap: () => Navigator.pop(context, PhotoSource.camera),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Välj från galleriet'),
+              title: Text(tr('Välj från galleriet', 'Choose from the gallery')),
               onTap: () => Navigator.pop(context, PhotoSource.gallery),
             ),
           ],
@@ -135,7 +151,7 @@ class _YearGuessPageState extends State<YearGuessPage> {
       setState(() => _photos.add(AskPhoto(bytes: clean, mimeType: 'image/png')));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text(YearGuessTexts.readError)),
+        SnackBar(content: Text(YearGuessTexts.readError)),
       );
     }
   }
@@ -159,7 +175,8 @@ class _YearGuessPageState extends State<YearGuessPage> {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Något gick fel. Försök igen.');
+        setState(() => _error = tr('Något gick fel. Försök igen.',
+            'Something went wrong. Try again.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -182,8 +199,11 @@ class _YearGuessPageState extends State<YearGuessPage> {
     final error = validateConstructionYear(text);
     if (error != null || text.trim().isEmpty) {
       setState(() => _manualError = error ??
-          'Ange byggåret med fyra siffror, '
-              'mellan $firstConstructionYear och ${DateTime.now().year}.');
+          tr(
+              'Ange byggåret med fyra siffror, '
+                  'mellan $firstConstructionYear och ${DateTime.now().year}.',
+              'Enter the build year with four digits, '
+                  'between $firstConstructionYear and ${DateTime.now().year}.'));
       return;
     }
     Navigator.of(context).pop(int.parse(text.trim()));
@@ -206,8 +226,8 @@ class _YearGuessPageState extends State<YearGuessPage> {
           minLines: 3,
           maxLines: 6,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Beskrivning',
+          decoration: InputDecoration(
+            labelText: tr('Beskrivning', 'Description'),
             hintText: YearGuessTexts.describeHint,
             alignLabelWithHint: true,
           ),
@@ -228,7 +248,7 @@ class _YearGuessPageState extends State<YearGuessPage> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _busy ? null : _run,
-          child: const Text(YearGuessTexts.submit),
+          child: Text(YearGuessTexts.submit),
         ),
         if (_busy) ...[
           const SizedBox(height: 24),
@@ -240,7 +260,7 @@ class _YearGuessPageState extends State<YearGuessPage> {
       ],
     ];
     return Scaffold(
-      appBar: const ShelterAppBar(title: YearGuessTexts.title, showSymbol: false),
+      appBar: ShelterAppBar(title: YearGuessTexts.title, showSymbol: false),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: children),
       ),
@@ -258,7 +278,7 @@ class _YearGuessPageState extends State<YearGuessPage> {
       ],
       decoration: InputDecoration(
         labelText: YearGuessTexts.manualLabel,
-        hintText: 'T.ex. 1972',
+        hintText: tr('T.ex. 1972', 'E.g. 1972'),
         errorText: _manualError,
       ),
       onSubmitted: (_) => _useManual(),
@@ -266,12 +286,12 @@ class _YearGuessPageState extends State<YearGuessPage> {
     const SizedBox(height: 12),
     FilledButton(
       onPressed: _useManual,
-      child: const Text(YearGuessTexts.manualUse),
+      child: Text(YearGuessTexts.manualUse),
     ),
     const SizedBox(height: 8),
     TextButton(
       onPressed: () => Navigator.of(context).pop(),
-      child: const Text(YearGuessTexts.skip),
+      child: Text(YearGuessTexts.skip),
     ),
   ];
 
@@ -280,19 +300,22 @@ class _YearGuessPageState extends State<YearGuessPage> {
     if (result.guesses.isEmpty) {
       return [
         const SizedBox(height: 16),
-        const InfoBanner(YearGuessTexts.noGuesses),
+        InfoBanner(YearGuessTexts.noGuesses),
       ];
     }
     return [
       const SizedBox(height: 24),
       Text(
-        'Förslag',
+        tr('Förslag', 'Suggestions'),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       const SizedBox(height: 4),
       Text(
-        'Bibliotek ${result.libraryVersion}. Förslagen är gissningar, '
-        'inte ett besked.',
+        tr(
+            'Bibliotek ${result.libraryVersion}. Förslagen är gissningar, '
+                'inte ett besked.',
+            'Library ${result.libraryVersion}. The suggestions are guesses, '
+                'not a ruling.'),
         style: Theme.of(context).textTheme.bodySmall,
       ),
       for (final g in result.guesses) ...[
@@ -365,7 +388,7 @@ class YearGuessCard extends StatelessWidget {
             if (sets.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                'Regelverk: $sets',
+                tr('Regelverk: $sets', 'Regulations: $sets'),
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -439,7 +462,7 @@ class _PhotoRow extends StatelessWidget {
                 top: -8,
                 right: -8,
                 child: IconButton(
-                  tooltip: 'Ta bort bilden',
+                  tooltip: tr('Ta bort bilden', 'Remove the picture'),
                   iconSize: 16,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => onRemove(i),
@@ -451,7 +474,7 @@ class _PhotoRow extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onAdd,
           icon: const Icon(Icons.add_a_photo_outlined),
-          label: const Text('Lägg till bild'),
+          label: Text(tr('Lägg till bild', 'Add picture')),
         ),
       ],
     );

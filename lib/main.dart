@@ -25,6 +25,7 @@ import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
 import 'handover/handover.dart';
 import 'library/library.dart';
+import 'language.dart';
 import 'platform_features.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
@@ -56,6 +57,7 @@ void main() {
       final log = DiagLog.instance;
       installErrorHooks(log);
       await log.init();
+      await LanguageSettings.instance.load();
       await OnlineAiSettings.instance.load();
       unawaited(logAppStart(log));
       runApp(await createApp());
@@ -112,7 +114,7 @@ Future<Widget> createApp({
         documents: db.documents,
         pickers: equipmentPickers(),
         directory: await equipmentDirectory(),
-        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title)],
+        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title, enTitle: s.titleEn)],
       );
     } catch (e) {
       debugPrint('Could not set up Utrustning: $e');
@@ -485,6 +487,7 @@ class _ShelterAppState extends State<ShelterApp> {
     _model.addListener(_logModel);
     // Already done in main(); here for tests that build the app directly.
     OnlineAiSettings.instance.load();
+    LanguageSettings.instance.language.addListener(_languageChanged);
     _model.refresh();
     // Early, so the chip and the picker show the saved AI choice from the
     // start, before the library (and the analyzer) is ready.
@@ -507,11 +510,20 @@ class _ShelterAppState extends State<ShelterApp> {
     }
   }
 
+  /// A new language: the new locale for Flutter's own texts, and every
+  /// widget rebuilt for the app's own texts, on the screen the user is on.
+  void _languageChanged() {
+    if (!mounted) return;
+    setState(() {});
+    rebuildAllWidgets();
+  }
+
   @override
   void dispose() {
     for (final label in _summaryLabels) {
       DiagLog.instance.removeSummary(label);
     }
+    LanguageSettings.instance.language.removeListener(_languageChanged);
     _profile.dispose();
     _model.removeListener(_logModel);
     _model.removeListener(_refreshAi);
@@ -590,10 +602,11 @@ class _ShelterAppState extends State<ShelterApp> {
         child: MaterialApp(
           title: appTitle,
           debugShowCheckedModeBanner: false,
-          // The app is Swedish only: this also makes Flutter's own texts
-          // (tooltips, dialogs, date pickers) Swedish.
+          // The language chosen in the app (Swedish by default), never the
+          // phone's: this also sets Flutter's own texts (tooltips, dialogs,
+          // date pickers).
           locale: appLocale,
-          supportedLocales: const [appLocale],
+          supportedLocales: appLocales,
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: buildShelterTheme(),
           home:

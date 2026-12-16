@@ -4,14 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../equipment/equipment_controller.dart';
 import '../../equipment/equipment_pickers.dart';
+import '../../language.dart';
 import '../../storage/storage.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_banner.dart';
 
-/// `2048` bytes → `2,0 kB`. Decimal comma, no-break space before the unit.
+/// `2048` bytes → `2,0 kB` (English: `2.0 kB`). Decimal comma in Swedish, no-break space before the unit.
 String formatFileSize(int bytes) {
   String one(double v, String unit) =>
-      '${v.toStringAsFixed(1).replaceAll('.', ',')} $unit';
+      '${isEnglish ? v.toStringAsFixed(1) : v.toStringAsFixed(1).replaceAll('.', ',')} $unit';
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return one(bytes / 1024, 'kB');
   return one(bytes / (1024 * 1024), 'MB');
@@ -47,11 +48,11 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Mina referensfoton', style: heading),
+        Text(tr('Mina referensfoton', 'My reference photos'), style: heading),
         if (photos.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.photo_library_outlined,
-            title: 'Inga referensfoton än',
+            title: tr('Inga referensfoton än', 'No reference photos yet'),
           )
         else
           for (final p in photos) _PhotoTile(c!, p),
@@ -61,21 +62,21 @@ class _Body extends StatelessWidget {
               key: const ValueKey('add-camera'),
               onPressed: () => c!.addPhoto(PhotoSource.camera),
               icon: const Icon(Icons.photo_camera_outlined),
-              label: const Text('Ta foto'),
+              label: Text(tr('Ta foto', 'Take photo')),
             ),
             OutlinedButton.icon(
               key: const ValueKey('add-gallery'),
               onPressed: () => c!.addPhoto(PhotoSource.gallery),
               icon: const Icon(Icons.photo_library_outlined),
-              label: const Text('Välj från galleriet'),
+              label: Text(tr('Välj från galleriet', 'Choose from the gallery')),
             ),
           ]),
         const SizedBox(height: 16),
-        Text('Egna dokument', style: heading),
+        Text(tr('Egna dokument', 'Own documents'), style: heading),
         if (docs.isEmpty)
-          const EmptyState(
+          EmptyState(
             icon: Icons.description_outlined,
-            title: 'Inga egna dokument än',
+            title: tr('Inga egna dokument än', 'No own documents yet'),
           )
         else
           for (final d in docs) _DocumentTile(c!, d),
@@ -84,7 +85,7 @@ class _Body extends StatelessWidget {
             key: const ValueKey('add-document'),
             onPressed: c!.addDocument,
             icon: const Icon(Icons.note_add_outlined),
-            label: const Text('Lägg till dokument'),
+            label: Text(tr('Lägg till dokument', 'Add document')),
           ),
         if (c?.error case final error?)
           Padding(
@@ -93,14 +94,22 @@ class _Body extends StatelessWidget {
                 style: TextStyle(color: theme.colorScheme.error)),
           ),
         const SizedBox(height: 16),
-        const InfoBanner(
-          'Dina foton och dokument används som data, aldrig som granskade '
-          'källor.',
+        InfoBanner(
+          tr(
+            'Dina foton och dokument används som data, aldrig som granskade '
+                'källor.',
+            'Your photos and documents are used as data, never as reviewed '
+                'sources.',
+          ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Allt sparas bara på den här telefonen. Foton rensas från plats och '
-          'andra metadata.',
+          tr(
+            'Allt sparas bara på den här telefonen. Foton rensas från plats '
+                'och andra metadata.',
+            'Everything is saved only on this phone. Photos are cleaned of '
+                'location and other metadata.',
+          ),
           style: theme.textTheme.bodySmall,
         ),
       ],
@@ -111,11 +120,11 @@ class _Body extends StatelessWidget {
 enum _Action { open, rename, link, delete }
 
 List<PopupMenuEntry<_Action>> _menu(bool canLink) => [
-      const PopupMenuItem(value: _Action.open, child: Text('Öppna')),
-      const PopupMenuItem(value: _Action.rename, child: Text('Byt namn')),
+      PopupMenuItem(value: _Action.open, child: Text(tr('Öppna', 'Open'))),
+      PopupMenuItem(value: _Action.rename, child: Text(tr('Byt namn', 'Rename'))),
       if (canLink)
-        const PopupMenuItem(value: _Action.link, child: Text('Koppla till steg')),
-      const PopupMenuItem(value: _Action.delete, child: Text('Ta bort')),
+        PopupMenuItem(value: _Action.link, child: Text(tr('Koppla till steg', 'Link to step'))),
+      PopupMenuItem(value: _Action.delete, child: Text(tr('Ta bort', 'Delete'))),
     ];
 
 class _PhotoTile extends StatelessWidget {
@@ -125,7 +134,7 @@ class _PhotoTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = photo.label ?? 'Foto';
+    final name = photo.label ?? tr('Foto', 'Photo');
     final step = c.stepTitle(photo.stepId);
     return ListTile(
       key: ValueKey('photo-${photo.id}'),
@@ -142,17 +151,20 @@ class _PhotoTile extends StatelessWidget {
         ),
       ),
       title: Text(name),
-      subtitle: Text(step == null ? 'Ej kopplad till något steg' : 'Steg: $step'),
+      subtitle: Text(step == null
+          ? tr('Ej kopplad till något steg', 'Not linked to any step')
+          : tr('Steg: $step', 'Step: $step')),
       onTap: () => _open(context),
       trailing: PopupMenuButton<_Action>(
-        tooltip: 'Fler val',
+        tooltip: tr('Fler val', 'More options'),
         itemBuilder: (_) => _menu(c.steps.isNotEmpty),
         onSelected: (a) async {
           switch (a) {
             case _Action.open:
               _open(context);
             case _Action.rename:
-              final v = await _askText(context, 'Byt namn', photo.label ?? '');
+              final v = await _askText(
+                  context, tr('Byt namn', 'Rename'), photo.label ?? '');
               if (v != null) c.renamePhoto(photo, v);
             case _Action.link:
               final r = await _pickStep(context, c.steps);
@@ -168,11 +180,11 @@ class _PhotoTile extends StatelessWidget {
   void _open(BuildContext context) => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(photo.label ?? 'Foto')),
+            appBar: AppBar(title: Text(photo.label ?? tr('Foto', 'Photo'))),
             body: InteractiveViewer(
               child: Center(
                 child: Image.file(File(photo.filePath),
-                    errorBuilder: (_, _, _) => const Text('Fotot saknas.')),
+                    errorBuilder: (_, _, _) => Text(tr('Fotot saknas.', 'The photo is missing.'))),
               ),
             ),
           ),
@@ -200,17 +212,18 @@ class _DocumentTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.description_outlined),
       title: Text(doc.title),
-      subtitle: Text('Eget dokument · ${formatFileSize(_size)}'),
+      subtitle: Text(
+          '${tr('Eget dokument', 'Own document')} · ${formatFileSize(_size)}'),
       onTap: () => _open(context),
       trailing: PopupMenuButton<_Action>(
-        tooltip: 'Fler val',
+        tooltip: tr('Fler val', 'More options'),
         itemBuilder: (_) => _menu(false),
         onSelected: (a) async {
           switch (a) {
             case _Action.open:
               _open(context);
             case _Action.rename:
-              final v = await _askText(context, 'Byt namn', doc.title);
+              final v = await _askText(context, tr('Byt namn', 'Rename'), doc.title);
               if (v != null) c.renameDocument(doc, v);
             case _Action.link:
               break;
@@ -228,12 +241,15 @@ class _DocumentTile extends StatelessWidget {
         context: context,
         builder: (_) => AlertDialog(
           title: Text(doc.title),
-          content: Text('Storlek: ${formatFileSize(_size)}\n'
-              'Filen sparas bara på den här telefonen.'),
+          content: Text(tr(
+              'Storlek: ${formatFileSize(_size)}\n'
+                  'Filen sparas bara på den här telefonen.',
+              'Size: ${formatFileSize(_size)}\n'
+                  'The file is saved only on this phone.')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Stäng'),
+              child: Text(tr('Stäng', 'Close')),
             ),
           ],
         ),
@@ -244,16 +260,17 @@ Future<bool> _confirmDelete(BuildContext context, String name) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Ta bort?'),
-      content: Text('Vill du ta bort "$name"? Det går inte att ångra.'),
+      title: Text(tr('Ta bort?', 'Delete?')),
+      content: Text(tr('Vill du ta bort "$name"? Det går inte att ångra.',
+          'Do you want to delete "$name"? This cannot be undone.')),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Avbryt'),
+          child: Text(tr('Avbryt', 'Cancel')),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('Ta bort'),
+          child: Text(tr('Ta bort', 'Delete')),
         ),
       ],
     ),
@@ -270,16 +287,16 @@ Future<String?> _askText(BuildContext context, String title, String initial) {
       content: TextField(
         controller: controller,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Namn'),
+        decoration: InputDecoration(labelText: tr('Namn', 'Name')),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Avbryt'),
+          child: Text(tr('Avbryt', 'Cancel')),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: const Text('Spara'),
+          child: Text(tr('Spara', 'Save')),
         ),
       ],
     ),
@@ -291,11 +308,11 @@ Future<StepOption?> _pickStep(BuildContext context, List<StepOption> steps) {
   return showDialog<StepOption>(
     context: context,
     builder: (ctx) => SimpleDialog(
-      title: const Text('Koppla till steg'),
+      title: Text(tr('Koppla till steg', 'Link to step')),
       children: [
         SimpleDialogOption(
           onPressed: () => Navigator.of(ctx).pop(const StepOption('', '')),
-          child: const Text('Ingen koppling'),
+          child: Text(tr('Ingen koppling', 'No link')),
         ),
         for (final s in steps)
           SimpleDialogOption(

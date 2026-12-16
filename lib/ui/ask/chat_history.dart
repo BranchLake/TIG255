@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../agent/agent_answer.dart';
+import '../../language.dart';
 import '../../storage/storage.dart';
 
 /// A saved turn, read back for the chat.
@@ -177,8 +178,9 @@ class ChatHistoryScope extends InheritedWidget {
       history.store != oldWidget.history.store;
 }
 
-/// Swedish date for the history list: "I dag 14:05", "I går 09:30",
-/// "3 dec. 14:05" this year, else "3 dec. 2025".
+/// Date for the history list, in the app's language: "I dag 14:05",
+/// "I går 09:30", "3 dec. 14:05" this year, else "3 dec. 2025"; in English
+/// "Today 14:05", "Yesterday 09:30", "3 Dec 14:05", "3 Dec 2025".
 String formatChatDate(DateTime time, {DateTime? now}) {
   final t = time.toLocal();
   final n = (now ?? DateTime.now()).toLocal();
@@ -187,12 +189,16 @@ String formatChatDate(DateTime time, {DateTime? now}) {
   final day = DateTime(t.year, t.month, t.day);
   final today = DateTime(n.year, n.month, n.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'I dag $clock';
-  if (diff == 1) return 'I går $clock';
-  const months = [
+  if (diff == 0) return '${tr('I dag', 'Today')} $clock';
+  if (diff == 1) return '${tr('I går', 'Yesterday')} $clock';
+  const sv = [
     'jan.', 'feb.', 'mars', 'apr.', 'maj', 'juni',
     'juli', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.',
   ];
-  final date = '${t.day} ${months[t.month - 1]}';
+  const en = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  final date = '${t.day} ${(isEnglish ? en : sv)[t.month - 1]}';
   return t.year == n.year ? '$date $clock' : '$date ${t.year}';
 }

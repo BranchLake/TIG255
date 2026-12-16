@@ -2,6 +2,8 @@
 // a direct dependency here so its foreground settings can be applied.
 import 'package:background_downloader/background_downloader.dart';
 
+import '../language.dart';
+
 /// Makes flutter_edge_ai's downloads run as an Android foreground service
 /// with a notification. flutter_edge_ai only offers that switch for LLM
 /// installs (`foreground: true`); the embedder builder has none, so the
@@ -16,7 +18,10 @@ Future<void> enableForegroundDownloads() async {
     );
     downloader.configureNotificationForGroup(
       'smart_downloads',
-      running: const TaskNotification('Laddar ner modellen', '{filename}'),
+      running: TaskNotification(
+        tr('Laddar ner modellen', 'Downloading the model'),
+        '{filename}',
+      ),
       progressBar: true,
     );
     await downloader.permissions

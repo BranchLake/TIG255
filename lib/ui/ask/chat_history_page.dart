@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../../storage/storage.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/shelter_app_bar.dart';
@@ -24,34 +25,49 @@ class ChatHistoryPage extends StatefulWidget {
   /// "Now" for the dates. For tests and screenshots.
   final DateTime Function()? now;
 
-  static const title = 'Historik';
-  static const pinnedHeading = 'Fästa';
-  static const otherHeading = 'Tidigare';
-  static const emptyTitle = 'Ingen historik ännu';
-  static const emptyMessage =
-      'Dina frågor och svar sparas här, bara på telefonen. Ställ en fråga '
-      'under Fråga så visas konversationen här.';
-  static const pin = 'Fäst';
-  static const unpin = 'Lossa';
-  static const rename = 'Byt namn';
-  static const delete = 'Radera';
-  static const deleteAll = 'Radera all historik';
-  static const menuTooltip = 'Fler val';
-  static const cancel = 'Avbryt';
-  static const save = 'Spara';
-  static const renameLabel = 'Namn på konversationen';
-  static const deleteTitle = 'Radera konversationen?';
-  static const deleteAllTitle = 'Radera all historik?';
-  static const deleteAllMessage =
-      'Alla sparade konversationer och deras foton tas bort från telefonen. '
-      'Det går inte att ångra.';
-  static const deleted = 'Konversationen är raderad.';
-  static const allDeleted = 'All historik är raderad.';
-  static const failed = 'Det gick inte att spara ändringen.';
+  static String get title => tr('Historik', 'History');
+  static String get pinnedHeading => tr('Fästa', 'Pinned');
+  static String get otherHeading => tr('Tidigare', 'Earlier');
+  static String get emptyTitle => tr('Ingen historik ännu', 'No history yet');
+  static String get emptyMessage => tr(
+    'Dina frågor och svar sparas här, bara på telefonen. Ställ en fråga '
+        'under Fråga så visas konversationen här.',
+    'Your questions and answers are saved here, only on the phone. Ask a '
+        'question under Ask and the conversation shows up here.',
+  );
+  static String get pin => tr('Fäst', 'Pin');
+  static String get unpin => tr('Lossa', 'Unpin');
+  static String get rename => tr('Byt namn', 'Rename');
+  static String get delete => tr('Radera', 'Delete');
+  static String get deleteAll => tr('Radera all historik', 'Delete all history');
+  static String get menuTooltip => tr('Fler val', 'More options');
+  static String get cancel => tr('Avbryt', 'Cancel');
+  static String get save => tr('Spara', 'Save');
+  static String get renameLabel =>
+      tr('Namn på konversationen', 'Name of the conversation');
+  static String get deleteTitle =>
+      tr('Radera konversationen?', 'Delete the conversation?');
+  static String get deleteAllTitle =>
+      tr('Radera all historik?', 'Delete all history?');
+  static String get deleteAllMessage => tr(
+    'Alla sparade konversationer och deras foton tas bort från telefonen. '
+        'Det går inte att ångra.',
+    'All saved conversations and their photos are removed from the phone. '
+        'This cannot be undone.',
+  );
+  static String get deleted =>
+      tr('Konversationen är raderad.', 'The conversation is deleted.');
+  static String get allDeleted =>
+      tr('All historik är raderad.', 'All history is deleted.');
+  static String get failed =>
+      tr('Det gick inte att spara ändringen.', 'The change could not be saved.');
 
-  static String deleteMessage(String title) =>
-      '”$title” och dess foton tas bort från telefonen. Det går inte att '
-      'ångra.';
+  static String deleteMessage(String title) => tr(
+    '”$title” och dess foton tas bort från telefonen. Det går inte att '
+        'ångra.',
+    '“$title” and its photos are removed from the phone. This cannot be '
+        'undone.',
+  );
 
   @override
   State<ChatHistoryPage> createState() => _ChatHistoryPageState();
@@ -139,11 +155,11 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(ChatHistoryPage.cancel),
+            child: Text(ChatHistoryPage.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(ChatHistoryPage.delete),
+            child: Text(ChatHistoryPage.delete),
           ),
         ],
       ),
@@ -188,15 +204,15 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
     final pinned = [for (final c in _items) if (c.pinned) c];
     final other = [for (final c in _items) if (!c.pinned) c];
     return Scaffold(
-      appBar: const ShelterAppBar(
+      appBar: ShelterAppBar(
         title: ChatHistoryPage.title,
         showSymbol: false,
       ),
       body: _items.isEmpty
           ? ListView(
               padding: const EdgeInsets.all(16),
-              children: const [
-                SizedBox(height: 32),
+              children: [
+                const SizedBox(height: 32),
                 EmptyState(
                   icon: Icons.history,
                   title: ChatHistoryPage.emptyTitle,
@@ -209,10 +225,10 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 if (pinned.isNotEmpty) ...[
-                  const _Heading(ChatHistoryPage.pinnedHeading),
+                  _Heading(ChatHistoryPage.pinnedHeading),
                   for (final c in pinned) _tile(c),
                   if (other.isNotEmpty)
-                    const _Heading(ChatHistoryPage.otherHeading),
+                    _Heading(ChatHistoryPage.otherHeading),
                 ],
                 for (final c in other) _tile(c),
                 const Divider(height: 32),
@@ -228,7 +244,7 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
                       ),
                       onPressed: _deleteAll,
                       icon: const Icon(Icons.delete_sweep_outlined),
-                      label: const Text(ChatHistoryPage.deleteAll),
+                      label: Text(ChatHistoryPage.deleteAll),
                     ),
                   ),
                 ),
@@ -243,7 +259,9 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
     final subtitle = c.preview.isEmpty ? date : '$date · ${c.preview}';
     return Semantics(
       key: ValueKey('chat-history-${c.id}'),
-      label: c.pinned ? 'Fäst konversation' : 'Konversation',
+      label: c.pinned
+            ? tr('Fäst konversation', 'Pinned conversation')
+            : tr('Konversation', 'Conversation'),
       child: ListTile(
         minVerticalPadding: 8,
         selected: c.id == widget.currentId,
@@ -323,13 +341,13 @@ class _RenameDialogState extends State<_RenameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text(ChatHistoryPage.rename),
+      title: Text(ChatHistoryPage.rename),
       content: TextField(
         key: const ValueKey('chat-rename-field'),
         controller: _text,
         autofocus: true,
         maxLength: 80,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: ChatHistoryPage.renameLabel,
         ),
         onSubmitted: (v) => Navigator.pop(context, v),
@@ -337,11 +355,11 @@ class _RenameDialogState extends State<_RenameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(ChatHistoryPage.cancel),
+          child: Text(ChatHistoryPage.cancel),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _text.text),
-          child: const Text(ChatHistoryPage.save),
+          child: Text(ChatHistoryPage.save),
         ),
       ],
     );
