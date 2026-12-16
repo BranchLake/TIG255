@@ -386,6 +386,10 @@ class _ShelterAppState extends State<ShelterApp> {
     );
   }
 
+  /// Keeps the app's state (the open tab, pushed screens, what was typed)
+  /// when [HandoverScope] is put around it once the library has loaded.
+  final _appKey = GlobalKey();
+
   Widget _build(BuildContext context) {
     final app = _appScope(context);
     final content = _guide.content;
@@ -421,6 +425,7 @@ class _ShelterAppState extends State<ShelterApp> {
     final analyzer = _analyzer();
     final library = _guide.content?.library;
     return CameraScope(
+      key: _appKey,
       index: _index(),
       ownPhotos: _ownPhotoIndex(),
       pickers: _cameraPickers,

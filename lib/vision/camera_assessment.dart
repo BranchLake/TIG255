@@ -33,10 +33,10 @@ abstract final class CameraAssessment {
           '${(m.caption ?? '').trim().isEmpty ? '' : ' (${m.caption!.trim()})'}'
           ', avsnitt ${m.sectionId}, ${m.level.label}');
     }
-    final step = stepTitle == null ? 'steget' : 'steget "$stepTitle"';
+    final step = stepTitle == null ? '' : ' för steget "$stepTitle"';
     return AskRequest(
       question:
-          'Bedöm användarens foto mot källorna för $step. Hämta avsnitten '
+          'Bedöm användarens foto mot källorna$step. Hämta avsnitten '
           '(${matches.map((m) => m.sectionId).toSet().join(', ')}) med '
           'get_section, jämför fotot med bibliotekets bilder och förklara '
           'vad källorna kräver och vad i fotot som liknar eller skiljer sig. '
