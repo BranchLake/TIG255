@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/analyzer.dart';
 import 'package:shelter/ai/online_ai.dart';
 
@@ -203,6 +204,41 @@ void main() {
       expect(junk.choice.value, OnlineAiChoice.auto);
     });
 
+    test('staleChoice: the saved service lost its key, another has one',
+        () {
+      OnlineAiSettings keys({required bool gemini, required bool groq}) =>
+          OnlineAiSettings(store: _MemStore(), hasGemini: gemini, hasGroq: groq);
+
+      final onlyGroq = keys(gemini: false, groq: true);
+      expect(onlyGroq.staleChoice, isNull); // Automatiskt still works
+      onlyGroq.choice.value = OnlineAiChoice.groq;
+      expect(onlyGroq.staleChoice, isNull);
+      onlyGroq.choice.value = OnlineAiChoice.gemini;
+      expect(onlyGroq.staleChoice, OnlineAiChoice.gemini);
+
+      final onlyGemini = keys(gemini: true, groq: false)
+        ..choice.value = OnlineAiChoice.groq;
+      expect(onlyGemini.staleChoice, OnlineAiChoice.groq);
+
+      // No key at all is not "stale": the plain no-key text applies.
+      final none = keys(gemini: false, groq: false)
+        ..choice.value = OnlineAiChoice.gemini;
+      expect(none.staleChoice, isNull);
+    });
+
+    test('stale-key texts name the service', () {
+      expect(
+        OnlineAiSettings.staleWarning(OnlineAiChoice.gemini),
+        'Gemini saknar nyckel i den här versionen av appen. '
+        'Välj en annan tjänst.',
+      );
+      expect(
+        OnlineAiSettings.staleReason(OnlineAiChoice.groq),
+        'Den valda online-tjänsten (Groq) saknar nyckel. '
+        'Byt under Mer, Online-tjänst.',
+      );
+    });
+
     test('a service can be chosen only with its key', () {
       final onlyGroq = OnlineAiSettings(
         store: _MemStore(),
@@ -215,7 +251,7 @@ void main() {
     });
   });
 
-  group('Mer → Online-AI', () {
+  group('Mer → Online-tjänst', () {
     Future<_MemStore> openMer(
       WidgetTester tester, {
       bool hasGemini = true,
@@ -240,7 +276,7 @@ void main() {
     testWidgets('choosing Groq is shown and saved', (tester) async {
       final store = await openMer(tester);
       expect(find.text('Automatiskt'), findsOneWidget);
-      await tester.tap(find.text('Online-AI'));
+      await tester.tap(find.widgetWithText(ListTile, 'Online-tjänst'));
       await tester.pumpAndSettle();
       expect(
         find.text('Groq för textfrågor, Gemini för frågor med bild'),
@@ -255,7 +291,7 @@ void main() {
 
     testWidgets('a service without a key is greyed out', (tester) async {
       await openMer(tester, hasGemini: false);
-      await tester.tap(find.text('Online-AI'));
+      await tester.tap(find.widgetWithText(ListTile, 'Online-tjänst'));
       await tester.pumpAndSettle();
       expect(find.text(OnlineAiSettings.noKeyReason), findsOneWidget);
     });
@@ -263,6 +299,58 @@ void main() {
     testWidgets('no key at all: the row says Saknas', (tester) async {
       await openMer(tester, hasGemini: false, hasGroq: false);
       expect(find.text('Saknas'), findsOneWidget);
+      expect(
+        find.text('Saknar nyckel i den här versionen av appen.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Välj en annan tjänst'), findsNothing);
+    });
+
+    testWidgets('saved Gemini, only a Groq key: the row warns until '
+        'another service is chosen', (tester) async {
+      const warning = 'Gemini saknar nyckel i den här versionen av appen. '
+          'Välj en annan tjänst.';
+      final store = _MemStore('gemini');
+      OnlineAiSettings.instance = OnlineAiSettings(
+        store: store,
+        hasGemini: false,
+        hasGroq: true,
+      );
+      addTearDown(() => OnlineAiSettings.instance = OnlineAiSettings());
+      await OnlineAiSettings.instance.load();
+      await pumpShelterApp(
+        tester,
+        database: openTestDatabase(profile: completedProfile),
+      );
+      await tester.tap(find.text('Mer'));
+      await tester.pumpAndSettle();
+
+      final row = find.widgetWithText(ListTile, 'Online-tjänst');
+      expect(
+        find.descendant(of: row, matching: find.text('Gemini')),
+        findsOneWidget,
+        reason: 'the saved choice is shown, not silently changed',
+      );
+      final text = tester.widget<Text>(
+        find.descendant(of: row, matching: find.text(warning)),
+      );
+      final context = tester.element(row);
+      expect(text.style?.color, Theme.of(context).colorScheme.error);
+      expect(store.saved, 'gemini');
+
+      // In the dialog Gemini is greyed out with the no-key text.
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      final gemini = tester.widget<RadioListTile<OnlineAiChoice>>(
+        find.widgetWithText(RadioListTile<OnlineAiChoice>, 'Gemini'),
+      );
+      expect(gemini.enabled, isFalse);
+      expect(find.text(OnlineAiSettings.noKeyReason), findsOneWidget);
+
+      await tester.tap(find.text('Groq'));
+      await tester.pumpAndSettle();
+      expect(store.saved, 'groq');
+      expect(find.text(warning), findsNothing);
     });
   });
 }

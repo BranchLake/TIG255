@@ -111,7 +111,7 @@ void main() {
         'Överlämning med QR',
         'Språk',
         'AI-läge',
-        'Online-AI',
+        'Online-tjänst',
         'AI-minne (offline)',
         'Tankenivå',
         'Modellstatus',

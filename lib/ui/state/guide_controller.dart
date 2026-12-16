@@ -126,6 +126,21 @@ class GuideController extends ChangeNotifier {
     return true;
   }
 
+  /// Unticks every step and saves it with one database write. Returns
+  /// false (and changes nothing) if the write fails. Only the ticks are
+  /// cleared: the profile, media and documents stay.
+  bool resetAll() {
+    try {
+      _progress.clear();
+    } catch (e) {
+      debugPrint('Could not reset progress: $e');
+      return false;
+    }
+    _done.clear();
+    notifyListeners();
+    return true;
+  }
+
   @override
   void dispose() {
     _disposed = true;

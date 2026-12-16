@@ -3,8 +3,8 @@
 Ask a question about preparing your shelter. The answer comes from the handbooks in the app and shows where it says so.
 
 ## Before you start
-- Online it uses the Gemini AI (a key must be built into the app). Offline it uses the Gemma model on the phone (ARM64 phone, model downloaded). The chip at the top shows **Online-AI**, **AI på telefonen** or **Ingen AI**.
-- With no AI you see **Ingen AI är tillgänglig just nu. Guiden fungerar ändå.**
+- Online it uses the service chosen in **Mer** → **Online-tjänst** (Online service): Gemini or Groq (a key must be built into the app). Offline it uses the Gemma model on the phone (ARM64 phone, model downloaded). The chip at the top shows **Online-AI**, **AI på telefonen** or **Ingen AI**. Tap the chip to choose the AI mode; see [Choosing the AI mode](ai-mode.md).
+- When no AI can answer, a banner at the top says why, and sending and **Försök igen** (Try again) are greyed out. See "If something goes wrong" below.
 
 ## Step by step
 
@@ -24,8 +24,11 @@ The answer is marked **AI-genererat svar** (AI-generated answer). It has **Ordag
 - **Det här kan appen inte hjälpa till med** (The app can't help with this): questions about changing the structure are refused; **Läs mer i källorna** points to the sources.
 - Off-topic questions: "Fråga om att iordningställa ert skyddsrum, till exempel utrustning, ventilation eller vad som ska göras först."
 - **Källorna säger olika** (The sources disagree): both views are shown.
-- **Online-AI är inte tillgänglig just nu. Guiden fungerar som vanligt, också utan internet.**
-- **Svar från AI på telefonen (offline). Online-AI kunde inte nås.** / **Svar från online-AI. AI på telefonen kunde inte svara.** The app switched AI and tells you which one answered.
+- **AI är avstängd (Ingen AI). Guiden och källorna fungerar som vanligt.** (AI is turned off.) You picked **Ingen AI**. Tap the chip and pick **Automatiskt** to ask again.
+- **Ingen internetanslutning. Online-AI kan inte användas just nu. Guiden fungerar ändå.** You picked **Online-AI** and there is no internet. Connect, or pick another mode.
+- **Ingen AI är tillgänglig just nu. Guiden fungerar ändå.** Neither AI can answer right now. The guide works without AI.
+- **Online-AI är inte tillgänglig just nu. Guiden fungerar som vanligt, också utan internet.** The app has no AI set up at all.
+- **Svar från AI på telefonen (offline). Online-AI kunde inte nås.** With **Automatiskt**, the online AI failed, so the phone answered instead and the app tells you so.
 - **Kunde inte läsa bilden.** The photo could not be read.
 
 ## Good to know

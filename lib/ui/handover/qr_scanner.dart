@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../platform_features.dart';
+
 /// Why the camera could not scan.
 enum QrScanProblem { permissionDenied, unavailable }
 
@@ -14,12 +16,19 @@ typedef QrScannerBuilder =
       ValueChanged<QrScanProblem> onProblem,
     );
 
-/// The camera scanner (needs a device).
+/// The camera scanner (needs a device). Where the platform can't scan
+/// (Windows), it reports [QrScanProblem.unavailable] at once.
 Widget cameraScannerBuilder(
   BuildContext context,
   ValueChanged<String> onCode,
   ValueChanged<QrScanProblem> onProblem,
 ) {
+  if (!PlatformFeatures.qrScanner) {
+    return _ReportProblem(
+      problem: QrScanProblem.unavailable,
+      onProblem: onProblem,
+    );
+  }
   return MobileScanner(
     onDetect: (capture) {
       for (final b in capture.barcodes) {

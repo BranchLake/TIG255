@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
 import '../../language.dart';
+import '../../platform_features.dart';
 import '../widgets/shelter_app_bar.dart';
 
 /// `Sida 3 av 120`.
@@ -12,6 +13,9 @@ String pageIndicatorLabel(int page, int? total) =>
 
 /// Reads one of the bundled official PDFs in its original form, offline:
 /// scroll through the pages, pinch to zoom. [initialPage] is 1-based.
+///
+/// On Windows, where pdfx has no pinch viewer, it shows one page at a
+/// time: scroll or swipe to the next, and zoom in on the page.
 class PdfReaderPage extends StatefulWidget {
   const PdfReaderPage({
     super.key,
@@ -32,15 +36,57 @@ class PdfReaderPage extends StatefulWidget {
 }
 
 class _PdfReaderPageState extends State<PdfReaderPage> {
-  late final PdfControllerPinch _controller = PdfControllerPinch(
-    document: PdfDocument.openAsset(widget.assetPath),
-    initialPage: widget.initialPage < 1 ? 1 : widget.initialPage,
-  );
+  int get _firstPage => widget.initialPage < 1 ? 1 : widget.initialPage;
+
+  late final PdfControllerPinch? _pinch = PlatformFeatures.pinchPdfViewer
+      ? PdfControllerPinch(
+          document: PdfDocument.openAsset(widget.assetPath),
+          initialPage: _firstPage,
+        )
+      : null;
+
+  late final PdfController? _paged = _pinch == null
+      ? PdfController(
+          document: PdfDocument.openAsset(widget.assetPath),
+          initialPage: _firstPage,
+        )
+      : null;
+
+  BasePdfController get _controller => (_pinch ?? _paged)!;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _pinch?.dispose();
+    _paged?.dispose();
     super.dispose();
+  }
+
+  static Widget _error(BuildContext context, Exception error) => Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(PdfReaderPage.errorText),
+        ),
+      );
+
+  Widget _viewer() {
+    final pinch = _pinch;
+    if (pinch != null) {
+      return PdfViewPinch(
+        controller: pinch,
+        builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
+          options: const DefaultBuilderOptions(),
+          errorBuilder: _error,
+        ),
+      );
+    }
+    return PdfView(
+      controller: _paged!,
+      scrollDirection: Axis.vertical,
+      builders: PdfViewBuilders<DefaultBuilderOptions>(
+        options: const DefaultBuilderOptions(),
+        errorBuilder: _error,
+      ),
+    );
   }
 
   @override
@@ -50,20 +96,7 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
       appBar: ShelterAppBar(title: widget.title, showSymbol: false),
       body: Column(
         children: [
-          Expanded(
-            child: PdfViewPinch(
-              controller: _controller,
-              builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
-                options: const DefaultBuilderOptions(),
-                errorBuilder: (_, _) => Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(PdfReaderPage.errorText),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          Expanded(child: _viewer()),
           Material(
             color: theme.colorScheme.surfaceContainer,
             child: SafeArea(

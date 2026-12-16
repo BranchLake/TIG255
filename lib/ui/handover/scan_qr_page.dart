@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../handover/handover.dart';
 import '../../language.dart';
+import '../../platform_features.dart';
 import '../../storage/storage.dart';
 import 'handover_scope.dart';
 import 'qr_scanner.dart';
@@ -61,7 +62,11 @@ class _ScanQrPageState extends State<ScanQrPage> {
       if (problem == QrScanProblem.permissionDenied) {
         _phase = _Phase.permissionDenied;
       } else {
-        _error = tr('Kameran kunde inte startas.', 'The camera could not be started.');
+        _error = PlatformFeatures.qrScanner
+            ? tr('Kameran kunde inte startas.',
+                'The camera could not be started.')
+            : tr('Att skanna QR-koder stöds inte på den här enheten.',
+                'Scanning QR codes is not supported on this device.');
         _phase = _Phase.error;
       }
     });

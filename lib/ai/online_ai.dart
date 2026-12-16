@@ -10,7 +10,7 @@ import 'gemini/gemini_engine.dart';
 import 'groq/groq_config.dart';
 import 'groq/groq_engine.dart';
 
-/// Which service answers online. The user's choice in Mer → Online-AI.
+/// Which service answers online. The user's choice in Mer → Online-tjänst.
 enum OnlineAiChoice {
   /// Groq for text questions (search and answer), Gemini for questions
   /// with a photo. Gemini also takes over a text step Groq can't answer.
@@ -29,7 +29,7 @@ abstract interface class OnlineAiStore {
   Future<void> write(String choice);
 }
 
-/// The "Online-AI" setting (Mer), kept on the phone, plus which services
+/// The "Online-tjänst" setting (Mer), kept on the phone, plus which services
 /// have a key in this build.
 class OnlineAiSettings {
   OnlineAiSettings({OnlineAiStore? store, bool? hasGemini, bool? hasGroq})
@@ -100,9 +100,36 @@ class OnlineAiSettings {
     ),
   };
 
+  /// The saved choice when it names a service this build has no key for
+  /// while another service does have one, e.g. Gemini was saved and a newer
+  /// build only has a Groq key. Null otherwise, also when no service has a
+  /// key at all. The choice is never changed here: the user picks again.
+  OnlineAiChoice? get staleChoice {
+    final c = choice.value;
+    return hasAnyKey && !canChoose(c) ? c : null;
+  }
+
+  /// Why a service can't be used: this build has no key for it. The one
+  /// text for a missing online key, in Mer and in the AI-läge picker.
   static String get noKeyReason => tr(
     'Saknar nyckel i den här versionen av appen.',
     'No key in this version of the app.',
+  );
+
+  /// Mer's warning when the saved service has lost its key ([staleChoice]).
+  static String staleWarning(OnlineAiChoice c) => tr(
+    '${label(c)} saknar nyckel i den här versionen av appen. '
+        'Välj en annan tjänst.',
+    '${label(c)} has no key in this version of the app. '
+        'Choose another service.',
+  );
+
+  /// The AI-läge picker's reason for Online-AI when [staleChoice] is set.
+  static String staleReason(OnlineAiChoice c) => tr(
+    'Den valda online-tjänsten (${label(c)}) saknar nyckel. '
+        'Byt under Mer, Online-tjänst.',
+    'The chosen online service (${label(c)}) has no key. '
+        'Change it under More, Online service.',
   );
 }
 

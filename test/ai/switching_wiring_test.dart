@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Auto'), findsOneWidget);
     await tester.tap(find.text('AI-läge'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Endast på telefonen'));
+    await tester.tap(find.text('AI på telefonen').last);
     await tester.pumpAndSettle();
     expect(s.preference.value, AiModePreference.onDeviceOnly);
     await s.refresh();
