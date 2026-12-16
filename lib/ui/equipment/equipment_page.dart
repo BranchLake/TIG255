@@ -17,9 +17,9 @@ String formatFileSize(int bytes) {
   return one(bytes / (1024 * 1024), 'MB');
 }
 
-/// The Utrustning tab (Figma 4.1): the user's reference photos and own
-/// documents, stored on the phone only. Without a [controller] (storage
-/// unavailable) it shows the empty page.
+/// The user's reference photos and own documents (Figma 4.1, the lower part
+/// of the Dokument tab), stored on the phone only. Without a [controller]
+/// (storage unavailable) it shows the empty page.
 class EquipmentPage extends StatelessWidget {
   const EquipmentPage({super.key, this.controller});
 
@@ -28,7 +28,7 @@ class EquipmentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    if (c == null) return const _Body(null);
+    if (c == null) return _Body(null);
     return ListenableBuilder(listenable: c, builder: (_, _) => _Body(c));
   }
 }

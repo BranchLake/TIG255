@@ -63,7 +63,7 @@ void main() {
       for (final (tab, title) in [
         ('Guide', 'Guide'),
         ('Fråga', 'Fråga källorna'),
-        ('Utrustning', 'Utrustning'),
+        ('Dokument', 'Dokument'),
         ('Mer', 'Mer'),
       ]) {
         await tester.tap(find.descendant(

@@ -207,6 +207,18 @@ FROM sections s JOIN sources src ON src.id = s.source_id''';
     ],
   );
 
+  /// All sections of [sourceId] in document order. Empty for an unknown
+  /// source.
+  List<LibrarySection> sectionsOfSource(String sourceId) => _guard(
+    () => [
+      for (final r in _db.select(
+        '$_sectionSql WHERE s.source_id = ? ORDER BY s.ordinal',
+        [sourceId],
+      ))
+        _section(r),
+    ],
+  );
+
   /// Sections that a reference typed by a user names: an id in any case
   /// (`sr15:7:41`), or a printed section number (`7:41`, which can exist
   /// in more than one source). In document order.

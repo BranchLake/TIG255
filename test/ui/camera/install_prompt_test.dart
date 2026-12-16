@@ -83,6 +83,7 @@ void main() {
     e.done.completeError('nej');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('camera-install-failed')), findsOneWidget);
-    expect(find.text('Ladda ner'), findsOneWidget);
+    expect(find.text('Försök igen'), findsOneWidget);
+    expect(find.text('Ladda ner'), findsNothing);
   });
 }

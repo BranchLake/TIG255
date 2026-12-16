@@ -23,17 +23,17 @@ void main() {
 
   Widget page(EquipmentController? c) => MaterialApp(
         home: Scaffold(
-          appBar: AppBar(title: const Text('Utrustning')),
+          appBar: AppBar(title: const Text('Dokument')),
           body: EquipmentPage(controller: c),
         ),
       );
 
-  testWidgets('4.1 Utrustning – tom', (tester) async {
+  testWidgets('4.1 Dokument – tom', (tester) async {
     await pumpPhone(tester, page(null));
-    await saveScreenshot(tester, '4_1_utrustning_tom');
+    await saveScreenshot(tester, '4_1_dokument_tom');
   });
 
-  testWidgets('4.1 Utrustning – med innehåll', (tester) async {
+  testWidgets('4.1 Dokument – med innehåll', (tester) async {
     final db = ShelterDatabase.openInMemory();
     final dir = Directory.systemTemp.createTempSync('equip');
     addTearDown(() {
@@ -53,6 +53,6 @@ void main() {
       steps: const [StepOption('s1', 'Täta dörrar')],
     );
     await pumpPhone(tester, page(c));
-    await saveScreenshot(tester, '4_1_utrustning_med_innehall');
+    await saveScreenshot(tester, '4_1_dokument_med_innehall');
   });
 }

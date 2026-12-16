@@ -5,7 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../../library/library.dart';
+import '../state/model_status.dart';
+import '../../ai/analyzer.dart';
+import '../../vision/camera_assessment.dart';
 import '../../vision/figure_index.dart';
+import '../../vision/own_photo_index.dart';
+import '../ask/answer_view.dart';
+import '../guide/source_passage_page.dart';
+import '../state/app_scope.dart';
+import '../widgets/ai_status_chip.dart';
 import '../guide/guide_widgets.dart';
 import '../guide/library_lookup.dart';
 import '../guide/source_format.dart';
@@ -41,6 +49,8 @@ class CameraCheckPage extends StatefulWidget {
   final String? stepId;
 
   static const title = 'Kamerakoll';
+  static const noAiReason = 'Ingen AI är tillgänglig just nu. Anslut till '
+      'internet eller ladda ner AI-modellen i Mer.';
   static const unsupportedText = 'Stöds inte på den här enheten';
   static const disclaimer =
       'Det här är en visuell jämförelse med bibliotekets bilder, inte ett '
@@ -56,8 +66,14 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   _Phase _phase = _Phase.checking;
   Uint8List? _photo;
   List<FigureMatch> _matches = const [];
+  List<OwnPhotoMatch> _ownMatches = const [];
+  OwnPhotoIndex? _own;
+  AgentAnswer? _answer;
+  bool _assessing = false;
+  bool _assessFailed = false;
   int _percent = 0;
   bool _installFailed = false;
+  ModelProblem? _problem;
 
   FigureIndex? _index;
   LibraryRepository? _library;
@@ -70,6 +86,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     final scope = CameraScope.maybeOf(context);
     _index = scope?.index;
     _pickers = scope?.pickers;
+    _own = scope?.ownPhotos;
     _library = scope?.library;
     _checkSupport();
   }
@@ -94,12 +111,24 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             : _Phase.unsupported);
   }
 
+  static String _failedText(ModelProblem? p) => switch (p) {
+        ModelProblem.noInternet =>
+          'Ingen internetanslutning. Anslut till wifi och försök igen.',
+        ModelProblem.noSpace =>
+          'Det finns för lite ledigt utrymme på telefonen. Frigör lagring '
+              'och försök igen.',
+        ModelProblem.interrupted => 'Nedladdningen avbröts. Försök igen.',
+        _ => 'Nedladdningen misslyckades. Försök igen.',
+      };
+
   Future<void> _install() async {
+    if (_phase == _Phase.installing) return;
     final e = _index!.embedder as InstallableEmbedder;
     setState(() {
       _phase = _Phase.installing;
       _percent = 0;
       _installFailed = false;
+      _problem = null;
     });
     try {
       await e.install((p) {
@@ -112,6 +141,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       }
     } catch (err) {
       debugPrint('Kamerakoll: nedladdningen misslyckades: $err');
+      _problem = classifyModelError(err);
     }
     if (mounted) {
       setState(() {
@@ -128,10 +158,19 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     try {
       final clean = await stripPhotoMetadata(raw);
       final matches = await _index!.findSimilar(clean, stepId: widget.stepId);
+      var own = <OwnPhotoMatch>[];
+      try {
+        own = await _own?.findSimilar(clean) ?? [];
+      } catch (e) {
+        debugPrint('Kamerakoll: egna bilder hoppades över: $e');
+      }
       if (!mounted) return;
       setState(() {
         _photo = clean;
         _matches = matches;
+        _ownMatches = own;
+        _answer = null;
+        _assessFailed = false;
         _phase = _Phase.done;
       });
     } catch (e) {
@@ -188,7 +227,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
               key: const ValueKey('camera-install-prompt')),
           if (_installFailed) ...[
             const SizedBox(height: 8),
-            Text('Nedladdningen misslyckades. Försök igen.',
+            Text(_failedText(_problem),
                 key: const ValueKey('camera-install-failed'),
                 style: TextStyle(color: theme.colorScheme.error)),
           ],
@@ -197,7 +236,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             key: const ValueKey('camera-install'),
             onPressed: _install,
             icon: const Icon(Icons.download_outlined),
-            label: const Text('Ladda ner'),
+            label: Text(_installFailed ? 'Försök igen' : 'Ladda ner'),
           ),
         ];
       case _Phase.unsupported:
@@ -222,7 +261,13 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       case _Phase.ready:
         return _buttons();
       case _Phase.done:
-        return [..._buttons(), const SizedBox(height: 16), ..._results(theme)];
+        return [
+          ..._buttons(),
+          const SizedBox(height: 16),
+          ..._results(theme),
+          ..._ownResults(theme),
+          ..._assessment(theme),
+        ];
     }
   }
 
@@ -242,13 +287,161 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
         ),
       ];
 
+  Future<void> _assess() async {
+    final analyzer = context.dependOnInheritedWidgetOfExactType<AppScope>()?.analyzer;
+    if (analyzer == null || _photo == null || _assessing) return;
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    final title = widget.stepId == null
+        ? null
+        : scope?.guide.content?.steps.step(widget.stepId!)?.title;
+    setState(() {
+      _assessing = true;
+      _assessFailed = false;
+    });
+    try {
+      final answer = await CameraAssessment.assess(analyzer,
+          photo: _photo!, matches: _matches, stepTitle: title);
+      if (mounted) setState(() => _answer = answer);
+    } catch (e) {
+      debugPrint('Kamerakoll: bedömningen misslyckades: $e');
+      if (mounted) setState(() => _assessFailed = true);
+    }
+    if (mounted) setState(() => _assessing = false);
+  }
+
+  List<Widget> _assessment(ThemeData theme) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
+    if (scope?.analyzer == null || _matches.isEmpty) return const [];
+    final library = _library;
+    final noAi = AiStatusChip.currentMode(scope!) == AiMode.none;
+    return [
+      const SizedBox(height: 16),
+      Row(children: [
+        Expanded(
+            child: Text('Bedömning', style: theme.textTheme.titleMedium)),
+        const AiStatusChip(),
+      ]),
+      const SizedBox(height: 8),
+      Text(CameraAssessment.note, style: theme.textTheme.bodySmall),
+      Text(CameraAssessment.onlineNote, style: theme.textTheme.bodySmall),
+      const SizedBox(height: 8),
+      if (_assessing)
+        const Row(children: [
+          SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2)),
+          SizedBox(width: 12),
+          Expanded(
+              child: Text(CameraAssessment.loading,
+                  key: ValueKey('assess-loading'))),
+        ])
+      else
+        FilledButton.icon(
+          key: const ValueKey('camera-assess'),
+          onPressed: noAi ? null : _assess,
+          icon: const Icon(Icons.auto_awesome_outlined),
+          label: const Text(CameraAssessment.button),
+        ),
+      if (noAi && !_assessing) ...[
+        const SizedBox(height: 8),
+        Text(CameraCheckPage.noAiReason,
+            key: const ValueKey('assess-no-ai'),
+            style: theme.textTheme.bodySmall),
+      ],
+      if (_assessFailed) ...[
+        const SizedBox(height: 8),
+        Text(CameraAssessment.failed,
+            key: const ValueKey('assess-failed'),
+            style: TextStyle(color: theme.colorScheme.error)),
+      ],
+      if (_answer != null) ...[
+        const SizedBox(height: 12),
+        AnswerView(
+          key: const ValueKey('assess-answer'),
+          answer: _answer!,
+          onOpen: (p) {
+            if (library == null) return;
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) =>
+                  SourcePassagePage(library: library, sectionId: p.sectionId),
+            ));
+          },
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _ownResults(ThemeData theme) {
+    if (_own == null) return const [];
+    return [
+      const SizedBox(height: 16),
+      Text('Dina bilder', style: theme.textTheme.titleMedium),
+      const SizedBox(height: 8),
+      if (_ownMatches.isEmpty)
+        const Text('Inga egna bilder att jämföra med.',
+            key: ValueKey('own-none')),
+      for (final m in _ownMatches)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Card(
+            key: ValueKey('own-${m.photo.id}'),
+            margin: EdgeInsets.zero,
+            elevation: 0,
+            color: theme.colorScheme.surfaceContainerLow,
+            child: ListTile(
+              onTap: () => _openOwn(m.photo),
+              leading: SizedBox(
+                width: 56,
+                height: 56,
+                child: FutureBuilder<Uint8List>(
+                  future: _own!.source.bytes(m.photo),
+                  builder: (_, snap) => snap.hasData
+                      ? Image.memory(snap.data!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image_outlined))
+                      : const Icon(Icons.image_outlined),
+                ),
+              ),
+              title: Text(m.level.label),
+              subtitle: Text([
+                if ((m.photo.label ?? '').isNotEmpty) m.photo.label!,
+                if (m.photo.stepTitle != null) 'Steg: ${m.photo.stepTitle}',
+              ].join('\n')),
+              trailing: const Icon(Icons.open_in_full),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _openOwn(OwnPhoto photo) async {
+    final bytes = await _own!.source.bytes(photo);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(
+              child: InteractiveViewer(
+                  child: Image.memory(bytes,
+                      key: const ValueKey('own-photo-full')))),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Stäng')),
+        ]),
+      ),
+    );
+  }
+
   List<Widget> _results(ThemeData theme) {
     final library = _library;
     if (_matches.isEmpty) {
       return [const Text('Hittade inget i källorna', key: ValueKey('camera-none'))];
     }
     return [
-      Text('Liknar', style: theme.textTheme.titleMedium),
+      Text('Bibliotekets bilder', style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
       for (final m in _matches)
         Padding(

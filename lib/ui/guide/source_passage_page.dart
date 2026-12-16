@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../library/library.dart';
+import '../documents/pdf_reader_page.dart';
 import '../widgets/shelter_app_bar.dart';
 import 'library_lookup.dart';
 import 'source_format.dart';
@@ -9,7 +10,7 @@ import 'source_format.dart';
 /// library version, the verbatim section text and its figures.
 ///
 /// Long sections are shown chunk by chunk, so the list stays lazy. The
-/// text is selectable. Opening the PDF itself comes later.
+/// text is selectable. "Visa originalet" opens the PDF at the passage.
 class SourcePassagePage extends StatelessWidget {
   const SourcePassagePage({
     super.key,
@@ -22,6 +23,7 @@ class SourcePassagePage extends StatelessWidget {
 
   static const title = 'Källa';
   static const quoteLabel = 'Citat ur källan, ordagrant';
+  static const showOriginalLabel = 'Visa originalet';
   static const noTextLabel =
       'Avsnittet har ingen egen text. Se underavsnitten i källan.';
 
@@ -74,7 +76,29 @@ class SourcePassagePage extends StatelessWidget {
       for (final f in figures) _PassageFigure(figure: f),
     ];
 
+    final asset = section.sourceAssetPath;
     final items = <Widget>[
+      if (asset != null && hasPage(section.pageStart))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('show-original'),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text(showOriginalLabel),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PdfReaderPage(
+                    assetPath: asset,
+                    title: section.sourceTitle,
+                    initialPage: section.pageStart,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ...header,
       if (parts.isEmpty)
         _QuoteBlock(child: Text(section.text.isEmpty ? noTextLabel : section.text))

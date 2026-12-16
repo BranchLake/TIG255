@@ -124,11 +124,11 @@ void main() {
     await saveScreenshot(tester, '3_1_fraga');
   });
 
-  // Figma 4.1 Utrustning
-  testWidgets('4.1 Utrustning', (tester) async {
+  // Figma 4.1 Dokument
+  testWidgets('4.1 Dokument', (tester) async {
     await pumpPhone(tester, app(db(saved: profile)));
-    await tapText(tester, 'Utrustning');
-    await saveScreenshot(tester, '4_1_utrustning');
+    await tapText(tester, 'Dokument');
+    await saveScreenshot(tester, '4_1_dokument');
   });
 
   // Figma 5.1 Mer
@@ -330,7 +330,7 @@ void main() {
     for (final (tab, file) in [
       ('Guide', 'guide'),
       ('Fråga', 'fraga'),
-      ('Utrustning', 'utrustning'),
+      ('Dokument', 'dokument'),
       ('Mer', 'mer'),
     ]) {
       testWidgets('T $tab liten skärm, text $scale', (tester) async {

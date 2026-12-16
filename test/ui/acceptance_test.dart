@@ -127,7 +127,7 @@ void main() {
       const tabs = {
         'Guide': 'Guide',
         'Fråga': 'Fråga källorna',
-        'Utrustning': 'Utrustning',
+        'Dokument': 'Dokument',
         'Mer': 'Mer',
       };
       for (final MapEntry(key: tab, value: title) in tabs.entries) {
@@ -331,7 +331,7 @@ void main() {
         await pumpShelterApp(tester,
             database: openTestDatabase(profile: completedProfile),
             installer: installer);
-        for (final tab in ['Guide', 'Fråga', 'Utrustning', 'Mer']) {
+        for (final tab in ['Guide', 'Fråga', 'Dokument', 'Mer']) {
           await tester.tap(find.descendant(
               of: find.byType(NavigationBar), matching: find.text(tab)));
           await tester.pumpAndSettle();
@@ -481,7 +481,7 @@ void main() {
             database: openTestDatabase(
                 profile: completedProfile.copyWith(name: longName)),
             installer: FakeModelInstaller(installed: true));
-        for (final tab in ['Fråga', 'Utrustning', 'Mer', 'Guide']) {
+        for (final tab in ['Fråga', 'Dokument', 'Mer', 'Guide']) {
           await tester.tap(find.descendant(
               of: find.byType(NavigationBar), matching: find.text(tab)));
           await tester.pumpAndSettle();

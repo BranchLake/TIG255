@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelter/agent/tools.dart';
+import 'package:shelter/ai/analyzer.dart' show AskPhoto;
 import 'package:shelter/vision/figure_index.dart';
 import 'package:shelter/vision/find_similar_images_tool.dart';
 import 'package:shelter/vision/match_level.dart';
@@ -64,9 +65,9 @@ void main() {
 
   group('FindSimilarImagesTool', () {
     test('formats matches for the agent', () async {
-      final tool = FindSimilarImagesTool(make(FakeEmbedder()),
-          currentPhoto: () => Uint8List.fromList([1]));
-      final out = await tool.run({'topK': 1}, RetrievalLedger());
+      final tool = FindSimilarImagesTool(make(FakeEmbedder()));
+      final out = await tool.run({'topK': 1},
+          RetrievalLedger(photos: [AskPhoto(bytes: Uint8List.fromList([1]))]));
       final m = (out['matches'] as List).single as Map;
       expect(m['figureId'], 'F1');
       expect(m['sectionId'], 'S:b');
