@@ -259,6 +259,44 @@ void main() {
     },
   );
 
+  test('tool calls made by another engine get the placeholder signature', () {
+    final body = server.engine().buildRequest(
+      EngineConversation(
+        system: 's',
+        messages: [
+          const UserMessage('Fråga'),
+          ModelMessage(
+            toolCalls: const [
+              ToolCall(id: 'call_1', name: 'search_library', args: {'q': 'a'}),
+              ToolCall(id: 'call_2', name: 'get_section', args: {'id': 'b'}),
+            ],
+            raw: const {'role': 'assistant'}, // Groq's form, not Gemini's
+          ),
+        ],
+      ),
+      thinking: ThinkingLevel.snabb,
+    );
+    final parts =
+        ((body['contents'] as List)[1] as Map)['parts'] as List<Object?>;
+    expect(parts, [
+      {
+        'functionCall': {
+          'id': 'call_1',
+          'name': 'search_library',
+          'args': {'q': 'a'},
+        },
+        'thoughtSignature': 'skip_thought_signature_validator',
+      },
+      {
+        'functionCall': {
+          'id': 'call_2',
+          'name': 'get_section',
+          'args': {'id': 'b'},
+        },
+      },
+    ]);
+  });
+
   group('errors are Swedish AiExceptions', () {
     Future<AiException> failure(GeminiEngine engine) async {
       try {

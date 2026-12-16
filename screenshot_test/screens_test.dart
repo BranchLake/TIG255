@@ -1,11 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
 import 'package:shelter/ui/storage_error_app.dart';
 
 import '../test/ui/fake_model_installer.dart';
 import 'screenshot_helper.dart';
+
+class _NoStore implements OnlineAiStore {
+  @override
+  Future<String?> read() async => null;
+  @override
+  Future<void> write(String choice) async {}
+}
 
 /// One PNG per screen in build/screenshots/. Look at them, and compare them
 /// with the Figma wireframes. Add a block here for every new screen.
@@ -136,6 +144,18 @@ void main() {
             installer: FakeModelInstaller(isSupportedHere: false)));
     await tapText(tester, 'Mer');
     await saveScreenshot(tester, '5_1_mer_stods_inte');
+  });
+
+  // Mer → Online-AI (Gemini or Groq). Not in Figma. Both keys present.
+  testWidgets('5.1 Mer, välj online-AI', (tester) async {
+    OnlineAiSettings.instance =
+        OnlineAiSettings(store: _NoStore(), hasGemini: true, hasGroq: true);
+    addTearDown(() => OnlineAiSettings.instance = OnlineAiSettings());
+    await pumpPhone(tester,
+        app(db(saved: profile), installer: FakeModelInstaller(installed: true)));
+    await tapText(tester, 'Mer');
+    await tapText(tester, 'Online-AI');
+    await saveScreenshot(tester, '5_1_mer_online_ai');
   });
 
   // Mer → Skyddsrumsprofil (the 1.2 form in edit mode)

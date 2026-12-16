@@ -9,14 +9,13 @@ import 'package:path_provider/path_provider.dart';
 import 'ai/analyzer.dart';
 import 'agent/agent_analyzer.dart';
 import 'agent/tools.dart';
-import 'ai/gemini/gemini_config.dart';
-import 'ai/gemini/gemini_engine.dart';
 import 'ai/gemma/edge_ai_runtime.dart';
 import 'ai/gemma/gemma_engine.dart';
 import 'ai/switching_analyzer.dart';
 import 'ai/gemma_service.dart';
 import 'ai/gemma_settings.dart';
 import 'ai/model_installer.dart';
+import 'ai/online_ai.dart';
 import 'equipment/equipment_controller.dart';
 import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
@@ -41,6 +40,7 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await OnlineAiSettings.instance.load();
   runApp(await createApp());
 }
 
@@ -263,15 +263,16 @@ class _ShelterAppState extends State<ShelterApp> {
   SwitchingAnalyzer? _defaultAnalyzer;
   LibraryRepository? _analyzerLibrary;
 
-  /// Gemini when online, Gemma on the phone otherwise. Null without a
-  /// library. Without a Gemini key the online side is unavailable.
+  /// The online AI (Gemini or Groq, see [OnlineAi]) when online, Gemma on
+  /// the phone otherwise. Null without a library. Without a key for the
+  /// online service the online side is unavailable.
   Analyzer? _analyzer() {
     if (widget.analyzer != null) return widget.analyzer;
     final library = _guide.content?.library;
     if (library == null) return null;
-    // A fake installer (tests) and no Gemini key: no engine can answer, and
+    // A fake installer (tests) and no online key: no engine can answer, and
     // the real Gemma runtime would only report "unsupported".
-    if (widget.installer != null && GeminiConfig.apiKey.isEmpty) return null;
+    if (widget.installer != null && !OnlineAi.hasKey) return null;
     if (!identical(library, _analyzerLibrary)) {
       _analyzerLibrary = library;
       _model.removeListener(_refreshAi);
@@ -288,7 +289,7 @@ class _ShelterAppState extends State<ShelterApp> {
       ];
       _defaultAnalyzer = SwitchingAnalyzer(
         online: AgentAnalyzer(
-          engine: GeminiEngine(),
+          engine: OnlineAi.engine(),
           retriever: retriever,
           sections: sections,
           libraryVersion: version,
@@ -303,7 +304,9 @@ class _ShelterAppState extends State<ShelterApp> {
           maxRounds: AgentAnalyzer.onDeviceMaxRounds,
           contextTokens: () => GemmaSettings.instance.contextTokens,
         ),
-        probe: ConnectivityNetworkProbe(),
+        probe: ConnectivityNetworkProbe(
+          reachabilityUri: OnlineAi.reachabilityUri,
+        ),
       )..start();
       _model.addListener(_refreshAi);
     }
@@ -318,6 +321,8 @@ class _ShelterAppState extends State<ShelterApp> {
   @override
   void initState() {
     super.initState();
+    // Already done in main(); here for tests that build the app directly.
+    OnlineAiSettings.instance.load();
     _model.refresh();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
