@@ -9,9 +9,13 @@ import 'photo_sanitizer.dart';
 
 /// A guide step an item can be linked to.
 class StepOption {
-  const StepOption(this.id, this.title);
+  const StepOption(this.id, this.svTitle, {this.enTitle});
   final String id;
-  final String title;
+  final String svTitle;
+  final String? enTitle;
+
+  /// The title to show, in the app's language.
+  String get title => isEnglish && enTitle != null ? enTitle! : svTitle;
 }
 
 /// The user's own photos and documents. Files live in [directory]

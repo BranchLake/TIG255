@@ -43,7 +43,7 @@ class PhasePage extends StatelessWidget {
     }
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: ShelterAppBar(title: phase.title, showSymbol: false),
+      appBar: ShelterAppBar(title: phase.displayTitle, showSymbol: false),
       body: ListenableBuilder(
         listenable: Listenable.merge([scope.guide, scope.model]),
         builder: (context, _) {
@@ -121,7 +121,7 @@ class _StepCard extends StatelessWidget {
               Checkbox(
                 key: ValueKey('check-${step.id}'),
                 value: done,
-                semanticLabel: step.title,
+                semanticLabel: step.displayTitle,
                 onChanged: (v) => toggleStep(context, guide, step, v ?? false),
               ),
               Expanded(
@@ -131,7 +131,7 @@ class _StepCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        step.title,
+                        step.displayTitle,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           decoration:
                               done ? TextDecoration.lineThrough : null,

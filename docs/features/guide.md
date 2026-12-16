@@ -34,3 +34,8 @@ The step page also has **Kamerakoll**; see [Camera check](camera-check.md).
 ## Good to know
 - AI details **ersätter inte steget** (do not replace the step) and are **inte räknade som klara** (never count as done or progress).
 - Only you tick steps. Neither the AI nor Kamerakoll ever ticks one.
+- With **Mer → Språk → English** the phases, steps, conditions and notes are shown in English. The source texts and the AI details stay in Swedish.
+
+![The guide's phases in English](../images/guide/2_1_guide_faser_english.png)
+
+![A phase's steps in English](../images/guide/2_2_guide_steg_english.png)

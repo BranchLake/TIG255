@@ -36,7 +36,7 @@ class GuidePage extends StatelessWidget {
 
   /// "Fas 2: Dörrar, luftsluss och reservutgång".
   static String phaseTitle(GuidePhase phase) =>
-      '${tr('Fas', 'Phase')} ${phase.order}: ${phase.title}';
+      '${tr('Fas', 'Phase')} ${phase.order}: ${phase.displayTitle}';
 
   /// "2 av 5".
   static String countLabel(int done, int total) =>

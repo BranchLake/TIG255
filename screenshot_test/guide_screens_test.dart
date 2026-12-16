@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/language.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
 import 'package:shelter/ui/state/guide_controller.dart';
@@ -7,6 +8,14 @@ import 'package:shelter/ui/state/guide_controller.dart';
 import '../test/ui/fake_model_installer.dart';
 import '../test/ui/guide/guide_test_app.dart';
 import 'screenshot_helper.dart';
+
+class _NoLanguageStore implements LanguageStore {
+  @override
+  Future<String?> read() async => null;
+
+  @override
+  Future<void> write(String language) async {}
+}
 
 /// Guide screens (Figma 2.1, 2.2, 2.2b, the source passage and the
 /// library error) as PNGs in build/screenshots/.
@@ -64,6 +73,26 @@ void main() {
   testWidgets('2.1 Guide – Faser', (tester) async {
     await pumpPhone(tester, app(withProgress(), loadRealGuide()));
     await saveScreenshot(tester, '2_1_guide_faser');
+  });
+
+  // The phases and steps in English (Mer → Språk → English). Not in Figma.
+  void useEnglish() {
+    LanguageSettings.instance = LanguageSettings(store: _NoLanguageStore())
+      ..language.value = AppLanguage.en;
+    addTearDown(() => LanguageSettings.instance = LanguageSettings());
+  }
+
+  testWidgets('2.1 Guide – Faser, på engelska', (tester) async {
+    useEnglish();
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await saveScreenshot(tester, '2_1_guide_faser_english');
+  });
+
+  testWidgets('2.2 Guide – Steg, på engelska', (tester) async {
+    useEnglish();
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await openPhase(tester, 'sr15.fas.dorrar');
+    await saveScreenshot(tester, '2_2_guide_steg_english');
   });
 
   testWidgets('2.2 Guide – Steg', (tester) async {

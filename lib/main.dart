@@ -92,7 +92,7 @@ Future<Widget> createApp({
         documents: db.documents,
         pickers: equipmentPickers(),
         directory: await equipmentDirectory(),
-        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title)],
+        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title, enTitle: s.titleEn)],
       );
     } catch (e) {
       debugPrint('Could not set up Utrustning: $e');

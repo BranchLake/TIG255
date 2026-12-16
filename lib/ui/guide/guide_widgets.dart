@@ -118,7 +118,7 @@ class NoteCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    note.title,
+                    note.displayTitle,
                     style: Theme.of(context)
                         .textTheme
                         .bodyMedium
@@ -155,7 +155,7 @@ class DependsOnHint extends StatelessWidget {
           GuideStep step, StepList steps, GuideController guide) =>
       [
         for (final id in step.dependsOn)
-          if (!guide.isDone(id)) steps.step(id)?.title ?? id,
+          if (!guide.isDone(id)) steps.step(id)?.displayTitle ?? id,
       ];
 
   @override
@@ -206,7 +206,7 @@ class ConditionText extends StatelessWidget {
               child: Icon(Icons.help_outline,
                   size: 14, color: theme.colorScheme.onSurfaceVariant),
             ),
-            Expanded(child: Text(condition.text, style: style)),
+            Expanded(child: Text(condition.displayText, style: style)),
           ],
         ),
       ),

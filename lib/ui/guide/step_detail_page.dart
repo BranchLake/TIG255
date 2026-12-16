@@ -45,11 +45,11 @@ class StepDetailPage extends StatelessWidget {
         final guide = scope.guide;
         final done = guide.isDone(step.id);
         return Scaffold(
-          appBar: ShelterAppBar(title: phase.title, showSymbol: false),
+          appBar: ShelterAppBar(title: phase.displayTitle, showSymbol: false),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
-              Text(step.title, style: theme.textTheme.headlineSmall),
+              Text(step.displayTitle, style: theme.textTheme.headlineSmall),
               if (figure != null) ...[
                 const SizedBox(height: 16),
                 _FigureView(

@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/equipment/equipment_controller.dart';
+import 'package:shelter/guide/step_list.dart';
 import 'package:shelter/language.dart';
 import 'package:shelter/ui/format.dart';
 
@@ -70,6 +74,88 @@ void main() {
       expect(tr('Spara', 'Save'), 'Save');
       expect(formatGb(2.58), '2.6 GB');
       expect(formatPercent(45), '45%');
+    });
+  });
+
+  group('guide texts', () {
+    StepList bundled() => StepList.fromJsonString(
+      File(StepList.sr15AssetPath).readAsStringSync(),
+    );
+
+    test('every phase, step, condition and note has an English text', () {
+      final list = bundled();
+      for (final p in list.phases) {
+        expect(p.titleEn, isNotNull, reason: p.id);
+      }
+      for (final s in list.steps) {
+        expect(s.titleEn, isNotNull, reason: s.id);
+        if (s.appliesTo != null) {
+          expect(s.appliesTo!.textEn, isNotNull, reason: s.id);
+        }
+      }
+      for (final n in list.notes) {
+        expect(n.titleEn, isNotNull, reason: n.id);
+      }
+    });
+
+    test('the shown text follows the language; the AI keeps Swedish', () async {
+      _useMemStore();
+      final list = bundled();
+      final step = list.step('sr15.vattenkarl')!;
+      final phase = list.phases.firstWhere((p) => p.id == 'sr15.fas.vatten');
+      final luftsluss = list.step('sr15.luftsluss')!.appliesTo!;
+      final note = list.notes.firstWhere((n) => n.id == 'sr15.not.avbrott');
+      final option = StepOption(step.id, step.title, enTitle: step.titleEn);
+
+      expect(step.displayTitle, 'Fyll vattenkärlen');
+      expect(phase.displayTitle, 'Vatten och toalett');
+      expect(luftsluss.displayText, 'Gäller när luftslussen är monterbar.');
+      expect(note.displayTitle, 'Var beredd på avbrott i vatten, el och värme.');
+      expect(option.title, 'Fyll vattenkärlen');
+
+      await LanguageSettings.instance.select(AppLanguage.en);
+      expect(step.displayTitle, 'Fill the water containers');
+      expect(phase.displayTitle, 'Water and toilets');
+      expect(luftsluss.displayText, 'Applies when the airlock is removable.');
+      expect(
+        note.displayTitle,
+        'Be prepared for interruptions in water, electricity and heating.',
+      );
+      expect(option.title, 'Fill the water containers');
+      // What goes to the AI stays Swedish.
+      expect(step.title, 'Fyll vattenkärlen');
+      expect(luftsluss.text, 'Gäller när luftslussen är monterbar.');
+    });
+
+    test('a missing English text falls back to Swedish', () async {
+      _useMemStore();
+      await LanguageSettings.instance.select(AppLanguage.en);
+      final phase = GuidePhase(id: 'p', order: 1, title: 'Bara svenska');
+      expect(phase.displayTitle, 'Bara svenska');
+    });
+
+    test('titleEn must be text when present', () {
+      expect(
+        () => StepList.fromJson({
+          'edition': 'SR15',
+          'version': 1,
+          'libraryVersion': '2026.12.0',
+          'phases': [
+            {'id': 'p1', 'order': 1, 'title': 'Första', 'titleEn': 3},
+          ],
+          'steps': [
+            {
+              'id': 's1',
+              'phaseId': 'p1',
+              'order': 1,
+              'title': 'Ett',
+              'sourceIds': ['A:1'],
+            },
+          ],
+          'notes': [],
+        }),
+        throwsFormatException,
+      );
     });
   });
 

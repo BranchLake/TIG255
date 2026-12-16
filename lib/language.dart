@@ -6,8 +6,8 @@ import 'package:path_provider/path_provider.dart';
 /// The app's languages. The app uses one at a time: the one chosen under
 /// Mer → Språk, never the phone's language. Swedish is the default.
 ///
-/// Only the app's own texts change. AI answers, the guide's steps and the
-/// quotes from the sources stay Swedish.
+/// The app's own texts change, and so do the guide's phases and steps.
+/// AI answers and the quotes from the sources stay Swedish.
 enum AppLanguage {
   sv(Locale('sv', 'SE')),
   en(Locale('en', 'GB'));

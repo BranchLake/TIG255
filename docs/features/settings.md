@@ -15,7 +15,7 @@ Tap **Skyddsrumsprofil**, change the fields, tap **Spara** (Save). You see **Pro
 ### 3. Choose the language
 Tap **Språk** (Language) and pick **Svenska** or **English**. Each language is named in itself, so you can find your way back from either. The app changes language at once, on the screen you are on, and remembers the choice. Swedish is the default; the phone's own language setting is not used.
 
-Only the app's own texts change: buttons, headings, messages, and Flutter's own texts such as tooltips. AI answers, the guide's steps and the quotes from the sources stay in Swedish. In English, numbers use a decimal point and no space before `%` (`2.6 GB`, `45%`).
+The app's own texts change: buttons, headings, messages, Flutter's own texts such as tooltips, and the guide's phases, steps, conditions and notes. AI answers and the quotes from the sources stay in Swedish. In English, numbers use a decimal point and no space before `%` (`2.6 GB`, `45%`).
 
 ![Choosing the language](../images/settings/5_1_mer_sprak.png)
 
