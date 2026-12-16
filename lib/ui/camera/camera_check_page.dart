@@ -379,10 +379,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           answer: _answer!,
           onOpen: (p) {
             if (library == null) return;
-            Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) =>
-                  SourcePassagePage(library: library, sectionId: p.sectionId),
-            ));
+            showSourcePassage(context, library, p.sectionId);
           },
         ),
       ],
@@ -403,10 +400,10 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           padding: const EdgeInsets.only(bottom: 8),
           child: Card(
             key: ValueKey('own-${m.photo.id}'),
-            shape: keycapCard(context, radius: 18, lip: 4),
+            shape: tileShape(context, radius: 20),
             clipBehavior: Clip.antiAlias,
             child: ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+              contentPadding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
               onTap: () => _openOwn(m.photo),
               leading: SizedBox(
                 width: 56,

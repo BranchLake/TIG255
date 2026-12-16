@@ -40,8 +40,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openPhase(WidgetTester tester, String id) =>
-      tap(tester, find.byKey(ValueKey('phase-$id')));
+  // Round 3: the phase tiles sit below the summary, so scroll to them.
+  Future<void> openPhase(WidgetTester tester, String id) async {
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('phase-$id')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tap(tester, find.byKey(ValueKey('phase-$id')));
+  }
 
   Future<void> openStep(WidgetTester tester, String id) => tap(
     tester,
@@ -70,8 +77,10 @@ void main() {
 
   testWidgets('2.1 Guide – stigen genom faserna', (tester) async {
     await pumpPhone(tester, app(withProgress(), loadRealGuide()));
-    await tester.ensureVisible(
+    await tester.scrollUntilVisible(
       find.byKey(const ValueKey('phase-sr15.fas.vatten')),
+      200,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     await saveScreenshot(tester, '2_1_guide_stigen');
@@ -117,6 +126,26 @@ void main() {
     await openStep(tester, 'sr15.fredsinredning');
     await tap(tester, find.text('Källa: SR 15 · 7:41'));
     await saveScreenshot(tester, '2_2c_kalltext');
+  });
+
+  // Round 3: the summary, a phase and a step on a small phone with large
+  // text: nothing may overflow.
+  testWidgets('2.1–2.2b Guide – 360 dp, textskala 1,5', (tester) async {
+    tester.view.physicalSize = const Size(360 * 3, 740 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    tester.view.physicalSize = const Size(360 * 3, 740 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, '2_1_guide_360_1_5');
+    await openPhase(tester, 'sr15.fas.dorrar');
+    await saveScreenshot(tester, '2_2_guide_steg_360_1_5');
+    await openStep(tester, 'sr15.dorrar.losa-delar');
+    await saveScreenshot(tester, '2_2b_stegdetalj_360_1_5');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('2.1 Guide – biblioteket kunde inte öppnas', (tester) async {

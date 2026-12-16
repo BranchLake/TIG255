@@ -4,7 +4,7 @@ import '../../library/library.dart';
 import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
 import '../design/celebrate.dart';
-import '../design/slab.dart';
+import '../design/tile.dart';
 import '../theme.dart';
 import '../camera/camera_check_page.dart';
 import 'guide_widgets.dart';
@@ -14,6 +14,10 @@ import 'source_format.dart';
 /// Figma 2.2b "Stegdetalj (beslut)": one step with its library image,
 /// "Gör först", its condition, all its sources and "Markera som klar".
 ///
+/// Laid out like a listing page: the library image large on top, the
+/// step's title under it, then sources and actions, and the main action
+/// in a bar that stays at the bottom while the page scrolls.
+///
 /// Below the sources: AI-generated detail steps on request (Issue #8).
 /// Kamerakoll (Issue #9) opens from the button under the sources.
 class StepDetailPage extends StatelessWidget {
@@ -22,6 +26,13 @@ class StepDetailPage extends StatelessWidget {
   final String stepId;
 
   static const markDoneLabel = 'Markera som klar';
+
+  /// The headings and the camera row.
+  static const sourcesHeading = 'Källor';
+  static const cameraTitle = 'Kamerakoll';
+  static const cameraNote =
+      'Resultatet är en jämförelse med bibliotekets bilder. '
+      'Kamerakoll bockar aldrig av själv.';
 
   /// Under [markDoneLabel] once the step is ticked.
   static const doneNote = 'Klart! Tryck igen för att ångra.';
@@ -52,25 +63,14 @@ class StepDetailPage extends StatelessWidget {
       builder: (context, _) {
         final guide = scope.guide;
         final done = guide.isDone(step.id);
-        final palette = ShelterPalette.of(context);
         final inPhase = content.steps.stepsIn(phase.id);
         final index = inPhase.indexWhere((s) => s.id == step.id);
         return Scaffold(
           appBar: ShelterAppBar(title: phase.title, showSymbol: false),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              if (index >= 0)
-                Text(
-                  positionLabel(index, inPhase.length),
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              const SizedBox(height: 4),
-              Text(step.title, style: theme.textTheme.headlineSmall),
               if (figure != null) ...[
-                const SizedBox(height: 16),
                 _FigureView(
                   figure: figure,
                   onTap: () => openSourcePassage(
@@ -79,47 +79,86 @@ class StepDetailPage extends StatelessWidget {
                     figure.sectionId,
                   ),
                 ),
+                const SizedBox(height: 20),
               ],
-              const SizedBox(height: 8),
+              if (index >= 0)
+                Text(
+                  positionLabel(index, inPhase.length),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              const SizedBox(height: 4),
+              // Long Swedish compounds must wrap whole: the title grows
+              // with the system text size only up to a point.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.15,
+                child: Text(step.title, style: theme.textTheme.headlineMedium),
+              ),
+              const SizedBox(height: 4),
               DependsOnHint(step: step, steps: content.steps, guide: guide),
               if (condition != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 ConditionText(condition: condition),
               ],
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  Icon(
-                    Icons.menu_book_rounded,
-                    size: 22,
-                    color: theme.colorScheme.secondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Text('Källor', style: theme.textTheme.titleLarge),
-                ],
+              SectionHeader(
+                sourcesHeading,
+                trailing: Icon(
+                  Icons.menu_book_rounded,
+                  size: 24,
+                  color: theme.colorScheme.secondary,
+                ),
               ),
-              const SizedBox(height: 10),
               SourceChips(
                 library: content.library,
                 sourceIds: step.sourceIds,
                 showAll: true,
               ),
               const SizedBox(height: 24),
-              OutlinedButton.icon(
+              Tile(
                 key: const ValueKey('open-camera-check'),
-                onPressed: () => Navigator.of(context).push(
+                padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+                onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => CameraCheckPage(stepId: step.id),
                   ),
                 ),
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text('Kamerakoll'),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Resultatet är en jämförelse med bibliotekets bilder. '
-                'Kamerakoll bockar aldrig av själv.',
-                style: theme.textTheme.bodySmall,
+                child: MergeSemantics(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainer,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const SizedBox.square(
+                          dimension: 48,
+                          child: Icon(Icons.photo_camera_outlined, size: 26),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              cameraTitle,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(cameraNote, style: theme.textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 28,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
               DetailStepsSection(
@@ -130,66 +169,9 @@ class StepDetailPage extends StatelessWidget {
               ),
             ],
           ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              // The page's main action, as a big chunky key: orange until
-              // the step is ticked, then calm green, with a small burst
-              // at the moment it is ticked.
-              child: CelebrationBurst(
-                active: done,
-                origin: const Alignment(-0.82, 0),
-                child: Material(
-                  color: done ? palette.doneContainer : palette.action,
-                  shape: KeycapBorder(
-                    radius: 20,
-                    lip: 6,
-                    lipColor: done ? palette.done : palette.actionLip,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: CheckboxListTile(
-                      key: const ValueKey('mark-done'),
-                      value: done,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      checkboxShape: const CircleBorder(),
-                      checkColor: palette.onDone,
-                      fillColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.selected)
-                            ? palette.done
-                            : Colors.transparent,
-                      ),
-                      side: BorderSide(color: palette.onAction, width: 2.5),
-                      title: Text(
-                        markDoneLabel,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: done
-                              ? palette.onDoneContainer
-                              : palette.onAction,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      subtitle: done
-                          ? Text(
-                              doneNote,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: palette.onDoneContainer,
-                              ),
-                            )
-                          : null,
-                      onChanged: (v) =>
-                          toggleStep(context, guide, step, v ?? false),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          bottomNavigationBar: _MarkDoneBar(
+            done: done,
+            onChanged: (v) => toggleStep(context, guide, step, v),
           ),
         );
       },
@@ -197,7 +179,88 @@ class StepDetailPage extends StatelessWidget {
   }
 }
 
-/// The step's library figure with "Biblioteksbild …" under it.
+/// The bar at the bottom with the page's main action: an orange capsule
+/// until the step is ticked, then a calm green one, with a ripple at the
+/// moment it is ticked.
+class _MarkDoneBar extends StatelessWidget {
+  const _MarkDoneBar({required this.done, required this.onChanged});
+
+  final bool done;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = ShelterPalette.of(context);
+    final radius = BorderRadius.circular(28);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.glass,
+        border: Border(top: BorderSide(color: palette.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: CelebrationBurst(
+            active: done,
+            origin: const Alignment(-0.8, 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                color: done ? palette.doneContainer : null,
+                gradient: done ? null : palette.actionGradient,
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: radius,
+                clipBehavior: Clip.antiAlias,
+                child: CheckboxListTile(
+                  key: const ValueKey('mark-done'),
+                  value: done,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  checkboxShape: const CircleBorder(),
+                  checkColor: palette.onDone,
+                  fillColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? palette.done
+                        : Colors.transparent,
+                  ),
+                  side: BorderSide(color: palette.onAction, width: 2.5),
+                  title: Text(
+                    StepDetailPage.markDoneLabel,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: done ? palette.onDoneContainer : palette.onAction,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: done
+                      ? Text(
+                          StepDetailPage.doneNote,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: palette.onDoneContainer,
+                          ),
+                        )
+                      : null,
+                  onChanged: (v) => onChanged(v ?? false),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The step's library figure, large on top like a listing's photo, with
+/// "Biblioteksbild …" on a tag over its corner. Library drawings are made
+/// for paper, so they stay on paper also at night, a little dimmed.
 class _FigureView extends StatelessWidget {
   const _FigureView({required this.figure, required this.onTap});
 
@@ -208,33 +271,82 @@ class _FigureView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final label = figureLabel(figure);
-    return Slab(
+    // At night the white paper is dimmed a little, so it doesn't glare in
+    // a dark room; the drawing keeps its contrast.
+    final dark = theme.brightness == Brightness.dark;
+    const dimmed = Color(0xFFD6D9DE);
+    return Tile(
       onTap: onTap,
-      padding: const EdgeInsets.all(10),
-      child: Padding(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
+      radius: 28,
+      color: dark ? dimmed : Colors.white,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 240),
               child: Center(
-                child: Image.asset(
-                  figure.assetPath!,
-                  fit: BoxFit.contain,
-                  semanticLabel: label,
-                  errorBuilder: (_, _, _) => const SizedBox(
-                    height: 80,
-                    child: Center(child: Icon(Icons.broken_image_outlined)),
+                child: _dim(
+                  dark,
+                  dimmed,
+                  Image.asset(
+                    figure.assetPath!,
+                    fit: BoxFit.contain,
+                    semanticLabel: label,
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      height: 80,
+                      child: Center(child: Icon(Icons.broken_image_outlined)),
+                    ),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(label, style: theme.textTheme.labelLarge),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: ShelterPalette.light.citation,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.image_outlined,
+                        size: 18,
+                        color: ShelterPalette.light.onCitation,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          label,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: ShelterPalette.light.onCitation,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  static Widget _dim(bool dark, Color tint, Widget child) => dark
+      ? ColorFiltered(
+          colorFilter: ColorFilter.mode(tint, BlendMode.multiply),
+          child: child,
+        )
+      : child;
 }

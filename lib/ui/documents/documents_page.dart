@@ -135,10 +135,10 @@ class _SourceCard extends StatelessWidget {
     final isPdf = !source.isWeb && asset != null;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: keycapCard(context, radius: 18, lip: 4),
+      shape: tileShape(context, radius: 20),
       clipBehavior: Clip.antiAlias,
       child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 4, 12, 8),
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
         key: ValueKey('source-${source.id}'),
         // The library's blue: these are the official sources.
         leading: Icon(

@@ -5,22 +5,19 @@ import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
 import '../../library/library.dart';
 import '../state/guide_controller.dart';
-import '../theme.dart';
 import '../widgets/source_chip.dart';
 import '../ask/answer_view.dart' show passageChipLabel;
 import 'library_lookup.dart';
 import 'source_format.dart';
 import 'source_passage_page.dart';
 
-/// Opens the quoted passage of [sectionId].
+/// Opens the quoted passage of [sectionId] in a sheet.
 void openSourcePassage(
   BuildContext context,
   LibraryRepository library,
   String sectionId,
 ) {
-  Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => SourcePassagePage(library: library, sectionId: sectionId),
-  ));
+  showSourcePassage(context, library, sectionId);
 }
 
 /// Ticks or unticks [step], and tells the user if it couldn't be saved.
@@ -78,18 +75,13 @@ class _SourceChipsState extends State<SourceChips> {
         if (hidden > 0)
           ActionChip(
             label: Text(moreSourcesLabel(hidden)),
-            labelStyle: Theme.of(context).textTheme.labelMedium,
+            labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface),
             tooltip: 'Visa alla källor',
-            side: BorderSide(
-                color: ShelterPalette.of(context).cardEdge, width: 2),
-            shape: KeycapBorder(
-              side: BorderSide(
-                  color: ShelterPalette.of(context).cardEdge, width: 2),
-              radius: 14,
-              lip: 3,
-              lipColor: ShelterPalette.of(context).cardLip,
-            ),
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 9),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+            side: BorderSide.none,
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             onPressed: widget.onMore ?? () => setState(() => _expanded = true),
           ),
       ],
@@ -107,31 +99,32 @@ class NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Flat: a note informs, it can't be ticked.
+    // Flat and tinted: a note informs, it can't be ticked.
     return DecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.push_pin_rounded, size: 20, color: scheme.secondary),
-            const SizedBox(width: 10),
+            Padding(
+              padding: const EdgeInsets.only(top: 1),
+              child: Icon(Icons.push_pin_rounded,
+                  size: 20, color: scheme.secondary),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     note.title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   SourceChips(library: library, sourceIds: note.sourceIds),
                 ],
               ),
@@ -252,20 +245,16 @@ abstract final class DetailTexts {
       'De räknas inte som klara.';
 }
 
-/// A chunky violet key for actions that ask the AI.
+/// A violet tinted capsule for actions that ask the AI.
 ButtonStyle aiButtonStyle(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
-  final side = BorderSide(color: scheme.tertiary, width: 2);
   return ButtonStyle(
     backgroundColor: WidgetStatePropertyAll(scheme.tertiaryContainer),
     foregroundColor: WidgetStatePropertyAll(scheme.onTertiaryContainer),
     iconColor: WidgetStatePropertyAll(scheme.tertiary),
-    side: WidgetStatePropertyAll(side),
-    shape: WidgetStateProperty.resolveWith((states) => KeycapBorder(
-          side: side,
-          radius: 16,
-          lip: states.contains(WidgetState.pressed) ? 1 : 4,
-        )),
+    side: WidgetStatePropertyAll(
+      BorderSide(color: scheme.tertiary.withValues(alpha: 0.5), width: 1.5),
+    ),
   );
 }
 
@@ -470,17 +459,18 @@ class DetailStepCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    // AI is violet: a tinted panel with a violet rule on the left, so it
-    // never looks like a library step.
+    // AI is violet: a tinted panel with a violet edge and its own label,
+    // so it never looks like a library step.
     return Container(
       key: const ValueKey('detail-step'),
       width: double.infinity,
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(20),
-        border: Border(left: BorderSide(color: scheme.tertiary, width: 6)),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: scheme.tertiary.withValues(alpha: 0.45),
+            width: 1.5),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

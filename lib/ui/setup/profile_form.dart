@@ -246,13 +246,10 @@ class _RuleSetInfo extends StatelessWidget {
             label: 'Källa: SK 16 · 1',
             onPressed: library == null
                 ? null
-                : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => SourcePassagePage(
-                          library: library,
-                          sectionId: match.sourceSectionId,
-                        ),
-                      ),
+                : () => showSourcePassage(
+                      context,
+                      library,
+                      match.sourceSectionId,
                     ),
           ),
         ),

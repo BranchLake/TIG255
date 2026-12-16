@@ -5,18 +5,21 @@ import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
 import '../state/model_status.dart';
 import '../design/celebrate.dart';
-import '../design/path.dart';
 import '../design/progress.dart';
-import '../design/slab.dart';
+import '../design/rings.dart';
+import '../design/tile.dart';
 import '../theme.dart';
 import '../widgets/info_banner.dart';
 import '../widgets/shelter_app_bar.dart';
+import 'guide_page.dart';
 import 'guide_widgets.dart';
 import 'step_detail_page.dart';
 
-/// The steps of one phase as a short trail: a round checkbox per step on
-/// the left, and the step as a pressable card with "Gör först", its
-/// condition and its source. Ticked steps turn green, with a small burst.
+/// One phase, like a health app's detail page: the phase's ring (flown
+/// in from the summary) with "X av Y klara", then the steps as one
+/// grouped list. Each row has a round checkbox on the left and opens the
+/// step on tap, with "Gör först", its condition and its source. A ticked
+/// step's ring ripples green.
 ///
 /// No AI tip rows here (Issue #8). Without AI the design shows a banner
 /// "Stegen är kompletta utan AI-tips." and no placeholders per step.
@@ -39,6 +42,9 @@ class PhasePage extends StatelessWidget {
   }
 
   static const noAiBanner = 'Stegen är kompletta utan AI-tips.';
+
+  /// The heading above the steps.
+  static const stepsHeading = 'Steg';
 
   /// "2 av 6 klara".
   static String doneLabel(int done, int total) => '$done av $total klara';
@@ -72,10 +78,10 @@ class PhasePage extends StatelessWidget {
           final steps = content.steps.stepsIn(phase.id);
           final notes = content.steps.notesFor(phase.id);
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
               _PhaseHeader(
-                order: phase.order,
+                phase: phase,
                 current: _isCurrent(content, guide, phase),
                 done: guide.doneCount(steps),
                 total: steps.length,
@@ -89,10 +95,11 @@ class PhasePage extends StatelessWidget {
                 NoteCard(note: note, library: content.library),
                 const SizedBox(height: 10),
               ],
-              _StepTrail(
+              const SectionHeader(stepsHeading),
+              _StepGroup(
                 children: [
                   for (final step in steps)
-                    _StepCard(
+                    _StepRow(
                       step: step,
                       phase: phase,
                       content: content,
@@ -108,44 +115,45 @@ class PhasePage extends StatelessWidget {
   }
 }
 
-/// The steps with a line behind their checkboxes, like stops on a trail.
-class _StepTrail extends StatelessWidget {
-  const _StepTrail({required this.children});
+/// The steps as one white grouped list, rows split by hairlines.
+class _StepGroup extends StatelessWidget {
+  const _StepGroup({required this.children});
 
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final palette = ShelterPalette.of(context);
-    return Stack(
-      children: [
-        Positioned(
-          left: _StepCard.railWidth / 2 - 3,
-          top: 30,
-          bottom: 40,
-          child: ExcludeSemantics(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: palette.track,
-                borderRadius: BorderRadius.circular(3),
-              ),
-              child: const SizedBox(width: 6),
-            ),
-          ),
-        ),
-        Column(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: palette.tileShadow,
+        border: dark ? Border.all(color: palette.hairline) : null,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final c in children) ...[c, const SizedBox(height: 14)],
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: _StepRow.railWidth),
+                  child: Divider(height: 1, color: palette.hairline),
+                ),
+              children[i],
+            ],
           ],
         ),
-      ],
+      ),
     );
   }
 }
 
-class _StepCard extends StatelessWidget {
-  const _StepCard({
+class _StepRow extends StatelessWidget {
+  const _StepRow({
     required this.step,
     required this.phase,
     required this.content,
@@ -157,7 +165,7 @@ class _StepCard extends StatelessWidget {
   final GuideContent content;
   final GuideController guide;
 
-  static const railWidth = 56.0;
+  static const railWidth = 54.0;
 
   void _openDetail(BuildContext context) {
     Navigator.of(context).push(
@@ -168,92 +176,77 @@ class _StepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final palette = ShelterPalette.of(context);
     final done = guide.isDone(step.id);
     final condition = step.appliesTo;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // The trail stop: a big round checkbox on the line. Ticking it
-        // here is the quick way; the card opens the step.
+        // A big round checkbox: ticking it here is the quick way; the
+        // rest of the row opens the step.
         SizedBox(
           width: railWidth,
-          child: Align(
-            alignment: Alignment.topCenter,
-            heightFactor: 1,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: CelebrationBurst(
-                active: done,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Transform.scale(
-                    scale: 1.45,
-                    child: Checkbox(
-                      key: ValueKey('check-${step.id}'),
-                      value: done,
-                      semanticLabel: step.title,
-                      onChanged: (v) =>
-                          toggleStep(context, guide, step, v ?? false),
-                    ),
-                  ),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10, left: 3),
+            child: CelebrationBurst(
+              active: done,
+              child: Transform.scale(
+                scale: 1.35,
+                child: Checkbox(
+                  key: ValueKey('check-${step.id}'),
+                  value: done,
+                  semanticLabel: step.title,
+                  onChanged: (v) =>
+                      toggleStep(context, guide, step, v ?? false),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 6),
         Expanded(
-          child: Slab(
+          child: InkWell(
             key: ValueKey('step-${step.id}'),
-            // A ticked step turns green, so the list reads at a glance.
-            color: done ? palette.doneContainer : null,
-            lipColor: done ? palette.done : null,
-            radius: 20,
-            padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
             onTap: () => _openDetail(context),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 18, 8, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        step.title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          decoration: done ? TextDecoration.lineThrough : null,
-                          decorationThickness: 2,
-                          color: done ? palette.onDoneContainer : null,
+                      Expanded(
+                        child: Text(
+                          step.title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            decoration: done
+                                ? TextDecoration.lineThrough
+                                : null,
+                            decorationThickness: 2,
+                            color: done
+                                ? theme.colorScheme.onSurfaceVariant
+                                : null,
+                          ),
                         ),
                       ),
-                      DependsOnHint(
-                        step: step,
-                        steps: content.steps,
-                        guide: guide,
-                      ),
-                      if (condition != null)
-                        ConditionText(condition: condition),
-                      const SizedBox(height: 10),
-                      SourceChips(
-                        library: content.library,
-                        sourceIds: step.sourceIds,
-                        onMore: () => _openDetail(context),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 28,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ],
                   ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  size: 30,
-                  color: done
-                      ? palette.onDoneContainer
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
+                  DependsOnHint(step: step, steps: content.steps, guide: guide),
+                  if (condition != null) ConditionText(condition: condition),
+                  const SizedBox(height: 10),
+                  // The sources get the row's full width, under the
+                  // chevron too, so a chip fits a narrow phone.
+                  SourceChips(
+                    library: content.library,
+                    sourceIds: step.sourceIds,
+                    onMore: () => _openDetail(context),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -262,17 +255,16 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// The phase's own medallion with "X av Y klara", a progress bar and a
-/// friendly line.
+/// The phase's own ring with "X av Y klara", a bar and a friendly line.
 class _PhaseHeader extends StatelessWidget {
   const _PhaseHeader({
-    required this.order,
+    required this.phase,
     required this.current,
     required this.done,
     required this.total,
   });
 
-  final int order;
+  final GuidePhase phase;
   final bool current;
   final int done;
   final int total;
@@ -282,45 +274,82 @@ class _PhaseHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final palette = ShelterPalette.of(context);
     final complete = total > 0 && done == total;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final data = RingData(
+      value: total == 0 ? 0 : done / total,
+      state: RingData.stateOf(done: done, total: total, current: current),
+    );
+    final ring = PhaseRingHero(
+      phaseId: phase.id,
+      child: PhaseRing(
+        data: data,
+        size: 108,
+        stroke: 12,
+        child: complete
+            ? Icon(Icons.check_rounded, size: 48, color: palette.doneText)
+            : MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: Text(
+                  '${phase.order}',
+                  style: numeralStyle(context, size: 40),
+                ),
+              ),
+      ),
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          label: 'Fas $order',
-          excludeSemantics: true,
-          child: PhaseMedallion(
-            number: order,
-            state: complete
-                ? MedallionState.done
-                : (current ? MedallionState.current : MedallionState.open),
-            value: total == 0 ? 0 : done / total,
-            size: 92,
+        Text(
+          'Fas ${phase.order}',
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                PhasePage.doneLabel(done, total),
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: complete ? palette.doneText : null,
-                ),
-              ),
-              const SizedBox(height: 8),
-              ProgressPill(value: total == 0 ? 0 : done / total),
-              const SizedBox(height: 8),
-              Text(
-                PhasePage.cheer(done, total),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+        const SizedBox(height: 2),
+        Text(
+          PhasePage.doneLabel(done, total),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            color: complete ? palette.doneText : null,
+          ),
+        ),
+        const SizedBox(height: 10),
+        ProgressPill(
+          value: total == 0 ? 0 : done / total,
+          color: current && !complete ? palette.actionDeep : null,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          PhasePage.cheer(done, total),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
+    );
+    return MergeSemantics(
+      child: Semantics(
+        label: GuidePage.phaseSemantics(phase, done, total),
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 300) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [ring, const SizedBox(height: 14), text],
+                );
+              }
+              return Row(
+                children: [
+                  ring,
+                  const SizedBox(width: 18),
+                  Expanded(child: text),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

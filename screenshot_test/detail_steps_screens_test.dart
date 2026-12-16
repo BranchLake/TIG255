@@ -35,6 +35,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // Round 3: the phase tiles sit below the summary, so scroll to them.
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('phase-$detailPhaseId')), 200,
+        scrollable: find.byType(Scrollable).first);
     await tap(find.byKey(const ValueKey('phase-$detailPhaseId')));
     await tap(find
         .descendant(

@@ -78,36 +78,31 @@ flutter:
     - assets/guide/
     - officielladokument/
     # Licences of the bundled fonts, shown on the licence page.
-    - assets/fonts/OFL-AtkinsonHyperlegibleNext.txt
-    - assets/fonts/OFL-Nunito.txt
+    - assets/fonts/OFL-Inter.txt
 
-  # Bundled fonts (SIL Open Font License 1.1, see assets/fonts/OFL-*.txt).
-  # Atkinson Hyperlegible Next: static fonts from googlefonts/atkinson-
-  # hyperlegible-next, with one change: the zero is a plain oval instead of
-  # slashed, so it never reads as the letter Ø in Swedish text. Nunito:
-  # static instances of google/fonts' variable font.
+  # Bundled fonts (SIL Open Font License 1.1, see assets/fonts/OFL-Inter.txt):
+  # Inter 4.1 and Inter Display 4.1, the unmodified static TTFs from the
+  # rsms/inter release. Legibility features (l with a tail, I with
+  # serifs) are switched on in code through OpenType, not by editing
+  # the font.
   fonts:
-    - family: AtkinsonHyperlegibleNext
+    - family: Inter
       fonts:
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-400.ttf
+        - asset: assets/fonts/Inter-Regular.ttf
           weight: 400
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-400-Italic.ttf
+        - asset: assets/fonts/Inter-Italic.ttf
           weight: 400
           style: italic
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-500.ttf
-          weight: 500
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-600.ttf
+        - asset: assets/fonts/Inter-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-700.ttf
+        - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-800.ttf
-          weight: 800
-    - family: Nunito
+    - family: InterDisplay
       fonts:
-        - asset: assets/fonts/Nunito-800.ttf
+        - asset: assets/fonts/InterDisplay-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/InterDisplay-ExtraBold.ttf
           weight: 800
-        - asset: assets/fonts/Nunito-900.ttf
-          weight: 900
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

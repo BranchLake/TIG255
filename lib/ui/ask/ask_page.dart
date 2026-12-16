@@ -158,12 +158,7 @@ class _AskPageState extends State<AskPage> {
   void _open(Passage p) {
     final library = AppScope.of(context).guide.content?.library;
     if (library == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            SourcePassagePage(library: library, sectionId: p.sectionId),
-      ),
-    );
+    showSourcePassage(context, library, p.sectionId);
   }
 
   Future<void> _attach() async {
@@ -207,7 +202,6 @@ class _AskPageState extends State<AskPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       children: [
         Expanded(
@@ -244,15 +238,15 @@ class _AskPageState extends State<AskPage> {
                   },
                 ),
         ),
-        // The composer: a raised tray above the tabs, with soft corners.
+        // The composer: a frosted tray above the tabs, like a sheet that
+        // is always half open.
         DecoratedBox(
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerLowest,
+            color: ShelterPalette.of(context).glass,
             borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(24)),
+                const BorderRadius.vertical(top: Radius.circular(28)),
             border: Border(
-              top: BorderSide(
-                  color: ShelterPalette.of(context).cardEdge, width: 2),
+              top: BorderSide(color: ShelterPalette.of(context).hairline),
             ),
           ),
           child: SafeArea(
@@ -275,7 +269,7 @@ class _AskPageState extends State<AskPage> {
                         scrollDirection: Axis.horizontal,
                         children: [
                           for (var i = 0; i < _photos.length; i++)
-                            _Thumb(
+                            PhotoThumb(
                               bytes: _photos[i].bytes,
                               onRemove: () =>
                                   setState(() => _photos.removeAt(i)),
@@ -348,8 +342,9 @@ class _LevelToggle extends StatelessWidget {
   }
 }
 
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.bytes, required this.onRemove});
+/// A small attached photo with its remove button.
+class PhotoThumb extends StatelessWidget {
+  const PhotoThumb({super.key, required this.bytes, required this.onRemove});
 
   final Uint8List bytes;
   final VoidCallback onRemove;
@@ -388,17 +383,21 @@ class _Thumb extends StatelessWidget {
                 onTap: onRemove,
                 radius: 24,
                 child: SizedBox(
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   child: Center(
                     child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: nightInk,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.inverseSurface,
                         shape: BoxShape.circle,
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(3),
-                        child: Icon(Icons.close, size: 18, color: Colors.white),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: Icon(
+                          Icons.close,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onInverseSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -468,10 +467,10 @@ class _TurnView extends StatelessWidget {
           child: Container(
             margin: const EdgeInsets.only(left: 40),
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            // The user's own words: a night-blue bubble, its tail corner
-            // tucked in.
+            // The user's own words: an ink bubble on the right, its tail
+            // corner tucked in, like a message you sent.
             decoration: BoxDecoration(
-              color: ShelterPalette.of(context).night,
+              color: theme.colorScheme.inverseSurface,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(24),
                 topRight: Radius.circular(24),
@@ -509,7 +508,7 @@ class _TurnView extends StatelessWidget {
                 Text(
                   turn.question,
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    color: ShelterPalette.of(context).onNight,
+                    color: theme.colorScheme.onInverseSurface,
                   ),
                 ),
               ],

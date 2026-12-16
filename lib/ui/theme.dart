@@ -1,60 +1,58 @@
-import 'dart:ui' show FontFeature, lerpDouble;
-
 import 'package:flutter/foundation.dart'
     show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
-/// "Stigen" – the Shelter design system, round 2.
+/// "Översikt" – the Shelter design system, round 3.
 ///
-/// The idea: getting a shelter ready is a path you walk, one step at a
-/// time. The guide is drawn as that path (see `design/path.dart`), and
-/// everything is soft, chunky and tactile, like a good game controller:
-/// you can feel what can be pressed.
+/// The idea: the app is a calm summary you can read at a glance in a dim
+/// basement, like a health app's summary page. Big white tiles on a quiet
+/// grey page (pure black at night), large clean type, one ring per phase
+/// (see `design/rings.dart`), and details that rise as sheets over the
+/// page instead of hiding it.
 ///
-/// Colour carries meaning, everywhere. The hues are the civil defence
-/// emblem's own: an orange square and a blue triangle.
-/// - **Orange** means "do this": the main action and the next step.
+/// Colour still carries meaning, everywhere:
+/// - **Orange** means "do this": the main action and the phase you are in.
 /// - **Blue** is the library: official sources, citations, the PDFs.
 /// - **Violet** is AI: everything an AI wrote is violet and says so.
 /// - **Green** is done.
 ///
-/// Shape carries meaning too: **a thick bottom lip means you can press
-/// it** (see [KeycapBorder]), and it sinks while pressed. Panels that only
-/// inform are flat and tinted, without a lip.
+/// Depth instead of outlines: pressable things are white tiles or filled
+/// capsules that dip a little when pressed; panels that only inform are
+/// flat and tinted.
 
 /// The civil defence sign colours (the international emblem).
 const shelterBlue = Color(0xFF1D4E9E);
 const shelterOrange = Color(0xFFF39200);
 
-/// The navy "night" ink: text in light mode, the hero card behind it.
-const nightInk = Color(0xFF13203A);
-
-/// Action orange: the main button and the next step on the path.
-const actionOrange = Color(0xFFFF9B3D);
-
-/// Font families bundled in assets/fonts (SIL OFL 1.1).
+/// Font families bundled in assets/fonts (SIL OFL 1.1, unmodified).
 ///
-/// Atkinson Hyperlegible Next was drawn for readers with low vision:
-/// every letter and digit is unmistakable, which is what a stressed
-/// person in a dim basement needs. All numbers use it. Nunito Black is
-/// the round, friendly voice of the headings.
-const bodyFont = 'AtkinsonHyperlegibleNext';
-const displayFont = 'Nunito';
+/// Inter is drawn for screens: open shapes, tall lowercase, clear at
+/// small sizes. Inter Display is its tighter cut for large titles and big
+/// numbers, the way a phone's system face has a text and a display cut.
+const bodyFont = 'Inter';
+const displayFont = 'InterDisplay';
+
+/// Inter's own disambiguation alternates, switched on everywhere: a
+/// lowercase l with a tail and a capital I with serifs, so "Il1" never
+/// blur together. The zero stays plain, so it never reads as the Swedish
+/// letter Ø.
+const legibleFeatures = [FontFeature('cv05'), FontFeature('cv08')];
 
 /// The style for numbers that matter: progress counts and phase numbers.
-/// Highly legible, with digits of equal width so counts don't jump.
+/// Big, tight and with digits of equal width so counts don't jump.
 TextStyle numeralStyle(
   BuildContext context, {
   double size = 32,
   Color? color,
 }) => TextStyle(
-  fontFamily: bodyFont,
+  fontFamily: displayFont,
   fontSize: size,
   fontWeight: FontWeight.w800,
   height: 1,
+  letterSpacing: -0.02 * size,
   color: color ?? Theme.of(context).colorScheme.onSurface,
-  fontFeatures: const [FontFeature.tabularFigures()],
+  fontFeatures: const [...legibleFeatures, FontFeature.tabularFigures()],
 );
 
 /// The app's own colours beyond [ColorScheme].
@@ -62,15 +60,13 @@ TextStyle numeralStyle(
 class ShelterPalette extends ThemeExtension<ShelterPalette> {
   const ShelterPalette({
     required this.action,
+    required this.actionDeep,
     required this.onAction,
-    required this.actionLip,
     required this.actionContainer,
     required this.onActionContainer,
-    required this.cardEdge,
-    required this.cardLip,
     required this.done,
+    required this.doneGlow,
     required this.onDone,
-    required this.doneLip,
     required this.doneText,
     required this.doneContainer,
     required this.onDoneContainer,
@@ -78,30 +74,28 @@ class ShelterPalette extends ThemeExtension<ShelterPalette> {
     required this.onCitation,
     required this.citationEdge,
     required this.track,
-    required this.night,
-    required this.onNight,
-    required this.onNightVariant,
-    required this.nightTrack,
+    required this.card,
+    required this.hairline,
+    required this.glass,
+    required this.shadow,
   });
 
-  /// The main action ("do this"): orange with navy text.
+  /// The main action ("do this"): an orange capsule that deepens from
+  /// [action] to [actionDeep], with dark text.
   final Color action;
+  final Color actionDeep;
   final Color onAction;
-  final Color actionLip;
 
   /// A quiet orange tint, e.g. the selected tab.
   final Color actionContainer;
   final Color onActionContainer;
 
-  /// The border of a neutral pressable card, and its darker bottom lip.
-  final Color cardEdge;
-  final Color cardLip;
-
-  /// Done: [done] fills medallions and checkboxes ([onDone] for icons on
-  /// it), [doneText] is green text on the page background.
+  /// Done: [done] fills rings and checkboxes ([onDone] for icons on it),
+  /// [doneGlow] is the light end of a ring, [doneText] is green text on
+  /// the page.
   final Color done;
+  final Color doneGlow;
   final Color onDone;
-  final Color doneLip;
   final Color doneText;
   final Color doneContainer;
   final Color onDoneContainer;
@@ -111,65 +105,81 @@ class ShelterPalette extends ThemeExtension<ShelterPalette> {
   final Color onCitation;
   final Color citationEdge;
 
-  /// The empty part of a progress bar or ring.
+  /// The empty part of a ring or bar.
   final Color track;
 
-  /// The hero card: the shelter at night, with a light inside.
-  final Color night;
-  final Color onNight;
-  final Color onNightVariant;
-  final Color nightTrack;
+  /// Tiles: white by day, a lifted graphite at night.
+  final Color card;
+
+  /// Thin separators inside grouped lists.
+  final Color hairline;
+
+  /// The floating tab bar.
+  final Color glass;
+
+  /// The soft shadow under tiles (transparent at night).
+  final Color shadow;
 
   static const light = ShelterPalette(
-    action: actionOrange,
-    onAction: nightInk,
-    actionLip: Color(0xFFC9650A),
-    actionContainer: Color(0xFFFFE6CC),
-    onActionContainer: Color(0xFF4A2300),
-    cardEdge: Color(0xFFC3CEDF),
-    cardLip: Color(0xFF97A5BE),
-    done: Color(0xFF22A05A),
+    action: Color(0xFFFF9F1C),
+    actionDeep: Color(0xFFFF7F11),
+    onAction: Color(0xFF1C1000),
+    actionContainer: Color(0xFFFFEBD4),
+    onActionContainer: Color(0xFF5A2A00),
+    done: Color(0xFF1E9E55),
+    doneGlow: Color(0xFF4FD487),
     onDone: Colors.white,
-    doneLip: Color(0xFF17783F),
-    doneText: Color(0xFF157A43),
-    doneContainer: Color(0xFFD9F4E2),
+    doneText: Color(0xFF137A40),
+    doneContainer: Color(0xFFDDF5E6),
     onDoneContainer: Color(0xFF0A3D20),
-    citation: Color(0xFFDDE8FF),
-    onCitation: Color(0xFF0B2559),
-    citationEdge: Color(0xFF5A7CC2),
-    track: Color(0xFFDFE6F1),
-    night: nightInk,
-    onNight: Color(0xFFF3F6FB),
-    onNightVariant: Color(0xFFB4C1D9),
-    nightTrack: Color(0xFF2B3A5C),
+    citation: Color(0xFFE5EDFB),
+    onCitation: Color(0xFF0B2C6B),
+    citationEdge: Color(0xFFA8BFEA),
+    track: Color(0xFFE4E8EE),
+    card: Colors.white,
+    hairline: Color(0xFFE0E4EA),
+    glass: Color(0xF2FFFFFF),
+    shadow: Color(0x221B2433),
   );
 
   static const dark = ShelterPalette(
-    action: actionOrange,
-    onAction: nightInk,
-    actionLip: Color(0xFFA8540A),
-    actionContainer: Color(0xFF4A2A0C),
-    onActionContainer: Color(0xFFFFDDBD),
-    cardEdge: Color(0xFF34446A),
-    cardLip: Color(0xFF4A5D8A),
-    done: Color(0xFF4CD483),
-    onDone: Color(0xFF00391B),
-    doneLip: Color(0xFF239356),
-    doneText: Color(0xFF6EE39C),
-    doneContainer: Color(0xFF133C29),
-    onDoneContainer: Color(0xFFC6F4D8),
-    citation: Color(0xFF1C2F5E),
-    onCitation: Color(0xFFD3E0FF),
-    citationEdge: Color(0xFF5D80C9),
-    track: Color(0xFF24314F),
-    night: Color(0xFF1A2950),
-    onNight: Color(0xFFF3F6FB),
-    onNightVariant: Color(0xFFB4C1D9),
-    nightTrack: Color(0xFF34466F),
+    action: Color(0xFFFFA42E),
+    actionDeep: Color(0xFFFF8A1F),
+    onAction: Color(0xFF1C1000),
+    actionContainer: Color(0xFF3D2508),
+    onActionContainer: Color(0xFFFFD9B0),
+    done: Color(0xFF30C26B),
+    doneGlow: Color(0xFF86F2B0),
+    onDone: Color(0xFF002812),
+    doneText: Color(0xFF5EDB91),
+    doneContainer: Color(0xFF0F2E1D),
+    onDoneContainer: Color(0xFFC9F5DA),
+    citation: Color(0xFF14233F),
+    onCitation: Color(0xFFD3E1FF),
+    citationEdge: Color(0xFF3A5A94),
+    track: Color(0xFF262A31),
+    card: Color(0xFF16191E),
+    hairline: Color(0xFF2B2F36),
+    glass: Color(0xF21E2128),
+    shadow: Color(0x00000000),
   );
 
   static ShelterPalette of(BuildContext context) =>
       Theme.of(context).extension<ShelterPalette>() ?? light;
+
+  /// The faint contact shadow under a tile: just enough to lift white off
+  /// the grey page, like a sheet of paper on a desk. None at night, where
+  /// tiles are lighter than the page.
+  List<BoxShadow> get tileShadow => shadow.a == 0
+      ? const []
+      : [BoxShadow(color: shadow, blurRadius: 3, offset: const Offset(0, 1))];
+
+  /// The orange gradient of the main action.
+  LinearGradient get actionGradient => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [action, actionDeep],
+  );
 
   @override
   ShelterPalette copyWith() => this;
@@ -180,15 +190,13 @@ class ShelterPalette extends ThemeExtension<ShelterPalette> {
     Color l(Color a, Color b) => Color.lerp(a, b, t)!;
     return ShelterPalette(
       action: l(action, other.action),
+      actionDeep: l(actionDeep, other.actionDeep),
       onAction: l(onAction, other.onAction),
-      actionLip: l(actionLip, other.actionLip),
       actionContainer: l(actionContainer, other.actionContainer),
       onActionContainer: l(onActionContainer, other.onActionContainer),
-      cardEdge: l(cardEdge, other.cardEdge),
-      cardLip: l(cardLip, other.cardLip),
       done: l(done, other.done),
+      doneGlow: l(doneGlow, other.doneGlow),
       onDone: l(onDone, other.onDone),
-      doneLip: l(doneLip, other.doneLip),
       doneText: l(doneText, other.doneText),
       doneContainer: l(doneContainer, other.doneContainer),
       onDoneContainer: l(onDoneContainer, other.onDoneContainer),
@@ -196,137 +204,30 @@ class ShelterPalette extends ThemeExtension<ShelterPalette> {
       onCitation: l(onCitation, other.onCitation),
       citationEdge: l(citationEdge, other.citationEdge),
       track: l(track, other.track),
-      night: l(night, other.night),
-      onNight: l(onNight, other.onNight),
-      onNightVariant: l(onNightVariant, other.onNightVariant),
-      nightTrack: l(nightTrack, other.nightTrack),
+      card: l(card, other.card),
+      hairline: l(hairline, other.hairline),
+      glass: l(glass, other.glass),
+      shadow: l(shadow, other.shadow),
     );
   }
 }
 
-/// A rounded rectangle with a thick "lip" along its bottom edge, like a
-/// chunky game button. Used for everything that can be pressed; a pressed
-/// button gets a thin lip, so it looks pushed in.
-///
-/// [side] draws an outline; the lip is painted in [lipColor], or in the
-/// side's colour when that is null.
-class KeycapBorder extends OutlinedBorder {
-  const KeycapBorder({
-    super.side = BorderSide.none,
-    this.radius = 18,
-    this.lip = 4,
-    this.lipColor,
-  });
-
-  final double radius;
-  final double lip;
-  final Color? lipColor;
-
-  RRect _rrect(Rect rect) =>
-      RRect.fromRectAndRadius(rect, Radius.circular(radius));
-
-  @override
-  EdgeInsetsGeometry get dimensions =>
-      EdgeInsets.fromLTRB(side.width, side.width, side.width, side.width + lip);
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      Path()..addRRect(_rrect(rect).deflate(side.strokeInset));
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
-      Path()..addRRect(_rrect(rect));
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    final outer = _rrect(rect);
-    final lipPaint = lipColor ?? side.color;
-    if (lip > 0 && (lipColor != null || side.style != BorderStyle.none)) {
-      // The lip follows the rounded bottom: the shape minus itself
-      // shifted up by the lip.
-      final body = _rrect(
-        Rect.fromLTRB(rect.left, rect.top - lip, rect.right, rect.bottom - lip),
-      );
-      canvas.drawPath(
-        Path.combine(
-          PathOperation.difference,
-          Path()..addRRect(outer),
-          Path()..addRRect(body),
-        ),
-        Paint()..color = lipPaint,
-      );
-    }
-    if (side.style != BorderStyle.none && side.width > 0) {
-      canvas.drawRRect(outer.deflate(side.strokeInset), side.toPaint());
-    }
-  }
-
-  @override
-  ShapeBorder scale(double t) => KeycapBorder(
-    side: side.scale(t),
-    radius: radius * t,
-    lip: lip * t,
-    lipColor: lipColor,
+/// The shape of a tile drawn as a [Material]: rounded, with a hairline
+/// edge at night (where there is no shadow to lift it).
+ShapeBorder tileShape(BuildContext context, {double radius = 22}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(radius),
+    side: dark
+        ? BorderSide(color: ShelterPalette.of(context).hairline)
+        : BorderSide.none,
   );
-
-  @override
-  KeycapBorder copyWith({
-    BorderSide? side,
-    double? radius,
-    double? lip,
-    Color? lipColor,
-  }) => KeycapBorder(
-    side: side ?? this.side,
-    radius: radius ?? this.radius,
-    lip: lip ?? this.lip,
-    lipColor: lipColor ?? this.lipColor,
-  );
-
-  @override
-  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
-    if (a is KeycapBorder) {
-      return KeycapBorder(
-        side: BorderSide.lerp(a.side, side, t),
-        radius: lerpDouble(a.radius, radius, t)!,
-        lip: lerpDouble(a.lip, lip, t)!,
-        lipColor: Color.lerp(a.lipColor, lipColor, t),
-      );
-    }
-    return super.lerpFrom(a, t);
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is KeycapBorder &&
-      other.side == side &&
-      other.radius == radius &&
-      other.lip == lip &&
-      other.lipColor == lipColor;
-
-  @override
-  int get hashCode => Object.hash(side, radius, lip, lipColor);
 }
 
-/// The shape of a neutral pressable card: a soft outline in
-/// [ShelterPalette.cardEdge] and a darker lip in [ShelterPalette.cardLip].
-KeycapBorder keycapCard(
-  BuildContext context, {
-  double radius = 22,
-  double lip = 5,
-  bool pressed = false,
-}) => KeycapBorder(
-  side: BorderSide(color: ShelterPalette.of(context).cardEdge, width: 2),
-  radius: radius,
-  lip: pressed ? 1 : lip,
-  lipColor: ShelterPalette.of(context).cardLip,
-);
-
-/// A chunky violet key for the main action that asks the AI (e.g.
+/// The violet capsule for the main action that asks the AI (e.g.
 /// "Bedöm med AI"): AI is violet everywhere.
 ButtonStyle aiFilledButtonStyle(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
-  final dark = scheme.brightness == Brightness.dark;
-  final lip = dark ? const Color(0xFF8C74E8) : const Color(0xFF4526A8);
   return ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.disabled)
@@ -338,20 +239,16 @@ ButtonStyle aiFilledButtonStyle(BuildContext context) {
           ? scheme.onSurfaceVariant
           : scheme.onTertiary,
     ),
-    shape: WidgetStateProperty.resolveWith(
-      (states) => KeycapBorder(
-        radius: 18,
-        lip: states.contains(WidgetState.disabled)
-            ? 0
-            : (states.contains(WidgetState.pressed) ? 1 : 5),
-        lipColor: lip,
-      ),
+    iconColor: WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.disabled)
+          ? scheme.onSurfaceVariant
+          : scheme.onTertiary,
     ),
   );
 }
 
-/// The round send key: orange with a lip, flat and grey when disabled.
-ButtonStyle roundActionStyle(BuildContext context, {double size = 58}) {
+/// The round send button: an orange disc, flat grey when disabled.
+ButtonStyle roundActionStyle(BuildContext context, {double size = 56}) {
   final scheme = Theme.of(context).colorScheme;
   final palette = ShelterPalette.of(context);
   return ButtonStyle(
@@ -371,23 +268,15 @@ ButtonStyle roundActionStyle(BuildContext context, {double size = 58}) {
           ? scheme.onSurfaceVariant
           : palette.onAction,
     ),
-    shape: WidgetStateProperty.resolveWith(
-      (states) => KeycapBorder(
-        radius: size / 2,
-        lip: states.contains(WidgetState.disabled)
-            ? 0
-            : (states.contains(WidgetState.pressed) ? 1 : 5),
-        lipColor: palette.actionLip,
-      ),
-    ),
+    shape: const WidgetStatePropertyAll(CircleBorder()),
   );
 }
 
-/// Light theme: a misty daylight page with white cards.
+/// Light theme: white tiles on a quiet cool-grey page.
 ThemeData buildShelterTheme() => _build(Brightness.light);
 
-/// Dark theme, for a dim basement: a deep night blue, never pure black,
-/// with the colours dimmed just enough to stay readable.
+/// Dark theme, for a dim basement: a pure black page that gives off no
+/// light, with lifted graphite tiles and colours dimmed just enough.
 ThemeData buildShelterDarkTheme() => _build(Brightness.dark);
 
 ThemeData _build(Brightness brightness) {
@@ -396,34 +285,34 @@ ThemeData _build(Brightness brightness) {
   final scheme = dark
       ? const ColorScheme(
           brightness: Brightness.dark,
-          primary: Color(0xFFFFB46E),
-          onPrimary: Color(0xFF2E1600),
-          primaryContainer: Color(0xFF4A2A0C),
-          onPrimaryContainer: Color(0xFFFFDDBD),
-          secondary: Color(0xFF9DBBFF),
+          primary: Color(0xFFFFB066),
+          onPrimary: Color(0xFF3A1C00),
+          primaryContainer: Color(0xFF3D2508),
+          onPrimaryContainer: Color(0xFFFFD9B0),
+          secondary: Color(0xFF93B6FF),
           onSecondary: Color(0xFF062259),
-          secondaryContainer: Color(0xFF1C2F5E),
-          onSecondaryContainer: Color(0xFFD3E0FF),
-          tertiary: Color(0xFFC7B6FF),
+          secondaryContainer: Color(0xFF14233F),
+          onSecondaryContainer: Color(0xFFD3E1FF),
+          tertiary: Color(0xFFC3B2FF),
           onTertiary: Color(0xFF2A1470),
-          tertiaryContainer: Color(0xFF2E2366),
-          onTertiaryContainer: Color(0xFFE8E0FF),
+          tertiaryContainer: Color(0xFF261D4A),
+          onTertiaryContainer: Color(0xFFE9E2FF),
           error: Color(0xFFFFB4AB),
           onError: Color(0xFF690005),
-          errorContainer: Color(0xFF93000A),
+          errorContainer: Color(0xFF8C1D18),
           onErrorContainer: Color(0xFFFFDAD6),
-          surface: Color(0xFF0D1526),
-          onSurface: Color(0xFFEAF0FA),
-          onSurfaceVariant: Color(0xFFA9B6CC),
-          surfaceContainerLowest: Color(0xFF0A1120),
-          surfaceContainerLow: Color(0xFF151F36),
-          surfaceContainer: Color(0xFF18233C),
-          surfaceContainerHigh: Color(0xFF1F2B47),
-          surfaceContainerHighest: Color(0xFF273452),
-          outline: Color(0xFF7685A0),
-          outlineVariant: Color(0xFF2E3D5C),
-          inverseSurface: Color(0xFFEAF0FA),
-          onInverseSurface: nightInk,
+          surface: Colors.black,
+          onSurface: Color(0xFFF2F4F7),
+          onSurfaceVariant: Color(0xFFA6AEBB),
+          surfaceContainerLowest: Colors.black,
+          surfaceContainerLow: Color(0xFF16191E),
+          surfaceContainer: Color(0xFF1D2026),
+          surfaceContainerHigh: Color(0xFF262A31),
+          surfaceContainerHighest: Color(0xFF30343C),
+          outline: Color(0xFF8B94A3),
+          outlineVariant: Color(0xFF30343C),
+          inverseSurface: Color(0xFFF2F4F7),
+          onInverseSurface: Color(0xFF10161F),
           inversePrimary: Color(0xFF9A4A00),
           surfaceTint: Colors.transparent,
           shadow: Colors.black,
@@ -431,35 +320,35 @@ ThemeData _build(Brightness brightness) {
         )
       : const ColorScheme(
           brightness: Brightness.light,
-          primary: Color(0xFFA34600),
+          primary: Color(0xFFA84700),
           onPrimary: Colors.white,
-          primaryContainer: Color(0xFFFFE6CC),
-          onPrimaryContainer: Color(0xFF4A2300),
+          primaryContainer: Color(0xFFFFEBD4),
+          onPrimaryContainer: Color(0xFF5A2A00),
           secondary: shelterBlue,
           onSecondary: Colors.white,
-          secondaryContainer: Color(0xFFDDE8FF),
-          onSecondaryContainer: Color(0xFF0B2559),
+          secondaryContainer: Color(0xFFE5EDFB),
+          onSecondaryContainer: Color(0xFF0B2C6B),
           tertiary: Color(0xFF6A45E0),
           onTertiary: Colors.white,
-          tertiaryContainer: Color(0xFFEEE8FF),
+          tertiaryContainer: Color(0xFFEFEAFF),
           onTertiaryContainer: Color(0xFF24105E),
-          error: Color(0xFFB3261E),
+          error: Color(0xFFC0261D),
           onError: Colors.white,
-          errorContainer: Color(0xFFFFDAD6),
+          errorContainer: Color(0xFFFFE2DE),
           onErrorContainer: Color(0xFF410E0B),
-          surface: Color(0xFFF3F6FB),
-          onSurface: nightInk,
-          onSurfaceVariant: Color(0xFF4A5873),
+          surface: Color(0xFFF1F3F6),
+          onSurface: Color(0xFF10161F),
+          onSurfaceVariant: Color(0xFF555E6C),
           surfaceContainerLowest: Colors.white,
           surfaceContainerLow: Colors.white,
-          surfaceContainer: Color(0xFFE7EDF6),
-          surfaceContainerHigh: Color(0xFFDCE4F0),
-          surfaceContainerHighest: Color(0xFFD1DBEA),
-          outline: Color(0xFF6F7D97),
-          outlineVariant: Color(0xFFC9D3E3),
-          inverseSurface: nightInk,
-          onInverseSurface: Color(0xFFF3F6FB),
-          inversePrimary: actionOrange,
+          surfaceContainer: Color(0xFFE8EBF0),
+          surfaceContainerHigh: Color(0xFFDFE3E9),
+          surfaceContainerHighest: Color(0xFFD4D9E0),
+          outline: Color(0xFF7A8391),
+          outlineVariant: Color(0xFFD4D9E0),
+          inverseSurface: Color(0xFF1C2129),
+          onInverseSurface: Color(0xFFF2F4F7),
+          inversePrimary: Color(0xFFFFB066),
           surfaceTint: Colors.transparent,
           shadow: Colors.black,
           scrim: Colors.black,
@@ -471,88 +360,71 @@ ThemeData _build(Brightness brightness) {
     fontFamily: bodyFont,
   );
   final t = base.textTheme;
+  TextStyle text(
+    TextStyle? s,
+    double size, {
+    double height = 1.4,
+    FontWeight weight = FontWeight.w400,
+    double tracking = 0,
+  }) => (s ?? const TextStyle()).copyWith(
+    fontFamily: bodyFont,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: tracking,
+    fontFeatures: legibleFeatures,
+  );
   TextStyle display(
     TextStyle? s,
     double size, {
-    double height = 1.1,
-    FontWeight weight = FontWeight.w900,
+    double height = 1.12,
+    FontWeight weight = FontWeight.w700,
   }) => (s ?? const TextStyle()).copyWith(
     fontFamily: displayFont,
     fontSize: size,
     fontWeight: weight,
     height: height,
-    letterSpacing: -0.2,
+    // Large type is set a little tighter, like a phone's display cut.
+    letterSpacing: -0.016 * size,
+    fontFeatures: legibleFeatures,
   );
   final textTheme = t.copyWith(
-    displayLarge: display(t.displayLarge, 64, height: 1),
-    displayMedium: display(t.displayMedium, 52, height: 1),
-    displaySmall: display(t.displaySmall, 40, height: 1.05),
+    displayLarge: display(
+      t.displayLarge,
+      60,
+      height: 1,
+      weight: FontWeight.w800,
+    ),
+    displayMedium: display(
+      t.displayMedium,
+      48,
+      height: 1,
+      weight: FontWeight.w800,
+    ),
+    displaySmall: display(t.displaySmall, 38, height: 1.05),
     headlineLarge: display(t.headlineLarge, 34),
-    headlineMedium: display(t.headlineMedium, 30),
-    headlineSmall: display(t.headlineSmall, 26, height: 1.15),
-    titleLarge: display(t.titleLarge, 22, height: 1.2, weight: FontWeight.w800),
-    titleMedium: t.titleMedium?.copyWith(
-      fontSize: 18,
-      fontWeight: FontWeight.w700,
-      height: 1.3,
-      letterSpacing: 0,
-    ),
-    titleSmall: t.titleSmall?.copyWith(
-      fontSize: 15,
-      fontWeight: FontWeight.w700,
-      height: 1.3,
-      letterSpacing: 0,
-    ),
-    bodyLarge: t.bodyLarge?.copyWith(
-      fontSize: 17,
-      height: 1.45,
-      letterSpacing: 0,
-    ),
-    bodyMedium: t.bodyMedium?.copyWith(
-      fontSize: 15,
-      height: 1.45,
-      letterSpacing: 0,
-    ),
-    bodySmall: t.bodySmall?.copyWith(
-      fontSize: 13.5,
+    headlineMedium: display(t.headlineMedium, 28),
+    headlineSmall: display(t.headlineSmall, 24, height: 1.17),
+    titleLarge: text(t.titleLarge, 20, height: 1.25, weight: FontWeight.w700),
+    titleMedium: text(t.titleMedium, 17, height: 1.3, weight: FontWeight.w600),
+    titleSmall: text(t.titleSmall, 15, height: 1.3, weight: FontWeight.w600),
+    bodyLarge: text(t.bodyLarge, 17, height: 1.45),
+    bodyMedium: text(t.bodyMedium, 15, height: 1.45),
+    bodySmall: text(
+      t.bodySmall,
+      13.5,
       height: 1.4,
-      letterSpacing: 0,
-      color: scheme.onSurfaceVariant,
-    ),
-    labelLarge: t.labelLarge?.copyWith(
-      fontSize: 16,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0,
-    ),
-    labelMedium: t.labelMedium?.copyWith(
-      fontSize: 13.5,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0,
-    ),
-    labelSmall: t.labelSmall?.copyWith(
-      fontSize: 12,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.1,
+    ).copyWith(color: scheme.onSurfaceVariant),
+    labelLarge: text(t.labelLarge, 16, height: 1.25, weight: FontWeight.w600),
+    labelMedium: text(t.labelMedium, 14, height: 1.25, weight: FontWeight.w600),
+    labelSmall: text(
+      t.labelSmall,
+      12,
+      height: 1.25,
+      weight: FontWeight.w600,
+      tracking: 0.1,
     ),
   );
-
-  final edge = BorderSide(color: palette.cardEdge, width: 2);
-  WidgetStateProperty<OutlinedBorder> chunky(
-    double radius,
-    double lip, {
-    BorderSide side = BorderSide.none,
-    Color? lipColor,
-  }) => WidgetStateProperty.resolveWith((states) {
-    final disabled = states.contains(WidgetState.disabled);
-    return KeycapBorder(
-      side: disabled && side.style != BorderStyle.none
-          ? BorderSide(color: scheme.outlineVariant, width: 2)
-          : side,
-      radius: radius,
-      lip: disabled ? 0 : (states.contains(WidgetState.pressed) ? 1 : lip),
-      lipColor: lipColor,
-    );
-  });
 
   return base.copyWith(
     textTheme: textTheme,
@@ -568,24 +440,21 @@ ThemeData _build(Brightness brightness) {
       toolbarHeight: 64,
       iconTheme: IconThemeData(color: scheme.onSurface, size: 26),
       actionsIconTheme: IconThemeData(color: scheme.onSurface),
-      titleTextStyle: textTheme.headlineSmall?.copyWith(
+      titleTextStyle: textTheme.headlineMedium?.copyWith(
         color: scheme.onSurface,
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surfaceContainerLowest,
+      backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 76,
+      height: 68,
       indicatorColor: palette.actionContainer,
-      indicatorShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: palette.action, width: 2),
-      ),
+      indicatorShape: const StadiumBorder(),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(
-          size: 27,
+          size: 26,
           color: states.contains(WidgetState.selected)
               ? palette.onActionContainer
               : scheme.onSurfaceVariant,
@@ -594,62 +463,72 @@ ThemeData _build(Brightness brightness) {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return textTheme.labelMedium?.copyWith(
-          fontSize: 13.5,
-          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          fontSize: 13,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
           color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
         );
       }),
     ),
     cardTheme: CardThemeData(
-      color: scheme.surfaceContainerLow,
+      color: palette.card,
       elevation: 0,
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+        side: dark ? BorderSide(color: palette.hairline) : BorderSide.none,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(58)),
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(56)),
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.fromLTRB(22, 12, 22, 14),
+          EdgeInsets.symmetric(horizontal: 24, vertical: 12),
         ),
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? scheme.surfaceContainerHigh
-              : palette.action,
+              : (states.contains(WidgetState.pressed)
+                    ? palette.actionDeep
+                    : palette.action),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? scheme.onSurfaceVariant
               : palette.onAction,
         ),
-        overlayColor: WidgetStatePropertyAll(nightInk.withValues(alpha: 0.08)),
+        overlayColor: WidgetStatePropertyAll(
+          palette.onAction.withValues(alpha: 0.06),
+        ),
         textStyle: WidgetStatePropertyAll(
           textTheme.labelLarge?.copyWith(
             fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         iconSize: const WidgetStatePropertyAll(22),
         elevation: const WidgetStatePropertyAll(0),
-        shape: chunky(18, 5, lipColor: palette.actionLip),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(54)),
+        minimumSize: const WidgetStatePropertyAll(Size.fromHeight(52)),
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.fromLTRB(18, 10, 18, 12),
+          EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         ),
+        // A tinted capsule: clearly a button, quieter than the orange one.
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? Colors.transparent
-              : scheme.surfaceContainerLow,
+              : (dark ? scheme.surfaceContainerHigh : palette.card),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? scheme.onSurfaceVariant
+              : scheme.onSurface,
+        ),
+        iconColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.disabled)
               ? scheme.onSurfaceVariant
               : scheme.onSurface,
@@ -657,11 +536,14 @@ ThemeData _build(Brightness brightness) {
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
         iconSize: const WidgetStatePropertyAll(22),
         side: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled)
-              ? BorderSide(color: scheme.outlineVariant, width: 2)
-              : edge,
+          (states) => BorderSide(
+            color: states.contains(WidgetState.disabled)
+                ? scheme.outlineVariant
+                : scheme.outline.withValues(alpha: dark ? 0.6 : 0.55),
+            width: 1.5,
+          ),
         ),
-        shape: chunky(16, 4, side: edge, lipColor: palette.cardLip),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -670,9 +552,9 @@ ThemeData _build(Brightness brightness) {
         foregroundColor: dark ? scheme.secondary : shelterBlue,
         textStyle: textTheme.labelLarge?.copyWith(
           decoration: TextDecoration.underline,
-          decorationThickness: 2,
+          decorationThickness: 1.5,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: const StadiumBorder(),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -681,12 +563,12 @@ ThemeData _build(Brightness brightness) {
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: palette.action,
       foregroundColor: palette.onAction,
-      elevation: 0,
-      shape: KeycapBorder(lipColor: palette.actionLip, lip: 5),
+      elevation: 2,
+      shape: const StadiumBorder(),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: scheme.surfaceContainerLow,
-      side: BorderSide(color: scheme.outline),
+      backgroundColor: palette.card,
+      side: BorderSide(color: scheme.outlineVariant),
       shape: const StadiumBorder(),
       labelStyle: textTheme.labelMedium?.copyWith(color: scheme.onSurface),
     ),
@@ -694,11 +576,13 @@ ThemeData _build(Brightness brightness) {
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
         textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
-        side: WidgetStatePropertyAll(edge),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: scheme.outline.withValues(alpha: 0.55)),
+        ),
         backgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? palette.actionContainer
-              : scheme.surfaceContainerLow,
+              : palette.card,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
@@ -714,7 +598,7 @@ ThemeData _build(Brightness brightness) {
     ),
     checkboxTheme: CheckboxThemeData(
       shape: const CircleBorder(),
-      side: BorderSide(color: scheme.outline, width: 2.5),
+      side: BorderSide(color: scheme.outline, width: 2),
       fillColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected) ? palette.done : null,
       ),
@@ -741,15 +625,12 @@ ThemeData _build(Brightness brightness) {
       color: dark ? palette.action : scheme.primary,
       linearTrackColor: palette.track,
       circularTrackColor: Colors.transparent,
-      linearMinHeight: 10,
-      borderRadius: BorderRadius.circular(5),
+      linearMinHeight: 8,
+      borderRadius: BorderRadius.circular(4),
     ),
     listTileTheme: ListTileThemeData(
       minVerticalPadding: 12,
-      titleTextStyle: textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: scheme.onSurface,
-      ),
+      titleTextStyle: textTheme.titleMedium?.copyWith(color: scheme.onSurface),
       subtitleTextStyle: textTheme.bodyMedium?.copyWith(
         color: scheme.onSurfaceVariant,
       ),
@@ -758,30 +639,30 @@ ThemeData _build(Brightness brightness) {
       ),
       iconColor: scheme.onSurface,
     ),
-    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
+    dividerTheme: DividerThemeData(color: palette.hairline, space: 1),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: scheme.surfaceContainerLow,
+      fillColor: palette.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: scheme.outline, width: 2),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.outline, width: 1.5),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: scheme.outline, width: 2),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.outline, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: scheme.secondary, width: 3),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.secondary, width: 2.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: scheme.error, width: 2),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.error, width: 1.5),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(18),
-        borderSide: BorderSide(color: scheme.error, width: 3),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: scheme.error, width: 2.5),
       ),
       // Validation errors must be readable in full, also with large text.
       errorMaxLines: 4,
@@ -793,19 +674,27 @@ ThemeData _build(Brightness brightness) {
       contentTextStyle: textTheme.bodyMedium?.copyWith(
         color: scheme.onInverseSurface,
       ),
-      actionTextColor: dark ? const Color(0xFF9A4A00) : actionOrange,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      actionTextColor: dark ? const Color(0xFF9A4A00) : palette.action,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surfaceContainerLow,
+      backgroundColor: palette.card,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      titleTextStyle: textTheme.titleLarge?.copyWith(color: scheme.onSurface),
+      titleTextStyle: textTheme.headlineSmall?.copyWith(
+        color: scheme.onSurface,
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: scheme.surfaceContainerLow,
+      backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
+      dragHandleColor: scheme.outline,
+      dragHandleSize: const Size(40, 5),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      clipBehavior: Clip.antiAlias,
     ),
     tooltipTheme: TooltipThemeData(
       textStyle: textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface),
@@ -820,19 +709,11 @@ ThemeData _build(Brightness brightness) {
   );
 }
 
-/// Shows the bundled fonts' licences on Flutter's licence page.
+/// Shows the bundled fonts' licence on Flutter's licence page.
 void registerFontLicenses() {
   LicenseRegistry.addLicense(() async* {
-    for (final (name, file) in [
-      (
-        'Atkinson Hyperlegible Next',
-        'assets/fonts/OFL-AtkinsonHyperlegibleNext.txt',
-      ),
-      ('Nunito', 'assets/fonts/OFL-Nunito.txt'),
-    ]) {
-      yield LicenseEntryWithLineBreaks([
-        name,
-      ], await rootBundle.loadString(file));
-    }
+    yield LicenseEntryWithLineBreaks(const [
+      'Inter',
+    ], await rootBundle.loadString('assets/fonts/OFL-Inter.txt'));
   });
 }

@@ -12,9 +12,6 @@ class AiStatusChip extends StatelessWidget {
   /// readers. The top bar uses this when the title wouldn't fit.
   final bool compact;
 
-  /// The largest text scale the label is drawn at.
-  static const maxLabelScale = 1.15;
-
   /// The longest label, for measuring the full chip.
   static const widestLabel = 'AI på telefonen';
 
@@ -53,7 +50,7 @@ class AiStatusChip extends StatelessWidget {
   Widget _chip(BuildContext context, AiMode mode) {
     final scheme = Theme.of(context).colorScheme;
     // AI is violet everywhere in the app; no AI is a grey dot. The chip
-    // only informs, so it is flat: a tinted pill, no outline, no lip.
+    // only informs, so it is flat: a tinted pill, no outline.
     final ai = mode != AiMode.none;
     final bg = ai ? scheme.tertiaryContainer : scheme.surfaceContainerHigh;
     final fg = ai ? scheme.onTertiaryContainer : scheme.onSurface;
@@ -88,9 +85,7 @@ class AiStatusChip extends StatelessWidget {
               child: dotBox,
             ),
           )
-        : MediaQuery.withClampedTextScaling(
-            maxScaleFactor: maxLabelScale,
-            child: Chip(
+        : Chip(
               avatar: dotBox,
               label: Text(text),
               labelStyle: Theme.of(context)
@@ -102,7 +97,6 @@ class AiStatusChip extends StatelessWidget {
               side: BorderSide.none,
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
           );
     return Semantics(
       label: 'AI-läge: $text',

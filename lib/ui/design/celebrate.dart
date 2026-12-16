@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 
 /// The tick moment: when [active] turns true, [child] gives a small
-/// springy bounce and a ring of confetti bursts from [origin]. Short and
-/// quiet, and only in answer to the person's own tap. Nothing moves when
-/// the system asks for reduced motion.
+/// swell and two green rings ripple out from [origin], like a ring that
+/// just closed. Short and quiet, and only in answer to the person's own
+/// tap. Nothing moves when the system asks for reduced motion.
 class CelebrationBurst extends StatefulWidget {
   const CelebrationBurst({
     super.key,
@@ -51,7 +51,7 @@ class _CelebrationBurstState extends State<CelebrationBurst>
   @override
   Widget build(BuildContext context) {
     final palette = ShelterPalette.of(context);
-    final colors = [palette.done, actionOrange, shelterBlue, palette.done];
+    final colors = [palette.done, palette.doneGlow];
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -94,36 +94,23 @@ class _BurstPainter extends CustomPainter {
   final Alignment origin;
   final List<Color> colors;
 
-  static const _count = 16;
-
   @override
   void paint(Canvas canvas, Size size) {
     final c = origin.alongSize(size);
-    final ease = Curves.easeOutCubic.transform(t);
-    final fade = (1 - Curves.easeIn.transform(t)).clamp(0.0, 1.0);
-    for (var i = 0; i < _count; i++) {
-      final angle = (i / _count) * math.pi * 2 + (i.isEven ? 0.15 : -0.1);
-      final reach = (i % 3 == 0 ? 74.0 : (i % 3 == 1 ? 58.0 : 44.0));
-      final d = reach * ease;
-      final p = c + Offset(math.cos(angle) * d, math.sin(angle) * d);
-      final paint = Paint()
-        ..color = colors[i % colors.length].withValues(alpha: fade);
-      final s = (i % 3 == 0 ? 7.0 : 5.0) * (1 - 0.3 * t);
-      canvas.save();
-      canvas.translate(p.dx, p.dy);
-      canvas.rotate(angle + t * 3);
-      if (i % 2 == 0) {
-        canvas.drawCircle(Offset.zero, s / 2 + 1, paint);
-      } else {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset.zero, width: s * 1.8, height: s),
-            Radius.circular(s / 2),
-          ),
-          paint,
-        );
-      }
-      canvas.restore();
+    // Two rings, the second a beat behind the first.
+    for (var i = 0; i < 2; i++) {
+      final local = ((t - i * 0.18) / 0.82).clamp(0.0, 1.0);
+      if (local <= 0) continue;
+      final ease = Curves.easeOutCubic.transform(local);
+      final fade = 1 - Curves.easeIn.transform(local);
+      canvas.drawCircle(
+        c,
+        18 + 46 * ease,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6 * (1 - 0.6 * ease)
+          ..color = colors[i % colors.length].withValues(alpha: 0.7 * fade),
+      );
     }
   }
 

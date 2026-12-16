@@ -4,9 +4,9 @@ import '../state/app_scope.dart';
 import '../theme.dart';
 import 'ai_status_chip.dart';
 
-/// The top bar: the civil defence sign, the screen title in the round
-/// display face and the AI-status chip, on the page's own background so
-/// the screen reads as one calm surface.
+/// The top bar: the civil defence sign, the screen title in the display
+/// face and the AI-status chip, on the page's own background so the
+/// screen reads as one calm surface.
 ///
 /// On a pushed screen ([showSymbol] false) the sign gives way to the
 /// back button.
@@ -15,9 +15,6 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final String title;
   final bool showSymbol;
-
-  /// The largest text scale the title is drawn at.
-  static const maxTitleScale = 1.3;
 
   @override
   Size get preferredSize =>
@@ -37,11 +34,11 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// long title on a small phone).
   bool _fitsWithFullChip(BuildContext context, TextStyle style) {
     final scaler = MediaQuery.textScalerOf(context);
-    double width(String text, TextStyle? style, double maxScale) {
+    double width(String text, TextStyle? style) {
       final painter = TextPainter(
         text: TextSpan(text: text, style: style),
         textDirection: TextDirection.ltr,
-        textScaler: scaler.clamp(maxScaleFactor: maxScale),
+        textScaler: scaler,
         maxLines: 1,
       )..layout();
       final w = painter.width;
@@ -49,9 +46,9 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
       return w;
     }
 
-    final titleWidth = width(title, style, maxTitleScale);
+    final titleWidth = width(title, style);
     final chipWidth = width(AiStatusChip.label(AiStatusChip.currentMode(AppScope.of(context))),
-            Theme.of(context).textTheme.labelMedium, AiStatusChip.maxLabelScale) +
+            Theme.of(context).textTheme.labelMedium) +
         AiStatusChip.chromeWidth;
     final leading = showSymbol
         ? _symbolWidth + 2 * _symbolTitleSpacing
@@ -88,15 +85,12 @@ class ShelterAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       leadingWidth: showSymbol ? _symbolWidth : null,
       titleSpacing: showSymbol ? _symbolTitleSpacing : null,
-      // The title grows with the system text size up to a limit. As a last
-      // resort it shrinks rather than being cut off.
-      title: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: maxTitleScale,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(title),
-        ),
+      // The title follows the system text size in full. As a last resort,
+      // when it no longer fits the bar, it shrinks rather than being cut off.
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(title),
       ),
       titleTextStyle: titleStyle,
       actions: [

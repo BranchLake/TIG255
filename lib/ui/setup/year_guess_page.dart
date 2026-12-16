@@ -170,12 +170,7 @@ class _YearGuessPageState extends State<YearGuessPage> {
   void _openSource(Passage p) {
     final library = AppScope.of(context).guide.content?.library;
     if (library == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            SourcePassagePage(library: library, sectionId: p.sectionId),
-      ),
-    );
+    showSourcePassage(context, library, p.sectionId);
   }
 
   void _useManual() {

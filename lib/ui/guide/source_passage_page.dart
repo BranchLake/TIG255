@@ -7,6 +7,28 @@ import 'library_lookup.dart';
 import 'source_format.dart';
 import '../theme.dart';
 
+/// Opens the passage behind a source chip as a tall sheet over the
+/// current screen, like a map app's place card: the screen behind stays
+/// in view at the top, and pulling the handle down closes it.
+Future<void> showSourcePassage(
+  BuildContext context,
+  LibraryRepository library,
+  String sectionId,
+) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  builder: (_) => FractionallySizedBox(
+    heightFactor: 0.94,
+    child: SourcePassagePage(
+      library: library,
+      sectionId: sectionId,
+      inSheet: true,
+    ),
+  ),
+);
+
 /// The quoted passage behind a source chip: source, section, pages,
 /// library version, the verbatim section text and its figures.
 ///
@@ -17,10 +39,34 @@ class SourcePassagePage extends StatelessWidget {
     super.key,
     required this.library,
     required this.sectionId,
+    this.inSheet = false,
   });
 
   final LibraryRepository library;
   final String sectionId;
+
+  /// True inside [showSourcePassage]'s sheet: a compact header with a
+  /// button that lowers the sheet, instead of the full top bar.
+  final bool inSheet;
+
+  PreferredSizeWidget _bar(BuildContext context) {
+    if (!inSheet) return const ShelterAppBar(title: title, showSymbol: false);
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: 48,
+      titleSpacing: 20,
+      backgroundColor: Colors.transparent,
+      title: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      actions: [
+        IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
 
   static const title = 'Källa';
   static const quoteLabel = 'Citat ur källan, ordagrant';
@@ -33,7 +79,7 @@ class SourcePassagePage extends StatelessWidget {
     final text = library.sectionTextOrNull(sectionId);
     if (text == null) {
       return Scaffold(
-        appBar: const ShelterAppBar(title: title, showSymbol: false),
+        appBar: _bar(context),
         body: const Padding(
           padding: EdgeInsets.all(16),
           child: Text('Avsnittet finns inte i biblioteket.'),
@@ -110,7 +156,7 @@ class SourcePassagePage extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: const ShelterAppBar(title: title, showSymbol: false),
+      appBar: _bar(context),
       body: SelectionArea(
         child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -135,12 +181,12 @@ class _QuoteBlock extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: ShelterPalette.of(context).citation,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border(
             left: BorderSide(
-                color: ShelterPalette.of(context).citationEdge, width: 5)),
+                color: ShelterPalette.of(context).citationEdge, width: 4)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: DefaultTextStyle.merge(
         style: Theme.of(context)
             .textTheme

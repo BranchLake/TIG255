@@ -4,7 +4,7 @@ import '../theme.dart';
 
 /// "Källchip": a short source reference, e.g. "Källa: SR 15 · 7:41".
 /// Tapping it opens the quoted passage. Blue like everything from the
-/// library, with a chunky lip because it can be pressed.
+/// library: a tinted capsule with a book icon.
 class SourceChip extends StatelessWidget {
   const SourceChip({
     super.key,
@@ -20,24 +20,23 @@ class SourceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = ShelterPalette.of(context);
+    // The label follows the system text size in full and wraps to more
+    // lines when it no longer fits.
     return ActionChip(
-      avatar: Icon(Icons.menu_book_rounded,
-          size: 18, color: palette.onCitation),
-      label: Text(label),
-      labelStyle: Theme.of(context)
-          .textTheme
-          .labelMedium
-          ?.copyWith(color: palette.onCitation),
-      backgroundColor: palette.citation,
-      tooltip: tooltip,
-      onPressed: onPressed,
-      side: BorderSide(color: palette.citationEdge, width: 1.5),
-      shape: KeycapBorder(
-        side: BorderSide(color: palette.citationEdge, width: 1.5),
-        radius: 14,
-        lip: 3,
-      ),
-      padding: const EdgeInsets.fromLTRB(6, 6, 8, 9),
+        avatar: Icon(
+          Icons.menu_book_rounded,
+          size: 18,
+          color: palette.onCitation,
+        ),
+        label: Text(label),
+        labelStyle: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: palette.onCitation),
+        backgroundColor: palette.citation,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        side: BorderSide(color: palette.citationEdge, width: 1),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
     );
   }
 }
