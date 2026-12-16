@@ -99,7 +99,8 @@ class ProgressStore {
   Map<String, DateTime> asMap() =>
       {for (final e in all()) e.stepId: e.doneAt};
 
-  /// Removes all progress.
+  /// Removes all progress in one statement, e.g. when the user resets the
+  /// guide.
   void clear() => _db.execute('DELETE FROM progress');
 
   /// Replaces all progress with [entries] in one transaction, e.g. when
