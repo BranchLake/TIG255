@@ -60,7 +60,17 @@ class CameraCheckPage extends StatefulWidget {
   State<CameraCheckPage> createState() => _CameraCheckPageState();
 }
 
-enum _Phase { checking, unsupported, needsInstall, installing, ready, working, done, failed }
+enum _Phase {
+  checking,
+  unsupported,
+  needsInstall,
+  installing,
+  preparing,
+  ready,
+  working,
+  done,
+  failed,
+}
 
 class _CameraCheckPageState extends State<CameraCheckPage> {
   _Phase _phase = _Phase.checking;
@@ -73,6 +83,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   bool _assessFailed = false;
   int _percent = 0;
   bool _installFailed = false;
+  bool _prepareFailed = false;
   ModelProblem? _problem;
 
   FigureIndex? _index;
@@ -104,11 +115,35 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       } catch (_) {}
     }
     if (!mounted) return;
-    setState(() => _phase = ok
-        ? _Phase.ready
-        : canInstall
-            ? _Phase.needsInstall
-            : _Phase.unsupported);
+    if (ok) return _prepareFigures();
+    setState(() =>
+        _phase = canInstall ? _Phase.needsInstall : _Phase.unsupported);
+  }
+
+  /// Embeds the library figures once, right after the model is there, so
+  /// that the first photo is compared at once.
+  Future<void> _prepareFigures() async {
+    final index = _index!;
+    var prepared = false;
+    try {
+      prepared = await index.isPrepared();
+    } catch (_) {}
+    if (!mounted) return;
+    if (prepared) {
+      setState(() => _phase = _Phase.ready);
+      return;
+    }
+    setState(() {
+      _phase = _Phase.preparing;
+      _prepareFailed = false;
+    });
+    try {
+      await index.prepare();
+      if (mounted) setState(() => _phase = _Phase.ready);
+    } catch (e) {
+      debugPrint('Kamerakoll: bibliotekets bilder kunde inte förberedas: $e');
+      if (mounted) setState(() => _prepareFailed = true);
+    }
   }
 
   static String _failedText(ModelProblem? p) => switch (p) {
@@ -136,7 +171,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       });
       if (!mounted) return;
       if (await _index!.isAvailable()) {
-        if (mounted) setState(() => _phase = _Phase.ready);
+        if (mounted) await _prepareFigures();
         return;
       }
     } catch (err) {
@@ -215,6 +250,44 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
               key: const ValueKey('camera-install-progress')),
           const SizedBox(height: 8),
           LinearProgressIndicator(value: _percent / 100),
+        ];
+      case _Phase.preparing:
+        if (_prepareFailed) {
+          return [
+            Text('Bibliotekets bilder kunde inte förberedas. Försök igen.',
+                key: const ValueKey('camera-prepare-failed'),
+                style: TextStyle(color: theme.colorScheme.error)),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const ValueKey('camera-prepare-retry'),
+              onPressed: _prepareFigures,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Försök igen'),
+            ),
+          ];
+        }
+        return [
+          ValueListenableBuilder(
+            valueListenable: _index!.progress,
+            builder: (context, p, _) {
+              final percent =
+                  p == null || p.total == 0 ? 0 : p.done * 100 ~/ p.total;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Förbereder bibliotekets bilder … $percent %',
+                      key: const ValueKey('camera-prepare-progress')),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(value: percent / 100),
+                  const SizedBox(height: 8),
+                  Text(
+                      'Appen går igenom bibliotekets bilder en gång. Sedan '
+                      'går jämförelsen snabbt och utan nätverk.',
+                      style: theme.textTheme.bodySmall),
+                ],
+              );
+            },
+          ),
         ];
       case _Phase.needsInstall:
         final size = formatDownloadSize(

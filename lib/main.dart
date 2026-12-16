@@ -280,8 +280,21 @@ class _ShelterAppState extends State<ShelterApp> {
         cacheFile: cache,
         sectionsOfStep: (id) => content.steps.step(id)?.sourceIds.toSet() ?? {},
       );
+      Future.microtask(() => _prepareFigures(_figureIndex!));
     }
     return _figureIndex;
+  }
+
+  /// If the image model is installed but the library figures have no
+  /// vectors yet (the app closed during the build, or the library or model
+  /// changed), builds them in the background. Kamerakoll shows the progress.
+  Future<void> _prepareFigures(FigureIndex index) async {
+    try {
+      if (await index.isPrepared() || !await index.isAvailable()) return;
+      await index.prepare();
+    } catch (e) {
+      debugPrint('Kamerakoll: bibliotekets bilder förbereddes inte: $e');
+    }
   }
 
   late final _guide = GuideController(

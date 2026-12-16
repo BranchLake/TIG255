@@ -130,14 +130,41 @@ class FigureIndex {
   /// ranking. The reported score stays the raw cosine.
   static const stepBoost = 0.05;
 
+  /// The cache is written after this many new vectors, so a build that is
+  /// stopped (the app closed, the phone restarted) goes on where it was.
+  static const saveEvery = 16;
+
   Future<Map<String, List<double>>>? _building;
   List<FigureRecord> _records = const [];
+  bool _ready = false;
+
+  /// While the vectors are being built: how many of how many figures are
+  /// done. Null otherwise.
+  final ValueNotifier<({int done, int total})?> progress = ValueNotifier(null);
 
   /// Number of times figures were embedded (for tests).
   @visibleForTesting
   int embeddedCount = 0;
 
   Future<bool> isAvailable() => embedder.isAvailable();
+
+  /// Whether every figure has a vector for this library and model. Reads
+  /// only the cache, never the model.
+  Future<bool> isPrepared() async {
+    if (_ready) return true;
+    final records = await source.figures();
+    final cached = _readCache();
+    if (cached == null || !records.every((r) => cached.containsKey(r.id))) {
+      return false;
+    }
+    _records = records;
+    _building ??= Future.value(cached);
+    return _ready = true;
+  }
+
+  /// Builds the vectors of every figure that has none yet, and caches them.
+  /// Concurrent calls share one build; [progress] follows it.
+  Future<void> prepare() => _vectors();
 
   Future<Map<String, List<double>>> _vectors() =>
       _building ??= _load().catchError((Object e) {
@@ -147,16 +174,32 @@ class FigureIndex {
 
   Future<Map<String, List<double>>> _load() async {
     _records = await source.figures();
-    final cached = _readCache();
-    if (cached != null && _records.every((r) => cached.containsKey(r.id))) {
-      return cached;
+    final ids = {for (final r in _records) r.id};
+    final vectors = {...?_readCache()}..removeWhere((id, _) => !ids.contains(id));
+    final missing = [
+      for (final r in _records)
+        if (!vectors.containsKey(r.id)) r,
+    ];
+    if (missing.isNotEmpty) {
+      final total = _records.length;
+      var done = total - missing.length;
+      progress.value = (done: done, total: total);
+      try {
+        for (final r in missing) {
+          vectors[r.id] = await embedder.embedImage(await source.imageBytes(r));
+          embeddedCount++;
+          progress.value = (done: ++done, total: total);
+          if (done % saveEvery == 0) _writeCache(vectors);
+        }
+      } catch (_) {
+        _writeCache(vectors); // keep what is done
+        rethrow;
+      } finally {
+        progress.value = null;
+      }
+      _writeCache(vectors);
     }
-    final vectors = <String, List<double>>{};
-    for (final r in _records) {
-      vectors[r.id] = await embedder.embedImage(await source.imageBytes(r));
-      embeddedCount++;
-    }
-    _writeCache(vectors);
+    _ready = true;
     return vectors;
   }
 
