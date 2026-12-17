@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,11 +37,23 @@ void main() {
     tester,
   ) async {
     pretend(TargetPlatform.windows);
+    // A document that never opens: the real pdfx opener checks the host
+    // (dart:io), not the overridden platform, and throws an uncaught
+    // PlatformNotSupportedException on Linux, where CI runs.
+    final opened = <String>[];
     await pumpShelterApp(
       tester,
       database: openTestDatabase(),
-      home: const PdfReaderPage(assetPath: 'missing.pdf', title: 'SR 15'),
+      home: PdfReaderPage(
+        assetPath: 'missing.pdf',
+        title: 'SR 15',
+        openDocument: (path) {
+          opened.add(path);
+          return Completer<PdfDocument>().future;
+        },
+      ),
     );
+    expect(opened, ['missing.pdf']);
     expect(find.byType(PdfView), findsOneWidget);
     expect(find.byType(PdfViewPinch), findsNothing);
   });
