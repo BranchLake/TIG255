@@ -3,6 +3,7 @@
 import 'package:background_downloader/background_downloader.dart';
 
 import '../language.dart';
+import '../platform_features.dart';
 
 /// Makes flutter_edge_ai's downloads run as an Android foreground service
 /// with a notification. flutter_edge_ai only offers that switch for LLM
@@ -11,6 +12,7 @@ import '../language.dart';
 /// same settings flutter_edge_ai applies for `foreground: true`, for its
 /// download group. Best effort: never throws.
 Future<void> enableForegroundDownloads() async {
+  if (!PlatformFeatures.foregroundDownloads) return;
   try {
     final downloader = FileDownloader();
     await downloader.configure(
