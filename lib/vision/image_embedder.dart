@@ -4,6 +4,8 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart'
     show LiteRtEmbedders;
 
+import '../ai/edge_ai_setup.dart';
+import '../diagnostics/diag_log.dart';
 import '../equipment/photo_sanitizer.dart';
 
 /// Turns pictures (and short texts) into vectors that can be compared with
@@ -44,17 +46,29 @@ class EdgeAiImageEmbedder implements ImageEmbedder {
   static const maxImageSide = 1024;
 
   edge.EmbeddingModel? _model;
+  String? _lastLoadError;
 
-  Future<edge.EmbeddingModel> _open() async =>
-      _model ??= await edge.FlutterEdgeAi.getActiveEmbedder(supportImage: true);
+  Future<edge.EmbeddingModel> _open() async {
+    final open = _model;
+    if (open != null) return open;
+    await ensureEdgeAiInitialized();
+    return _model ??=
+        await edge.FlutterEdgeAi.getActiveEmbedder(supportImage: true);
+  }
 
   @override
   Future<bool> isAvailable() async {
     try {
       await _open();
       return true;
-    } catch (_) {
+    } catch (e) {
       _model = null;
+      // Once per distinct reason: this runs each time Kamerakoll opens.
+      final reason = '${e.runtimeType}: $e';
+      if (reason != _lastLoadError) {
+        _lastLoadError = reason;
+        DiagLog.instance.info('Kamerakoll', 'embedder not loaded | $reason');
+      }
       return false;
     }
   }

@@ -11,6 +11,7 @@ import 'ai/analyzer.dart';
 import 'agent/agent_analyzer.dart';
 import 'agent/tools.dart';
 import 'ai/ai_mode_settings.dart';
+import 'ai/edge_ai_setup.dart';
 import 'ai/gemma/edge_ai_runtime.dart';
 import 'ai/gemma/gemma_engine.dart';
 import 'ai/switching_analyzer.dart';
@@ -185,6 +186,7 @@ class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
       _runner.run(onProgress);
 
   static Future<void> _download(void Function(int percent) onProgress) async {
+    await ensureEdgeAiInitialized();
     await enableForegroundDownloads();
     await edge.FlutterEdgeAi.installEmbedder()
         .fromCatalog(_variant)
