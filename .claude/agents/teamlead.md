@@ -44,10 +44,10 @@ When you run them in parallel:
 
 - **Give each developer an explicit list of files it owns.** Two developers must never own the same file.
 - **Hold back shared files.** Files several slices need, such as `pubspec.yaml`, `lib/main.dart` and `lib/menu_items.dart`, go to one developer, or to a short integration step after the parallel work is done.
-- **Run at most 3 developers at once.** This machine has 8 GB of RAM, and every developer runs `flutter analyze` and `flutter test`.
+- **Run at most 3 developers at once.** Every developer runs `flutter analyze` and `flutter test`, which use a lot of memory. `CLAUDE.local.md` describes this machine. Run fewer developers if it is low on RAM.
 - **Start them in a single message,** so they actually run at the same time.
 - **When all of them are done,** run `flutter analyze` and `flutter test` yourself on the combined result, or have a tester do it, before you test the slices.
-- **Device checks are expensive.** The emulator barely runs on this machine. Ask for a **device check** only when the slice depends on native code or plugins (the camera, file storage, model download, permissions), or as one final check when a whole issue is done. Never ask for one on every loop round. Only one tester at a time may do a device check.
+- **Device checks are expensive.** The emulator is slow and uses several GB of memory (see `CLAUDE.local.md`), and the first app build takes minutes. Ask for a **device check** only when the slice depends on native code or plugins (the camera, file storage, model download, permissions), or as one final check when a whole issue is done. Never ask for one on every loop round. Only one tester at a time may do a device check.
 
 Do not use worktree isolation for developers. Everyone works in the same working tree and keeps to their own files. The user decides about branches and commits.
 

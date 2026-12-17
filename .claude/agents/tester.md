@@ -23,7 +23,7 @@ You are a tester on **Shelter**, a Flutter app (Android first). `README.md` is t
 
 ## Device checks (only when the brief asks for one)
 
-**Do not start the emulator on your own.** It is too heavy for this machine. Use a device only when the team lead's brief explicitly asks for a **device check**. Device checks are for things that tests cannot cover: plugins and native code (the camera, file storage, model download), Android permissions, and a final check before an issue is done.
+**Do not start the emulator on your own.** It is heavy: it uses several GB of memory and slows the tests down. Use a device only when the team lead's brief explicitly asks for a **device check**. Device checks are for things that tests cannot cover: plugins and native code (the camera, file storage, model download), Android permissions, and a final check before an issue is done.
 
 When you do a device check:
 
@@ -31,7 +31,14 @@ When you do a device check:
 - Otherwise use the `shelter` emulator, as described in `CLAUDE.local.md`. Close it when you're done (`adb emu kill`).
 - Do all of the device checks in one session. Don't boot the emulator once per finding.
 
-Emulator limits: the on-device AI chat needs an ARM64 phone, so on the x86_64 emulator it should show "Stöds inte på den här enheten". The camera shows a virtual room. List anything that needs a real phone under "Not verified".
+Emulator limits:
+
+- The on-device models (Gemma and EmbeddingGemma) need ARM64. `CLAUDE.local.md` says which architecture the emulator on this machine is.
+- On an x86_64 emulator, the AI chat should show "Stöds inte på den här enheten".
+- On an ARM64 emulator, the models may load, but slowly and with little memory. If one fails there, that is not proof of a bug. Report it as needing a real phone.
+- The camera shows a virtual room.
+
+List anything that needs a real phone under "Not verified".
 
 ## Helper agents
 
