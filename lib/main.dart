@@ -211,6 +211,7 @@ class ShelterApp extends StatefulWidget {
     this.figureCacheFile,
     this.loadingFigureCache,
     this.cameraPickers,
+    this.figureEmbedder,
   });
 
   /// Where Kamerakoll caches the figure vectors. Null (tests): no figure
@@ -223,6 +224,11 @@ class ShelterApp extends StatefulWidget {
 
   /// Photo pickers for Kamerakoll. Defaults to the plugin pickers.
   final EquipmentPickers Function()? cameraPickers;
+
+  /// Makes the image model for the figure index. Defaults to
+  /// [InstallableEdgeAiEmbedder]. For tests.
+  @visibleForTesting
+  final ImageEmbedder Function()? figureEmbedder;
 
   final ShelterDatabase database;
 
@@ -303,12 +309,25 @@ class _ShelterAppState extends State<ShelterApp> {
       _indexLibrary = content.library;
       _figureIndex = FigureIndex(
         source: LibraryFigureSource(content.library),
-        embedder: InstallableEdgeAiEmbedder(),
+        embedder: (widget.figureEmbedder ?? InstallableEdgeAiEmbedder.new)(),
         cacheFile: cache,
         sectionsOfStep: (id) => content.steps.step(id)?.sourceIds.toSet() ?? {},
       );
+      Future.microtask(() => _prepareFigures(_figureIndex!));
     }
     return _figureIndex;
+  }
+
+  /// If the image model is installed but the library figures have no
+  /// vectors yet (the app closed during the build, or the library or model
+  /// changed), builds them in the background. Kamerakoll shows the progress.
+  Future<void> _prepareFigures(FigureIndex index) async {
+    try {
+      if (await index.isPrepared() || !await index.isAvailable()) return;
+      await index.prepare();
+    } catch (e) {
+      debugPrint('Kamerakoll: bibliotekets bilder förbereddes inte: $e');
+    }
   }
 
   late final _guide = GuideController(

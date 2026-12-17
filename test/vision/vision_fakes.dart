@@ -30,6 +30,22 @@ class FakeEmbedder implements ImageEmbedder {
   Future<List<double>> embedText(String text) async => [1, 0, 0, 0];
 }
 
+/// Throws `'stopped'` on image call number [failAt] (1-based), if set.
+class FailingEmbedder extends FakeEmbedder {
+  FailingEmbedder({this.failAt});
+
+  int? failAt;
+
+  @override
+  Future<List<double>> embedImage(Uint8List b) async {
+    if (imageCalls + 1 == failAt) {
+      imageCalls++;
+      throw 'stopped';
+    }
+    return super.embedImage(b);
+  }
+}
+
 class FakeSource implements FigureSource {
   FakeSource({this.libraryVersion = '1'});
 

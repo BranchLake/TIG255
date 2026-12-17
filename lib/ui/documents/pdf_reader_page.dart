@@ -22,11 +22,17 @@ class PdfReaderPage extends StatefulWidget {
     required this.assetPath,
     required this.title,
     this.initialPage = 1,
+    this.openDocument = PdfDocument.openAsset,
   });
 
   final String assetPath;
   final String title;
   final int initialPage;
+
+  /// Opens [assetPath]. The default is pdfx's own asset opener; tests pass
+  /// a fake, because pdfx throws an uncaught error on hosts it doesn't
+  /// support (Linux, where CI runs).
+  final Future<PdfDocument> Function(String assetPath) openDocument;
 
   static String get errorText =>
       tr('Dokumentet kunde inte öppnas.', 'The document could not be opened.');
@@ -40,14 +46,14 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
   late final PdfControllerPinch? _pinch = PlatformFeatures.pinchPdfViewer
       ? PdfControllerPinch(
-          document: PdfDocument.openAsset(widget.assetPath),
+          document: widget.openDocument(widget.assetPath),
           initialPage: _firstPage,
         )
       : null;
 
   late final PdfController? _paged = _pinch == null
       ? PdfController(
-          document: PdfDocument.openAsset(widget.assetPath),
+          document: widget.openDocument(widget.assetPath),
           initialPage: _firstPage,
         )
       : null;
