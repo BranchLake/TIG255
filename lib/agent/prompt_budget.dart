@@ -9,13 +9,23 @@ import 'tools.dart';
 /// tokens). Engines with a huge window (Gemini) pass no budget and nothing
 /// here runs.
 class PromptBudget {
-  const PromptBudget(this.contextTokens, {this.outputTokens = 1024});
+  const PromptBudget(
+    this.contextTokens, {
+    this.outputTokens = 1024,
+    this.contentScale = 1.0,
+  });
 
   /// The engine's whole context window, input and output together.
   final int contextTokens;
 
   /// Reserved for the model's reply.
   final int outputTokens;
+
+  /// Share of the room left for content (question, history, passages,
+  /// search results) that is used. Below 1 when the model reported a full
+  /// context although the estimate fit (context compaction): the fixed
+  /// parts (reply, system prompt, schema) stay, the content shrinks.
+  final double contentScale;
 
   /// Conservative: Swedish text, JSON and chunk ids (digits are single
   /// tokens) tokenize at about 3 chars/token; 2,5 leaves a real margin.
@@ -31,7 +41,13 @@ class PromptBudget {
   /// Tokens left for the conversation after the reply, the system prompt
   /// and [extraTokens] (schema or tool specs) are reserved.
   int available({required String system, int extraTokens = 0}) =>
-      contextTokens - outputTokens - estimate(system) - extraTokens - _slack;
+      ((contextTokens -
+                  outputTokens -
+                  estimate(system) -
+                  extraTokens -
+                  _slack) *
+              contentScale)
+          .floor();
 
   static const _slack = 150;
 
@@ -149,16 +165,22 @@ class PromptBudget {
       left -= _passageTokens(shown[i], texts[i]);
     }
 
-    // Newest history that fits, dropping the oldest first.
+    // Newest history that fits, dropping the oldest first. A turn too long
+    // for what is left goes in shortened before it is dropped.
     final history = <ChatTurn>[];
     final all = r.history.length > 6
         ? r.history.sublist(r.history.length - 6)
         : r.history;
     for (final t in all.reversed) {
-      final cost = estimate(t.text) + 8;
-      if (cost > left) break;
+      var turn = t;
+      var cost = estimate(turn.text) + 8;
+      if (cost > left) {
+        turn = ChatTurn(t.role, shorten(t.text, historyTurnChars.last));
+        cost = estimate(turn.text) + 8;
+        if (cost > left) break;
+      }
       left -= cost;
-      history.insert(0, t);
+      history.insert(0, turn);
     }
 
     final message = AgentPrompts.answerMessage(
@@ -175,8 +197,13 @@ class PromptBudget {
   static int _passageTokens(Passage p, String text) =>
       estimate('[${p.chunkId}] ${p.citation}\n$text') + 4;
 
-  /// [r] with only the newest history turns that keep its user message
-  /// (and photos) within [maxTokens]. The question itself always stays.
+  /// How short history turns get, step by step, before old turns are
+  /// dropped.
+  static const historyTurnChars = [600, 300];
+
+  /// [r] with its history compacted until its user message (and photos)
+  /// fits in [maxTokens]: first every turn shortened ([historyTurnChars]),
+  /// then the oldest turns dropped. The question itself always stays.
   static AskRequest trimHistory(AskRequest r, int maxTokens) {
     int cost(AskRequest q) => messageTokens(
       UserMessage(AgentPrompts.userMessage(q), photos: q.photos),
@@ -185,11 +212,48 @@ class PromptBudget {
         ? r.history.sublist(r.history.length - 6)
         : r.history;
     var trimmed = _withHistory(r, history);
+    for (final chars in historyTurnChars) {
+      if (history.isEmpty || cost(trimmed) <= maxTokens) return trimmed;
+      history = shortenTurns(history, chars);
+      trimmed = _withHistory(r, history);
+    }
     while (history.isNotEmpty && cost(trimmed) > maxTokens) {
       history = history.sublist(1);
       trimmed = _withHistory(r, history);
     }
     return trimmed;
+  }
+
+  /// Every turn of [history] cut to at most [maxChars].
+  static List<ChatTurn> shortenTurns(List<ChatTurn> history, int maxChars) => [
+    for (final t in history) ChatTurn(t.role, shorten(t.text, maxChars)),
+  ];
+
+  /// Tokens an older search result is shrunk to by [compactToolResults].
+  static const compactResultTokens = 200;
+
+  /// Shrinks the tool results in [c] older than the newest [keepLast]
+  /// to [compactResultTokens] each (short passages, the lowest ranked
+  /// dropped). The model keeps their ids and citations; the full texts
+  /// stay in the retrieval ledger, which is what the answer phase uses.
+  /// Returns the tokens saved.
+  static int compactToolResults(EngineConversation c, {int keepLast = 1}) {
+    final before = conversationTokens(c);
+    var kept = 0;
+    for (var i = c.messages.length - 1; i >= 0; i--) {
+      final m = c.messages[i];
+      if (m is! ToolResultsMessage) continue;
+      if (kept++ < keepLast) continue;
+      c.messages[i] = ToolResultsMessage([
+        for (final r in m.results)
+          ToolResult(
+            callId: r.callId,
+            name: r.name,
+            response: fitToolResponse(r.response, compactResultTokens),
+          ),
+      ]);
+    }
+    return before - conversationTokens(c);
   }
 
   static AskRequest _withoutHistory(AskRequest r) => _withHistory(r, const []);
