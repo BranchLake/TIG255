@@ -27,6 +27,7 @@ void main() {
     String name,
     Analyzer analyzer, {
     String question = 'Vad ska finnas i skyddsrummet?',
+    Future<void> Function()? before,
   }) async {
     await pumpPhone(
       tester,
@@ -38,8 +39,14 @@ void main() {
         home: const MainShell(initialTab: 1),
       ),
     );
+    await before?.call();
     await ask(tester, question);
     await saveScreenshot(tester, name);
+  }
+
+  Future<void> tapGrundlig(WidgetTester tester) async {
+    await tester.tap(find.text('Grundlig'));
+    await tester.pumpAndSettle();
   }
 
   testWidgets('ask: answer with citations', (tester) async {
@@ -89,6 +96,28 @@ void main() {
     );
     await shoot(tester, 'ask-ideas', FakeAnalyzer((_) async => a),
         question: 'Dörrpackningen läcker och vi har ingen ny. Vad gör vi?');
+  });
+
+  testWidgets('ask: Grundlig banner', (tester) async {
+    await shoot(tester, 'ask-level-grundlig',
+        FakeAnalyzer((_) async => answered()),
+        before: () => tapGrundlig(tester));
+  });
+
+  testWidgets('ask: Snabb banner', (tester) async {
+    // Snabb is already selected: tapping it again opens its explanation.
+    await shoot(tester, 'ask-level-snabb',
+        FakeAnalyzer((_) async => answered()), before: () async {
+      await tester.tap(find.text('Snabb'));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('ask: Grundlig banner with Idéläge', (tester) async {
+    IdeaModeSettings.instance = IdeaModeSettings(store: MemoryStore(true));
+    await shoot(tester, 'ask-level-grundlig-ideas',
+        FakeAnalyzer((_) async => answered()),
+        before: () => tapGrundlig(tester));
   });
 
   testWidgets('ask: nothing found', (tester) async {

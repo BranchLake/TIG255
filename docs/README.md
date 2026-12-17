@@ -5,7 +5,7 @@ One guide per feature. UI texts are quoted exactly as they appear in the app (Sw
 - [Getting the app ready](features/first-launch.md): the three set-up steps (AI model, profile, construction year, including "Gissa byggåret").
 - [Guide](features/guide.md): phases, steps, sources, ticking steps, the AI detail steps and resetting all ticks.
 - [Camera check](features/camera-check.md): compare a photo with the library's figures from a step.
-- [Ask the sources](features/ask.md): ask a question and get a cited answer.
+- [Ask the sources](features/ask.md): ask a question and get a cited answer; tap Snabb or Grundlig to see what each answer mode means.
 - [Equipment](features/equipment.md): your own photos and documents, kept on the phone.
 - [QR handover](features/qr-handover.md): move your ticked steps to another phone.
 - [Choosing the AI mode](features/ai-mode.md): tap the AI chip or Mer → AI-läge to pick Automatiskt, Online-AI, AI på telefonen or Ingen AI.

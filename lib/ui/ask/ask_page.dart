@@ -46,6 +46,18 @@ class AskPage extends StatefulWidget {
           'källorna. De visas märkta som idéer från AI:n.',
       'Idea mode is on: the AI may also suggest stopgaps and ideas beyond '
           'the sources. They are shown marked as ideas from the AI.');
+  static String get levelSnabbInfo => tr(
+      'Snabb: AI:n gör några få sökningar i källorna och svarar snabbt. '
+          'Passar de flesta frågor.',
+      'Fast: the AI makes a few searches in the sources and answers '
+          'quickly. Suits most questions.');
+  static String get levelGrundligInfo => tr(
+      'Grundlig: AI:n söker i källorna upp till 10 gånger och tänker längre. '
+          'Det kan ta flera minuter och drar mer batteri på telefonen.',
+      'Thorough: the AI searches the sources up to 10 times and thinks '
+          'longer. It can take several minutes and uses more battery on the '
+          'phone.');
+  static String get closeBanner => tr('Stäng', 'Close');
   static String get newConversation =>
       tr('Ny konversation', 'New conversation');
   static String get historyTooltip => tr('Historik', 'History');
@@ -126,6 +138,9 @@ class _AskPageState extends State<AskPage> {
   bool _restored = false;
   final _photos = <AskPhoto>[];
   ThinkingLevel _thinking = ThinkingLevel.snabb;
+
+  /// Whether the banner that explains [_thinking] is open. Not saved.
+  bool _levelInfo = false;
   EquipmentPickers? _pickers;
 
   Analyzer? _checked;
@@ -428,6 +443,11 @@ class _AskPageState extends State<AskPage> {
           onNew: _busy || _turns.isEmpty ? null : _newConversation,
           onHistory: _history == null ? null : _openHistory,
         ),
+        if (_levelInfo)
+          _LevelBanner(
+            level: _thinking,
+            onClose: () => setState(() => _levelInfo = false),
+          ),
         if (_ideas.enabled.value) const _IdeaModeBanner(),
         Expanded(
           child: _turns.isEmpty
@@ -489,7 +509,10 @@ class _AskPageState extends State<AskPage> {
                     children: [
                       _LevelToggle(
                         value: _thinking,
-                        onChanged: (v) => setState(() => _thinking = v),
+                        onChanged: (v) => setState(() {
+                          _thinking = v;
+                          _levelInfo = true;
+                        }),
                       ),
                       FilterChip(
                         key: const ValueKey('idea-mode'),
@@ -607,37 +630,102 @@ class _ConversationBar extends StatelessWidget {
   }
 }
 
+/// A short explanation over the chat: an icon, a small text and, if
+/// [onClose] is set, a close button.
+class _InfoBanner extends StatelessWidget {
+  const _InfoBanner({
+    super.key,
+    required this.icon,
+    required this.text,
+    required this.color,
+    required this.onColor,
+    this.onClose,
+    this.closeKey,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+  final Color onColor;
+  final VoidCallback? onClose;
+  final Key? closeKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: color,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 16,
+          right: onClose == null ? 16 : 4,
+          top: onClose == null ? 8 : 0,
+          bottom: onClose == null ? 8 : 0,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: onColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: onClose == null ? 0 : 8),
+                child: Text(
+                  text,
+                  style: theme.textTheme.bodySmall?.copyWith(color: onColor),
+                ),
+              ),
+            ),
+            if (onClose != null)
+              IconButton(
+                key: closeKey,
+                tooltip: AskPage.closeBanner,
+                icon: Icon(Icons.close, size: 18, color: onColor),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                onPressed: onClose,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Shown over the chat while Idéläge is on.
 class _IdeaModeBanner extends StatelessWidget {
   const _IdeaModeBanner();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
+    final scheme = Theme.of(context).colorScheme;
+    return _InfoBanner(
       key: const ValueKey('idea-mode-on'),
-      color: theme.colorScheme.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Icon(
-              Icons.lightbulb,
-              size: 18,
-              color: theme.colorScheme.onTertiaryContainer,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                AskPage.ideaModeOn,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onTertiaryContainer,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      icon: Icons.lightbulb,
+      text: AskPage.ideaModeOn,
+      color: scheme.tertiaryContainer,
+      onColor: scheme.onTertiaryContainer,
+    );
+  }
+}
+
+/// Explains the answer level after a tap on Snabb or Grundlig.
+class _LevelBanner extends StatelessWidget {
+  const _LevelBanner({required this.level, required this.onClose});
+
+  final ThinkingLevel level;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final grundlig = level == ThinkingLevel.grundlig;
+    return _InfoBanner(
+      key: const ValueKey('level-banner'),
+      closeKey: const ValueKey('level-banner-close'),
+      icon: grundlig ? Icons.manage_search : Icons.bolt,
+      text: grundlig ? AskPage.levelGrundligInfo : AskPage.levelSnabbInfo,
+      color: scheme.secondaryContainer,
+      onColor: scheme.onSecondaryContainer,
+      onClose: onClose,
     );
   }
 }
@@ -658,7 +746,10 @@ class _LevelToggle extends StatelessWidget {
         ButtonSegment(value: ThinkingLevel.grundlig, label: Text(tr('Grundlig', 'Thorough'))),
       ],
       selected: {value},
-      onSelectionChanged: (s) => onChanged(s.first),
+      // A tap on the selected segment gives an empty set: report it as the
+      // same level, so the explanation can be opened again.
+      emptySelectionAllowed: true,
+      onSelectionChanged: (s) => onChanged(s.isEmpty ? value : s.first),
     );
   }
 }
