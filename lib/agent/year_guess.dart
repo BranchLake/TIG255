@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import '../ai/analyzer.dart';
 import '../ai/switching_analyzer.dart';
+import '../diagnostics/diag_log.dart';
 import '../guide/edition_rule.dart';
 import '../language.dart';
 import '../retrieval/retriever.dart';
 import 'agent_analyzer.dart';
 import 'citation_verifier.dart';
 import 'guardrails.dart';
+import 'prompt_budget.dart';
 import 'prompts.dart';
 import 'tools.dart';
 
@@ -173,6 +175,7 @@ class YearGuesser {
     this.thinking = ThinkingLevel.snabb,
     this.mode = AnalyzerMode.online,
     this.currentYear,
+    this.contextTokens,
   });
 
   /// The guesser behind [analyzer], or null if it isn't an `AgentAnalyzer`
@@ -191,6 +194,7 @@ class YearGuesser {
           sections: t.sections,
           libraryVersion: analyzer.libraryVersion,
           mode: offline ? AnalyzerMode.offline : AnalyzerMode.online,
+          contextTokens: analyzer.contextTokens,
         );
       }
     }
@@ -207,8 +211,16 @@ class YearGuesser {
   /// For tests; defaults to this year.
   final int? currentYear;
 
+  /// The engine's context window, read on every [guess]. Null (or a null
+  /// result): no limit, nothing is fitted (Gemini). Otherwise search
+  /// results and passages are fitted to it, and a full context is retried
+  /// with less text ([AgentAnalyzer.compactionScales]).
+  final int? Function()? contextTokens;
+
   static const maxGuesses = 3;
   static const _extraRounds = 3;
+  static const _minToolRoom = 500;
+  static const _replyReserve = 200;
 
   Future<EngineAvailability> availability() => engine.availability();
 
@@ -218,6 +230,15 @@ class YearGuesser {
     List<AskPhoto> photos = const [],
   }) async {
     final cap = searchCap(thinking, mode);
+    final ctx = contextTokens?.call();
+    var level = 0;
+    var overflows = 0;
+    PromptBudget? budget() => ctx == null
+        ? null
+        : PromptBudget(
+            ctx,
+            contentScale: AgentAnalyzer.compactionScales[level],
+          );
     final ledger = RetrievalLedger();
     final tools = <AgentTool>[
       SearchLibraryTool(retriever, sections),
@@ -225,23 +246,49 @@ class YearGuesser {
     ];
     final specs = [for (final t in tools) t.spec];
     final byName = {for (final t in tools) t.spec.name: t};
+    final system = YearGuessPrompts.toolPhase(searchCap: cap);
     final message = UserMessage(
       YearGuessPrompts.userMessage(description, photos),
       photos: photos,
     );
     final conversation = EngineConversation(
-      system: YearGuessPrompts.toolPhase(searchCap: cap),
+      system: system,
       messages: [message],
+    );
+    final toolRoom = budget()?.available(
+      system: system,
+      extraTokens: PromptBudget.specsTokens(specs),
     );
 
     var searches = 0;
     var draft = '';
     for (var round = 0; round < cap + _extraRounds; round++) {
-      final reply = await engine.toolTurn(
-        conversation,
-        tools: specs,
-        thinking: thinking,
-      );
+      if (toolRoom != null) {
+        if (toolRoom - PromptBudget.conversationTokens(conversation) <
+            _minToolRoom * 2) {
+          PromptBudget.compactToolResults(conversation);
+        }
+        // Out of room: answer with what was found.
+        if (toolRoom - PromptBudget.conversationTokens(conversation) <
+            _minToolRoom) {
+          break;
+        }
+      }
+      final ModelMessage reply;
+      try {
+        reply = await engine.toolTurn(
+          conversation,
+          tools: specs,
+          thinking: thinking,
+        );
+      } on AiException catch (e) {
+        // A full context: answer with what was found (a guess without
+        // sources is dropped anyway).
+        if (e.kind != AiErrorKind.contextFull || ctx == null) rethrow;
+        overflows++;
+        _log('byggår, sökfasen: kontexten full, svarar med det som hittats');
+        break;
+      }
       conversation.messages.add(reply);
       draft = reply.text;
       if (reply.toolCalls.isEmpty) break;
@@ -257,6 +304,16 @@ class YearGuesser {
           if (tool.countsAsSearch) searches++;
           response = await tool.run(call.args, ledger);
         }
+        if (toolRoom != null) {
+          final left =
+              toolRoom -
+              PromptBudget.conversationTokens(conversation) -
+              _replyReserve;
+          response = PromptBudget.fitToolResponse(
+            response,
+            (left ~/ reply.toolCalls.length).clamp(100, 1 << 30),
+          );
+        }
         results.add(
           ToolResult(callId: call.id, name: call.name, response: response),
         );
@@ -265,24 +322,96 @@ class YearGuesser {
       if (searches >= cap) break;
     }
 
-    final b = StringBuffer(YearGuessPrompts.userMessage(description, photos))
-      ..writeln('\n');
-    if (ledger.isEmpty) {
+    // The structured turn: only the passages that fit are shown, and only
+    // those can be cited. A full context fits them again with less text.
+    while (true) {
+      final (text, shown) = _answerMessage(
+        description,
+        photos,
+        ledger.passages,
+        draft,
+        budget(),
+      );
+      final answer = EngineConversation(
+        system: YearGuessPrompts.answerPhase,
+        messages: [UserMessage(text, photos: photos)],
+      );
+      try {
+        return await _answer(answer, shown);
+      } on AiException catch (e) {
+        if (e.kind != AiErrorKind.contextFull ||
+            ctx == null ||
+            level >= AgentAnalyzer.compactionScales.length - 1) {
+          if (e.kind == AiErrorKind.contextFull) {
+            _log(
+              'byggår misslyckades: kontexten full ${overflows + 1} '
+              'gånger, nivå $level',
+            );
+          }
+          rethrow;
+        }
+        overflows++;
+        level++;
+        _log(
+          'byggår, svarsfasen: kontexten full, försöker igen på nivå $level',
+        );
+      }
+    }
+  }
+
+  static void _log(String line) =>
+      DiagLog.instance.info('AI', 'Komprimering, $line');
+
+  /// The answer-phase message and the ledger of the passages it shows.
+  /// Without a [budget] every passage goes in whole.
+  (String, RetrievalLedger) _answerMessage(
+    String description,
+    List<AskPhoto> photos,
+    List<Passage> passages,
+    String draft,
+    PromptBudget? budget,
+  ) {
+    final question = YearGuessPrompts.userMessage(description, photos);
+    var summary = draft.trim();
+    var shown = passages;
+    var texts = [for (final p in passages) p.text.trim()];
+    if (budget != null) {
+      summary = PromptBudget.shorten(summary, 600);
+      final room = budget.available(
+        system: YearGuessPrompts.answerPhase,
+        extraTokens: PromptBudget.schemaTokens(yearGuessSchema),
+      );
+      final fixed =
+          PromptBudget.estimate(question) +
+          PromptBudget.photoTokens * photos.length +
+          PromptBudget.estimate(summary) +
+          PromptBudget.messageOverhead +
+          80;
+      (shown, texts) = PromptBudget.fitPassages(passages, room - fixed);
+    }
+
+    final b = StringBuffer(question)..writeln('\n');
+    if (shown.isEmpty) {
       b.writeln('Hämtade avsnitt: inga.');
     } else {
       b.writeln('Hämtade avsnitt (de enda du får hänvisa till):');
-      for (final p in ledger.passages) {
-        b.writeln('\n[${p.chunkId}] ${p.citation}\n${p.text.trim()}');
+      for (var i = 0; i < shown.length; i++) {
+        final p = shown[i];
+        b.writeln('\n[${p.chunkId}] ${p.citation}\n${texts[i]}');
       }
     }
-    if (draft.trim().isNotEmpty) {
-      b.writeln('\nDin sammanfattning från sökningen:\n${draft.trim()}');
+    if (summary.isNotEmpty) {
+      b.writeln('\nDin sammanfattning från sökningen:\n$summary');
     }
-    final answer = EngineConversation(
-      system: YearGuessPrompts.answerPhase,
-      messages: [UserMessage(b.toString(), photos: photos)],
-    );
+    final ledger = RetrievalLedger();
+    shown.forEach(ledger.add);
+    return (b.toString(), ledger);
+  }
 
+  Future<YearGuessResult> _answer(
+    EngineConversation answer,
+    RetrievalLedger ledger,
+  ) async {
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       final json = await engine.jsonTurn(
