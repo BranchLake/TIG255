@@ -24,8 +24,8 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
   InferenceModel? _model;
 
   /// False on devices the engine has no native code for, such as
-  /// x86_64 Android emulators (only arm64 phones are supported), and on
-  /// the desktop (see [PlatformFeatures.localAi]).
+  /// x86_64 Android emulators (only arm64 phones are supported) and
+  /// Windows ARM64, and on macOS and Linux (see [PlatformFeatures.localAi]).
   @override
   bool get isSupportedHere =>
       PlatformFeatures.localAi && _variant.backendsHere.isNotEmpty;
@@ -93,7 +93,9 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
     await _ensureInitialized();
     await FlutterEdgeAi.installModelFromCatalog(
       _variant,
-      foreground: true,
+      // null on the desktop: no Android service settings, no notification
+      // permission request.
+      foreground: PlatformFeatures.foregroundDownloads ? true : null,
     ).withProgress(onProgress ?? (_) {}).install();
   }
 

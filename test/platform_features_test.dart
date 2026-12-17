@@ -20,14 +20,17 @@ void main() {
   test('Android has everything', () {
     pretend(TargetPlatform.android);
     expect(PlatformFeatures.localAi, isTrue);
+    expect(PlatformFeatures.foregroundDownloads, isTrue);
     expect(PlatformFeatures.qrScanner, isTrue);
     expect(PlatformFeatures.cameraCapture, isTrue);
     expect(PlatformFeatures.pinchPdfViewer, isTrue);
   });
 
-  test('Windows: no local AI, no QR scanning, no camera, paged PDFs', () {
+  test('Windows: local AI without foreground downloads, no QR scanning, '
+      'no camera, paged PDFs', () {
     pretend(TargetPlatform.windows);
-    expect(PlatformFeatures.localAi, isFalse);
+    expect(PlatformFeatures.localAi, isTrue);
+    expect(PlatformFeatures.foregroundDownloads, isFalse);
     expect(PlatformFeatures.qrScanner, isFalse);
     expect(PlatformFeatures.cameraCapture, isFalse);
     expect(PlatformFeatures.pinchPdfViewer, isFalse);
@@ -58,9 +61,12 @@ void main() {
     expect(find.byType(PdfViewPinch), findsNothing);
   });
 
-  test('Windows: Gemma reports that it is not supported', () {
-    pretend(TargetPlatform.windows);
-    expect(GemmaService.instance.isSupportedHere, isFalse);
+  test('Linux and macOS: no local AI, so Gemma is not supported', () {
+    for (final p in [TargetPlatform.linux, TargetPlatform.macOS]) {
+      pretend(p);
+      expect(PlatformFeatures.localAi, isFalse, reason: p.name);
+      expect(GemmaService.instance.isSupportedHere, isFalse, reason: p.name);
+    }
   });
 
   testWidgets('Windows: the QR scanner reports unavailable at once', (

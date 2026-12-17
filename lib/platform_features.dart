@@ -10,10 +10,18 @@ abstract final class PlatformFeatures {
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
-  /// AI on the device: Gemma and the Kamerakoll image model. Off on the
-  /// desktop for now: their download uses background_downloader, which has
-  /// no desktop version.
-  static bool get localAi => _mobile;
+  /// AI on the device: Gemma and the Kamerakoll image model. Also on
+  /// Windows, for testing: LiteRT-LM runs there on the CPU (x64 only; the
+  /// models' `backendsHere` is empty on Windows ARM64), and
+  /// background_downloader downloads in Dart. Off on macOS and Linux, which
+  /// are not built.
+  static bool get localAi =>
+      _mobile || defaultTargetPlatform == TargetPlatform.windows;
+
+  /// Whether a model download runs as an Android foreground service with a
+  /// notification. Only Android stops long background downloads.
+  static bool get foregroundDownloads =>
+      defaultTargetPlatform == TargetPlatform.android;
 
   /// Scanning QR codes with the camera (mobile_scanner has no Windows or
   /// Linux version).
