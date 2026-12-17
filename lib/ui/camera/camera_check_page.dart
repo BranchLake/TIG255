@@ -70,7 +70,17 @@ class CameraCheckPage extends StatefulWidget {
   State<CameraCheckPage> createState() => _CameraCheckPageState();
 }
 
-enum _Phase { checking, unsupported, needsInstall, installing, ready, working, done, failed }
+enum _Phase {
+  checking,
+  unsupported,
+  needsInstall,
+  installing,
+  preparing,
+  ready,
+  working,
+  done,
+  failed,
+}
 
 class _CameraCheckPageState extends State<CameraCheckPage> {
   _Phase _phase = _Phase.checking;
@@ -83,6 +93,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   bool _assessFailed = false;
   int _percent = 0;
   bool _installFailed = false;
+  bool _prepareFailed = false;
   ModelProblem? _problem;
 
   FigureIndex? _index;
@@ -114,11 +125,35 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       } catch (_) {}
     }
     if (!mounted) return;
-    setState(() => _phase = ok
-        ? _Phase.ready
-        : canInstall
-            ? _Phase.needsInstall
-            : _Phase.unsupported);
+    if (ok) return _prepareFigures();
+    setState(() =>
+        _phase = canInstall ? _Phase.needsInstall : _Phase.unsupported);
+  }
+
+  /// Embeds the library figures once, right after the model is there, so
+  /// that the first photo is compared at once.
+  Future<void> _prepareFigures() async {
+    final index = _index!;
+    var prepared = false;
+    try {
+      prepared = await index.isPrepared();
+    } catch (_) {}
+    if (!mounted) return;
+    if (prepared) {
+      setState(() => _phase = _Phase.ready);
+      return;
+    }
+    setState(() {
+      _phase = _Phase.preparing;
+      _prepareFailed = false;
+    });
+    try {
+      await index.prepare();
+      if (mounted) setState(() => _phase = _Phase.ready);
+    } catch (e) {
+      debugPrint('Kamerakoll: bibliotekets bilder kunde inte förberedas: $e');
+      if (mounted) setState(() => _prepareFailed = true);
+    }
   }
 
   static String _failedText(ModelProblem? p) => switch (p) {
@@ -151,7 +186,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       });
       if (!mounted) return;
       if (await _index!.isAvailable()) {
-        if (mounted) setState(() => _phase = _Phase.ready);
+        if (mounted) await _prepareFigures();
         return;
       }
       DiagLog.instance.warn(
@@ -231,10 +266,56 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
         return [
           Text(
               tr('Laddar ner modellen … $_percent %',
-                  'Downloading the model … $_percent%'),
+                  'Downloading the model … $_percent %'),
               key: const ValueKey('camera-install-progress')),
           const SizedBox(height: 8),
           LinearProgressIndicator(value: _percent / 100),
+        ];
+      case _Phase.preparing:
+        if (_prepareFailed) {
+          return [
+            Text(
+                tr('Bibliotekets bilder kunde inte förberedas. Försök igen.',
+                    'The library pictures could not be prepared. Try again.'),
+                key: const ValueKey('camera-prepare-failed'),
+                style: TextStyle(color: theme.colorScheme.error)),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              key: const ValueKey('camera-prepare-retry'),
+              onPressed: _prepareFigures,
+              icon: const Icon(Icons.refresh),
+              label: Text(tr('Försök igen', 'Try again')),
+            ),
+          ];
+        }
+        return [
+          ValueListenableBuilder(
+            valueListenable: _index!.progress,
+            builder: (context, p, _) {
+              final percent =
+                  p == null || p.total == 0 ? 0 : p.done * 100 ~/ p.total;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                      tr('Förbereder bibliotekets bilder … $percent %',
+                          'Preparing the library pictures … $percent %'),
+                      key: const ValueKey('camera-prepare-progress')),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(value: percent / 100),
+                  const SizedBox(height: 8),
+                  Text(
+                      tr(
+                          'Appen går igenom bibliotekets bilder en gång. Sedan '
+                              'går jämförelsen snabbt och utan nätverk.',
+                          'The app goes through the library pictures once. '
+                              'After that, the comparison is fast and works '
+                              'without a network.'),
+                      style: theme.textTheme.bodySmall),
+                ],
+              );
+            },
+          ),
         ];
       case _Phase.needsInstall:
         final size = formatDownloadSize(
