@@ -74,6 +74,8 @@ The choice is saved on the phone and stays when you close the app. The AI on the
 
 On a phone with less than 8 GB RAM, **Stort (8 192)** is greyed out with **Kräver en telefon med minst 8 GB RAM.** (Requires a phone with at least 8 GB RAM.) under it, and you cannot pick it.
 
+**When the memory runs full.** The app fits each question into the AI memory before asking, but that fit is an estimate. The same applies to the AI detail steps on a guide step (**Visa detaljsteg (AI)**) and to the construction-year guess: long source sections are shortened to fit, and if the memory still runs full they are retried with less text. If the AI on the phone still reports that its memory is full, the app does not give up at once. It shortens what it sends and asks again, up to two times: older search results become short excerpts, earlier chat messages are shortened, and fewer and shorter source passages go into the answer. If the AI can't even search, the app searches the library for your question itself. Only when nothing fits do you see **Frågan och källorna fick inte plats i AI-minnet på telefonen. Ställ en kortare fråga, börja en ny chatt eller välj större AI-minne under Mer.** After the memory has run full once, the next questions start out shorter, and after a few questions without problems the app goes back to the normal length. Changing **AI-minne (offline)** starts over at the normal length.
+
 ![The dialog on a phone with less RAM: Stort (8 192) greyed out with the reason under it](../images/settings/ai_minne_03_stort_avstangt.png)
 
 ### 10. Read the status

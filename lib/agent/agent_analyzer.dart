@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -65,30 +66,71 @@ class AgentAnalyzer implements Analyzer {
 
   /// Logs one line per question to [DiagLog]: the setup, the time per
   /// phase and the outcome. Never the question or the answer text.
+  /// Context compaction: the share of the content room (what is left after
+  /// the reply, system prompt and schema) the prompts are fitted to, per
+  /// level. When the model still reports a full context (the token count
+  /// is an estimate), the prompt is fitted again one level smaller instead
+  /// of failing.
+  static const compactionScales = [1.0, 0.7, 0.45];
+
+  /// Questions in a row without an overflow before the start level is
+  /// relaxed by one.
+  static const relaxAfter = 3;
+
+  /// The compaction level the next question starts at: raised after an
+  /// overflow, so the next question doesn't overflow first.
+  int get startLevel => _startLevel;
+  int _startLevel = 0;
+  int? _levelFor;
+  int _calm = 0;
+
+  void _learn(_Compaction c) {
+    if (c.overflows > 0) {
+      _calm = 0;
+      _startLevel = math
+          .max(c.level, _startLevel + 1)
+          .clamp(0, compactionScales.length - 1);
+    } else if (++_calm >= relaxAfter && _startLevel > 0) {
+      _calm = 0;
+      _startLevel--;
+    }
+  }
+
   @override
   Future<AgentAnswer> ask(AskRequest request) async {
     final ctx = contextTokens?.call();
+    // A new AI-minne size: what was learned no longer applies.
+    if (ctx != _levelFor) {
+      _levelFor = ctx;
+      _startLevel = 0;
+      _calm = 0;
+    }
     final trace = _Trace();
+    final compaction = _Compaction(_startLevel);
     final setup =
         '${engine.runtimeType}, läge ${request.mode.name}, '
         'nivå ${request.thinkingLevel.name}, '
         'idéläge ${request.ideaMode ? 'på' : 'av'}, '
         'kontext ${ctx ?? 'obegränsad'}, bilder ${request.photos.length}, '
-        'historik ${request.history.length}';
+        'historik ${request.history.length}'
+        '${ctx == null ? '' : ', komprimering ${compaction.level}'}';
     try {
-      final answer = await _ask(request, ctx, trace);
+      final answer = await _ask(request, ctx, trace, compaction);
+      if (ctx != null) _learn(compaction);
       trace.end();
       DiagLog.instance.info(
         'AI',
-        'Fråga klar: $setup; ${trace.summary}; status ${answer.status.name}',
+        'Fråga klar: $setup; ${trace.summary}; '
+            '${compaction.describe}status ${answer.status.name}',
       );
       return answer;
     } on AiException catch (e) {
+      if (ctx != null) _learn(compaction);
       trace.end();
       DiagLog.instance.error(
         'AI',
         'Fråga misslyckades i ${trace.phase}: $setup; ${trace.summary}; '
-            'fel ${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}'
+            '${compaction.describe}fel ${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}'
             '${e.cause == null ? '' : ', orsak ${e.cause.runtimeType}'}',
       );
       rethrow;
@@ -103,7 +145,12 @@ class AgentAnalyzer implements Analyzer {
     }
   }
 
-  Future<AgentAnswer> _ask(AskRequest request, int? ctx, _Trace trace) async {
+  Future<AgentAnswer> _ask(
+    AskRequest request,
+    int? ctx,
+    _Trace trace,
+    _Compaction compaction,
+  ) async {
     final cap = searchCap(request.thinkingLevel, request.mode);
     final ledger = RetrievalLedger(photos: request.photos);
     final system = AgentPrompts.toolPhase(
@@ -111,46 +158,95 @@ class AgentAnalyzer implements Analyzer {
       ideaMode: request.ideaMode,
     );
     final specs = [for (final t in tools) t.spec];
-    final budget = ctx == null ? null : PromptBudget(ctx);
-    final toolRoom = budget?.available(
+    // Small context: prompts are fitted to the window at the current
+    // compaction level. Null: no limit (Gemini).
+    PromptBudget? budget() => ctx == null
+        ? null
+        : PromptBudget(ctx, contentScale: compactionScales[compaction.level]);
+    int? toolRoomNow() => budget()?.available(
       system: system,
       extraTokens: PromptBudget.specsTokens(specs),
     );
-    // Small context: keep only the newest history that leaves room for
-    // the searches (the answer phase fits its own history).
-    final toolRequest = toolRoom == null
-        ? request
-        : PromptBudget.trimHistory(
-            request,
-            toolRoom - _minToolRoom - _searchRoom,
-          );
-    final conversation = EngineConversation(
-      system: system,
-      messages: [
-        UserMessage(
-          AgentPrompts.userMessage(toolRequest),
-          photos: request.photos,
-        ),
-      ],
-    );
+    // Keep only the (shortened) history that leaves room for the searches;
+    // the answer phase fits its own history.
+    EngineConversation startConversation(int? room) {
+      final toolRequest = room == null
+          ? request
+          : PromptBudget.trimHistory(
+              request,
+              room - _minToolRoom - _searchRoom,
+            );
+      return EngineConversation(
+        system: system,
+        messages: [
+          UserMessage(
+            AgentPrompts.userMessage(toolRequest),
+            photos: request.photos,
+          ),
+        ],
+      );
+    }
+
+    var toolRoom = toolRoomNow();
+    var conversation = startConversation(toolRoom);
     final byName = {for (final t in tools) t.spec.name: t};
 
     var searches = 0;
     var draft = '';
     final limit = maxRounds?.call(request.thinkingLevel) ?? cap + extraRounds;
-    for (var round = 0; round < limit; round++) {
-      // Out of room: stop searching and answer with what we have.
+    var round = 0;
+    var searchDirectly = false;
+    while (round < limit) {
+      if (toolRoom != null &&
+          toolRoom - PromptBudget.conversationTokens(conversation) <
+              _minToolRoom + _searchRoom) {
+        // Getting full: shrink the older search results (their full texts
+        // stay in the ledger for the answer phase).
+        final saved = PromptBudget.compactToolResults(conversation);
+        if (saved > 0) {
+          trace.compactions++;
+          _log('sökfasen: äldre sökresultat komprimerade, ca $saved token');
+        }
+      }
+      // Out of room: stop searching and answer with what we have (or, with
+      // nothing yet, with a search on the question itself).
       if (toolRoom != null &&
           toolRoom - PromptBudget.conversationTokens(conversation) <
               _minToolRoom) {
+        searchDirectly = ledger.passages.isEmpty;
         break;
       }
       trace.rounds++;
-      final reply = await engine.toolTurn(
-        conversation,
-        tools: specs,
-        thinking: request.thinkingLevel,
-      );
+      final ModelMessage reply;
+      try {
+        reply = await engine.toolTurn(
+          conversation,
+          tools: specs,
+          thinking: request.thinkingLevel,
+        );
+      } on AiException catch (e) {
+        if (e.kind != AiErrorKind.contextFull || ctx == null) rethrow;
+        compaction.overflows++;
+        if (ledger.passages.isNotEmpty) {
+          // Sources found already: answer with them.
+          _log('sökfasen: kontexten full, svarar med det som hittats');
+          break;
+        }
+        if (compaction.canRaise) {
+          compaction.level++;
+          _log(
+            'sökfasen: kontexten full, försöker igen på nivå '
+            '${compaction.level}',
+          );
+          toolRoom = toolRoomNow();
+          conversation = startConversation(toolRoom);
+          continue;
+        }
+        // Nothing fits, even at the smallest level.
+        searchDirectly = true;
+        break;
+      }
+      round++;
       conversation.messages.add(reply);
       draft = reply.text;
       if (reply.toolCalls.isEmpty) break;
@@ -191,40 +287,74 @@ class AgentAnalyzer implements Analyzer {
       if (searches >= cap) break;
     }
 
+    // The model couldn't search within the context: search the question
+    // itself so the answer phase still has sources.
+    if (searchDirectly) {
+      final search = byName[SearchLibraryTool.name];
+      if (search != null) {
+        _log('sökfasen: inget rum att söka, söker på frågan direkt');
+        await search.run({'query': request.question}, ledger);
+        searches++;
+      }
+    }
+
     trace
       ..searches = searches
       ..startAnswer();
     // Small context: only passages that fit are shown, and only those can
-    // be cited.
-    var answerLedger = ledger;
-    var answerText = AgentPrompts.answerMessage(
-      request,
-      ledger.passages,
-      draft,
-    );
-    if (budget != null) {
-      final fit = budget.fitAnswer(request, ledger.passages, draft);
-      answerLedger = fit.ledger;
-      answerText = fit.message;
+    // be cited. A full context fits them again one compaction level
+    // smaller (fewer and shorter passages, less history).
+    while (true) {
+      final fitter = budget();
+      var answerLedger = ledger;
+      var answerText = AgentPrompts.answerMessage(
+        request,
+        ledger.passages,
+        draft,
+      );
+      if (fitter != null) {
+        final fit = fitter.fitAnswer(request, ledger.passages, draft);
+        answerLedger = fit.ledger;
+        answerText = fit.message;
+      }
+      final answerConversation = EngineConversation(
+        system: AgentPrompts.answerSystem(ideaMode: request.ideaMode),
+        messages: [UserMessage(answerText, photos: request.photos)],
+      );
+      final DraftAnswer parsed;
+      try {
+        parsed = await _answerJson(
+          answerConversation,
+          request.thinkingLevel,
+          answerSchema(ideaMode: request.ideaMode, onDevice: fitter != null),
+        );
+      } on AiException catch (e) {
+        if (e.kind != AiErrorKind.contextFull ||
+            fitter == null ||
+            !compaction.canRaise) {
+          rethrow;
+        }
+        compaction.overflows++;
+        compaction.level++;
+        _log(
+          'svarsfasen: kontexten full, försöker igen på nivå '
+          '${compaction.level}',
+        );
+        continue;
+      }
+      return finalize(
+        parsed,
+        answerLedger,
+        question: request.question,
+        searchesUsed: searches,
+        searchCap: cap,
+        ideaMode: request.ideaMode,
+      );
     }
-    final answerConversation = EngineConversation(
-      system: AgentPrompts.answerSystem(ideaMode: request.ideaMode),
-      messages: [UserMessage(answerText, photos: request.photos)],
-    );
-    final parsed = await _answerJson(
-      answerConversation,
-      request.thinkingLevel,
-      answerSchema(ideaMode: request.ideaMode, onDevice: budget != null),
-    );
-    return finalize(
-      parsed,
-      answerLedger,
-      question: request.question,
-      searchesUsed: searches,
-      searchCap: cap,
-      ideaMode: request.ideaMode,
-    );
   }
+
+  static void _log(String line) =>
+      DiagLog.instance.info('AI', 'Komprimering, $line');
 
   /// The structured call, retried once if the JSON is unusable.
   Future<DraftAnswer> _answerJson(
@@ -542,6 +672,23 @@ class AgentAnalyzer implements Analyzer {
   }
 }
 
+/// The compaction level of one question and how often the model reported
+/// a full context.
+class _Compaction {
+  _Compaction(this.level);
+
+  /// Index into [AgentAnalyzer.compactionScales].
+  int level;
+  int overflows = 0;
+
+  bool get canRaise => level < AgentAnalyzer.compactionScales.length - 1;
+
+  /// For the log line; empty when nothing overflowed.
+  String get describe => overflows == 0
+      ? ''
+      : 'kontexten full $overflows gånger, slutnivå $level; ';
+}
+
 /// Timings of one question, for [DiagLog].
 class _Trace {
   final _clock = Stopwatch()..start();
@@ -549,6 +696,7 @@ class _Trace {
   int? _answerMs;
   int rounds = 0;
   int searches = 0;
+  int compactions = 0;
 
   bool _answering = false;
 
@@ -570,6 +718,7 @@ class _Trace {
   }
 
   String get summary =>
-      'sökfas ${_toolMs ?? 0} ms ($rounds rundor, $searches sökningar), '
+      'sökfas ${_toolMs ?? 0} ms ($rounds rundor, $searches sökningar'
+      '${compactions == 0 ? '' : ', $compactions komprimeringar'}), '
       'svarsfas ${_answerMs == null ? '-' : '$_answerMs ms'}';
 }

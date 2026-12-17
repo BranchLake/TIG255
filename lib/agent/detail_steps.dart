@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import '../ai/analyzer.dart';
 import '../ai/switching_analyzer.dart';
+import '../diagnostics/diag_log.dart';
 import '../guide/step_list.dart';
 import '../retrieval/retriever.dart';
 import 'agent_analyzer.dart';
 import 'citation_verifier.dart';
 import 'guardrails.dart';
+import 'prompt_budget.dart';
 import 'tools.dart';
 
 /// One AI-generated detail step (README §2, rules 1-4): a smaller concrete
@@ -53,6 +55,7 @@ class DetailStepGenerator {
     required this.engine,
     required this.retriever,
     required this.sections,
+    this.contextTokens,
   }) : _tools = [
          SearchLibraryTool(retriever, sections),
          GetSectionTool(sections),
@@ -70,6 +73,7 @@ class DetailStepGenerator {
       engine: analyzer.engine,
       retriever: search.retriever,
       sections: search.sections,
+      contextTokens: analyzer.contextTokens,
     );
   }
 
@@ -77,6 +81,18 @@ class DetailStepGenerator {
   final Retriever retriever;
   final SectionSource sections;
   final List<AgentTool> _tools;
+
+  /// The engine's context window, read on every [generate]. Null (or a
+  /// null result): no limit, nothing is fitted (Gemini). Otherwise the
+  /// step's sections and search results are fitted to it, and a full
+  /// context is retried with less text ([AgentAnalyzer.compactionScales]).
+  final int? Function()? contextTokens;
+
+  /// Room kept for the searches when the step's sections are fitted into
+  /// the tool phase's first message.
+  static const _searchRoom = 700;
+  static const _minToolRoom = 500;
+  static const _replyReserve = 200;
 
   static const maxSteps = 6;
   static const searchCap = 2;
@@ -96,25 +112,68 @@ Regler:
   /// Generates the detail steps for [step]. Throws [AiException] when the
   /// engine fails. Returns an empty list when the sources give no detail.
   Future<List<DetailStep>> generate(GuideStep step) async {
+    final ctx = contextTokens?.call();
+    var level = 0;
+    var overflows = 0;
+    PromptBudget? budget() => ctx == null
+        ? null
+        : PromptBudget(
+            ctx,
+            contentScale: AgentAnalyzer.compactionScales[level],
+          );
+
     final ledger = RetrievalLedger();
     final get = _tools.whereType<GetSectionTool>().first;
     for (final id in step.sourceIds.take(3)) {
       await get.run({'id': id}, ledger);
     }
 
-    final conversation = EngineConversation(
-      system: systemPrompt,
-      messages: [UserMessage(_stepMessage(step, ledger))],
-    );
     final specs = [for (final t in _tools) t.spec];
     final byName = {for (final t in _tools) t.spec.name: t};
+    final toolRoom = budget()?.available(
+      system: systemPrompt,
+      extraTokens: PromptBudget.specsTokens(specs),
+    );
+    final conversation = EngineConversation(
+      system: systemPrompt,
+      messages: [
+        UserMessage(
+          _fitStepMessage(
+            step,
+            ledger.passages,
+            toolRoom == null ? null : toolRoom - _searchRoom,
+          ).$1,
+        ),
+      ],
+    );
     var searches = 0;
     for (var round = 0; round < _maxRounds; round++) {
-      final reply = await engine.toolTurn(
-        conversation,
-        tools: specs,
-        thinking: ThinkingLevel.snabb,
-      );
+      if (toolRoom != null) {
+        if (toolRoom - PromptBudget.conversationTokens(conversation) <
+            _minToolRoom + _searchRoom) {
+          PromptBudget.compactToolResults(conversation);
+        }
+        // Out of room: write the steps from the sources fetched so far.
+        if (toolRoom - PromptBudget.conversationTokens(conversation) <
+            _minToolRoom) {
+          break;
+        }
+      }
+      final ModelMessage reply;
+      try {
+        reply = await engine.toolTurn(
+          conversation,
+          tools: specs,
+          thinking: ThinkingLevel.snabb,
+        );
+      } on AiException catch (e) {
+        // The step's own sources are already fetched: write the steps from
+        // them instead of failing.
+        if (e.kind != AiErrorKind.contextFull || ctx == null) rethrow;
+        overflows++;
+        _log('sökfasen: kontexten full, skriver stegen med det som hämtats');
+        break;
+      }
       conversation.messages.add(reply);
       if (reply.toolCalls.isEmpty) break;
       final results = <ToolResult>[];
@@ -129,6 +188,18 @@ Regler:
           if (tool.countsAsSearch) searches++;
           response = await tool.run(call.args, ledger);
         }
+        if (toolRoom != null) {
+          // Share what is left (minus room for the next reply) between
+          // this round's results.
+          final left =
+              toolRoom -
+              PromptBudget.conversationTokens(conversation) -
+              _replyReserve;
+          response = PromptBudget.fitToolResponse(
+            response,
+            (left ~/ reply.toolCalls.length).clamp(100, 1 << 30),
+          );
+        }
         results.add(
           ToolResult(callId: call.id, name: call.name, response: response),
         );
@@ -136,28 +207,93 @@ Regler:
       conversation.messages.add(ToolResultsMessage(results));
     }
 
-    final answer = EngineConversation(
-      system: systemPrompt,
-      messages: [
-        UserMessage(
-          '${_stepMessage(step, ledger)}\n\nSvara med JSON enligt schemat. '
-          'Tom lista om källorna inte stödjer några detaljer.',
-        ),
-      ],
-    );
-    final drafts = await _json(answer);
-    return _verify(drafts, ledger);
+    // The structured turn: only the passages that fit are shown, and only
+    // those can be cited. A full context fits them again with less text.
+    while (true) {
+      final room = budget()?.available(
+        system: systemPrompt,
+        extraTokens: PromptBudget.schemaTokens(detailStepsJsonSchema),
+      );
+      final (message, shown) = _fitStepMessage(
+        step,
+        ledger.passages,
+        room,
+        suffix: _answerSuffix,
+      );
+      final answer = EngineConversation(
+        system: systemPrompt,
+        messages: [UserMessage(message)],
+      );
+      final List<_Draft> drafts;
+      try {
+        drafts = await _json(answer);
+      } on AiException catch (e) {
+        if (e.kind != AiErrorKind.contextFull ||
+            ctx == null ||
+            level >= AgentAnalyzer.compactionScales.length - 1) {
+          _log(
+            'detaljsteg misslyckades: ${e.kind.name}, '
+            'kontexten full ${overflows + 1} gånger, nivå $level',
+          );
+          rethrow;
+        }
+        overflows++;
+        level++;
+        _log('svarsfasen: kontexten full, försöker igen på nivå $level');
+        continue;
+      }
+      if (overflows > 0) {
+        _log(
+          'detaljsteg klara efter att kontexten blev full $overflows '
+          'gånger, nivå $level, ${shown.passages.length} av '
+          '${ledger.passages.length} avsnitt visade',
+        );
+      }
+      return _verify(drafts, shown);
+    }
   }
 
-  String _stepMessage(GuideStep step, RetrievalLedger ledger) {
-    final b = StringBuffer()
+  static const _answerSuffix =
+      '\n\nSvara med JSON enligt schemat. '
+      'Tom lista om källorna inte stödjer några detaljer.';
+
+  static void _log(String line) =>
+      DiagLog.instance.info('AI', 'Komprimering, $line');
+
+  /// The step message with [passages] fitted into [room] tokens (texts
+  /// shortened, the lowest ranked dropped), and a ledger of the passages it
+  /// shows. A null [room]: everything, unchanged.
+  (String, RetrievalLedger) _fitStepMessage(
+    GuideStep step,
+    List<Passage> passages,
+    int? room, {
+    String suffix = '',
+  }) {
+    final head = StringBuffer()
       ..writeln('Bibliotekssteg: ${step.title}')
       ..writeln('Stegets källor: ${step.sourceIds.join(', ')}');
     final condition = step.appliesTo;
-    if (condition != null) b.writeln('Gäller när: ${condition.text}');
-    b.writeln('\nHämtade avsnitt (JSON):');
-    b.writeln(jsonEncode([for (final p in ledger.passages) p.toToolJson()]));
-    return b.toString();
+    if (condition != null) head.writeln('Gäller när: ${condition.text}');
+    head.writeln('\nHämtade avsnitt (JSON):');
+
+    var response = <String, Object?>{
+      'passages': [for (final p in passages) p.toToolJson()],
+    };
+    if (room != null) {
+      final left =
+          room -
+          PromptBudget.estimate('$head$suffix') -
+          PromptBudget.messageOverhead;
+      response = left < 100 || passages.isEmpty
+          ? {'passages': const <Object?>[]}
+          : PromptBudget.fitToolResponse(response, left);
+    }
+    // fitToolResponse keeps the order and drops from the end.
+    final count = (response['passages'] as List).length;
+    final shown = RetrievalLedger();
+    passages.take(count).forEach(shown.add);
+    final message = '$head${jsonEncode(response['passages'])}\n$suffix';
+    return (message, shown);
   }
 
   Future<List<_Draft>> _json(EngineConversation conversation) async {
