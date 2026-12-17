@@ -18,9 +18,9 @@ import 'step_detail_page.dart';
 /// One phase, like a music app's playlist: the page is washed in the
 /// phase's own light from the top, with its big number (flown in from
 /// its card), its title and "X av Y klara", then the steps as one crisp
-/// list. Each row has a round checkbox on the left and opens the step on
-/// tap, with "Gör först", its condition and its source. A ticked step's
-/// box ripples green.
+/// list. Each row is only a round checkbox, the step's number and its
+/// title; "Gör först", the condition and the sources are on the step's
+/// own page, one tap away. A ticked step's box ripples green.
 ///
 /// No AI tip rows here (Issue #8). Without AI the design shows a banner
 /// "Stegen är kompletta utan AI-tips." and no placeholders per step.
@@ -46,6 +46,9 @@ class PhasePage extends StatelessWidget {
 
   /// The heading above the steps.
   static const stepsHeading = 'Steg';
+
+  /// Once under the heading, instead of details on every row.
+  static const stepsHint = 'Tryck på ett steg för mer information.';
 
   /// "2 av 6 klara".
   static String doneLabel(int done, int total) => '$done av $total klara';
@@ -107,13 +110,21 @@ class PhasePage extends StatelessWidget {
                       const SizedBox(height: 8),
                     ],
                     const SectionHeader(stepsHeading),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+                      child: Text(
+                        stepsHint,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                     _StepGroup(
                       children: [
-                        for (final step in steps)
+                        for (final (i, step) in steps.indexed)
                           _StepRow(
                             step: step,
-                            phase: phase,
-                            content: content,
+                            number: i + 1,
                             guide: guide,
                           ),
                       ],
@@ -169,14 +180,14 @@ class _StepGroup extends StatelessWidget {
 class _StepRow extends StatelessWidget {
   const _StepRow({
     required this.step,
-    required this.phase,
-    required this.content,
+    required this.number,
     required this.guide,
   });
 
   final GuideStep step;
-  final GuidePhase phase;
-  final GuideContent content;
+
+  /// The step's place in its phase, 1 first.
+  final int number;
   final GuideController guide;
 
   static const railWidth = 54.0;
@@ -191,7 +202,11 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final done = guide.isDone(step.id);
-    final condition = step.appliesTo;
+    final style = theme.textTheme.titleLarge?.copyWith(
+      decoration: done ? TextDecoration.lineThrough : null,
+      decorationThickness: 2,
+      color: done ? theme.colorScheme.onSurfaceVariant : null,
+    );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -221,43 +236,20 @@ class _StepRow extends StatelessWidget {
             key: ValueKey('step-${step.id}'),
             onTap: () => _openDetail(context),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 18, 8, 16),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(0, 22, 8, 22),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          step.title,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            decoration: done
-                                ? TextDecoration.lineThrough
-                                : null,
-                            decorationThickness: 2,
-                            color: done
-                                ? theme.colorScheme.onSurfaceVariant
-                                : null,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 28,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ],
+                  Text(
+                    '$number.',
+                    style: style?.copyWith(decoration: TextDecoration.none),
                   ),
-                  DependsOnHint(step: step, steps: content.steps, guide: guide),
-                  if (condition != null) ConditionText(condition: condition),
-                  const SizedBox(height: 10),
-                  // The sources get the row's full width, under the
-                  // chevron too, so a chip fits a narrow phone.
-                  SourceChips(
-                    library: content.library,
-                    sourceIds: step.sourceIds,
-                    onMore: () => _openDetail(context),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(step.title, style: style)),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 28,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ],
               ),

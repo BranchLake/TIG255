@@ -139,24 +139,47 @@ void main() {
     expect(tester.widget<Checkbox>(checkbox('sr15.vattenkarl')).value, isFalse);
   });
 
-  testWidgets('"Gör först" shows, never disables, and goes away when done',
+  testWidgets('2.2 rows show only number and title; details are in 2.2b',
+      (tester) async {
+    await pumpGuideApp(tester, database: openGuideDatabase(), guide: guide);
+    await openPhase(tester, 'sr15.fas.dorrar');
+
+    expect(find.text(PhasePage.stepsHint), findsOneWidget);
+    for (final (i, s) in guide.steps.stepsIn('sr15.fas.dorrar').indexed) {
+      final texts = tester
+          .widgetList<Text>(find.descendant(
+              of: find.byKey(ValueKey('step-${s.id}')),
+              matching: find.byType(Text)))
+          .map((t) => t.data)
+          .toList();
+      expect(texts, ['${i + 1}.', s.title]);
+    }
+
+    await openStep(tester, 'sr15.luftsluss');
+    expect(find.text('Gör först: Ta fram inbyggda skyddsrumsdörrar'),
+        findsOneWidget);
+    expect(find.text('Gäller när luftslussen är monterbar.'), findsOneWidget);
+    expect(find.textContaining('Källa: '), findsNWidgets(3));
+  });
+
+  testWidgets('"Gör först" never locks, and goes away when done',
       (tester) async {
     final db = openGuideDatabase();
     await pumpGuideApp(tester, database: db, guide: guide);
     await openPhase(tester, 'sr15.fas.dorrar');
 
     const hint = 'Gör först: Ta fram inbyggda skyddsrumsdörrar';
-    expect(find.text(hint), findsNWidgets(3));
     // The dependent step can be ticked before its dependency.
     final dependent = checkbox('sr15.luftsluss');
     expect(tester.widget<Checkbox>(dependent).onChanged, isNotNull);
     await tapVisible(tester, dependent);
     expect(db.progress.isDone('sr15.luftsluss'), isTrue);
-
-    // Condition text, not a requirement.
-    expect(find.text('Gäller när luftslussen är monterbar.'), findsOneWidget);
+    await openStep(tester, 'sr15.luftsluss');
+    expect(find.text(hint), findsOneWidget);
+    await goBack(tester);
 
     await tapVisible(tester, checkbox('sr15.dorrar.ta-fram'));
+    await openStep(tester, 'sr15.luftsluss');
     expect(find.text(hint), findsNothing);
   });
 
