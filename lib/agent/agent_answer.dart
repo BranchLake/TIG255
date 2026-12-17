@@ -67,10 +67,23 @@ abstract final class AnswerTexts {
       'inte skyddsrumsdörrens gastäthet. En skadad packning ska bytas enligt '
       'manualen och aldrig tas bort. Fråga en skyddsrumssakkunnig.';
 
+  /// When the model needs to know more but wrote no usable question.
+  static const askForModel =
+      'Ser du vilken typ eller modell det är? Skriv det, eller skicka en '
+      'bild, så kan jag hjälpa dig vidare.';
+
   static String versionStamp(String version) => 'Biblioteksversion $version';
 }
 
-enum AnswerStatus { answered, nothingFound, offTopic, refusedStructural }
+enum AnswerStatus {
+  answered,
+
+  /// Only [AgentAnswer.followUp]: the app must know more before it can help.
+  needsInfo,
+  nothingFound,
+  offTopic,
+  refusedStructural,
+}
 
 /// A paragraph (claim) written by the model, with verified citations.
 class AnswerParagraph {
@@ -110,6 +123,8 @@ class AgentAnswer {
   const AgentAnswer({
     required this.status,
     this.paragraphs = const [],
+    this.steps = const [],
+    this.followUp,
     this.quotes = const [],
     this.conflict,
     this.notices = const [],
@@ -127,7 +142,13 @@ class AgentAnswer {
   /// The model's explanation, each paragraph with verified citations.
   final List<AnswerParagraph> paragraphs;
 
-  /// Verbatim quotes, shown before [paragraphs].
+  /// What to do, in order, each step with verified citations.
+  final List<AnswerParagraph> steps;
+
+  /// The app's question back to the user ("Ser du vilken modell det är?").
+  final String? followUp;
+
+  /// Verbatim quotes, shown under "Källor".
   final List<AnswerQuote> quotes;
   final SourceConflict? conflict;
 
@@ -152,6 +173,8 @@ class AgentAnswer {
   AgentAnswer withNotices(List<String> extra) => AgentAnswer(
     status: status,
     paragraphs: paragraphs,
+    steps: steps,
+    followUp: followUp,
     quotes: quotes,
     conflict: conflict,
     notices: [...notices, ...extra],
@@ -178,7 +201,7 @@ class AgentAnswer {
     return [
       for (final p in [
         for (final q in quotes) q.passage,
-        for (final para in paragraphs) ...para.citations,
+        for (final para in [...paragraphs, ...steps]) ...para.citations,
         if (conflict != null) ...[conflict!.first, conflict!.second],
       ])
         if (seen.add(p.chunkId)) p,
@@ -195,13 +218,9 @@ class AgentAnswer {
       for (final q in quotes) {'text': q.text, 'passage': _passageToJson(q.passage)},
     ],
     'explanationLabel': explanationLabel,
-    'paragraphs': [
-      for (final p in paragraphs)
-        {
-          'text': p.text,
-          'citations': [for (final c in p.citations) _passageToJson(c)],
-        },
-    ],
+    'paragraphs': _claimsToJson(paragraphs),
+    'steps': _claimsToJson(steps),
+    'followUp': followUp,
     'conflict': conflict == null
         ? null
         : {
@@ -234,14 +253,9 @@ class AgentAnswer {
             ),
         ],
         explanationLabel: json['explanationLabel'] as String?,
-        paragraphs: [
-          for (final p in list('paragraphs').cast<Map<String, Object?>>())
-            AnswerParagraph(p['text']! as String, [
-              for (final c in (p['citations']! as List)
-                  .cast<Map<String, Object?>>())
-                _passageFromJson(c),
-            ]),
-        ],
+        paragraphs: _claimsFromJson(list('paragraphs')),
+        steps: _claimsFromJson(list('steps')),
+        followUp: json['followUp'] as String?,
         conflict: conflict == null
             ? null
             : SourceConflict(
@@ -285,15 +299,19 @@ class AgentAnswer {
     ];
     switch (status) {
       case AnswerStatus.nothingFound:
-        return [AnswerTexts.nothingFound, ...own].join('\n\n');
+        return [AnswerTexts.nothingFound, ...own, ?followUp].join('\n\n');
+      case AnswerStatus.needsInfo:
+        return [...notices, ?followUp].join('\n\n');
       case AnswerStatus.offTopic:
         return AnswerTexts.offTopic;
       case AnswerStatus.answered || AnswerStatus.refusedStructural:
         return [
           for (final q in quotes) '”${q.text}” (${q.passage.citation})',
-          if (paragraphs.isNotEmpty && explanationLabel != null)
+          if ((paragraphs.isNotEmpty || steps.isNotEmpty) &&
+              explanationLabel != null)
             explanationLabel!,
           for (final p in paragraphs) p.text,
+          if (steps.isNotEmpty) _numberedSteps,
           if (conflict != null) ...[
             '”${conflict!.first.text.trim()}” (${conflict!.first.citation})',
             '”${conflict!.second.text.trim()}” (${conflict!.second.citation})',
@@ -301,10 +319,43 @@ class AgentAnswer {
           ],
           ...own,
           ...notices,
+          ?followUp,
         ].join('\n\n');
     }
   }
+
+  String get _numberedSteps => [
+    for (final (i, s) in steps.indexed) '${i + 1}. ${s.text}',
+  ].join('\n');
+
+  /// What the user read as the reply, without quotes, sources and notices:
+  /// short enough to send along as chat history, also on the phone, and
+  /// ending with [followUp] so the model knows what it asked.
+  String get chatText {
+    final reply = [
+      for (final p in paragraphs) p.text,
+      if (steps.isNotEmpty) _numberedSteps,
+    ];
+    if (status != AnswerStatus.answered || reply.isEmpty) return text;
+    return [...reply, ?followUp].join('\n\n');
+  }
 }
+
+List<Object?> _claimsToJson(List<AnswerParagraph> claims) => [
+  for (final p in claims)
+    {
+      'text': p.text,
+      'citations': [for (final c in p.citations) _passageToJson(c)],
+    },
+];
+
+List<AnswerParagraph> _claimsFromJson(List<Object?> json) => [
+  for (final p in json.cast<Map<String, Object?>>())
+    AnswerParagraph(p['text']! as String, [
+      for (final c in (p['citations']! as List).cast<Map<String, Object?>>())
+        _passageFromJson(c),
+    ]),
+];
 
 Map<String, Object?> _passageToJson(Passage p) => {
   'chunkId': p.chunkId,

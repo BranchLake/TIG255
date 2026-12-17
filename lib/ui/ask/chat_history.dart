@@ -94,7 +94,7 @@ class ChatHistory {
       id,
       question: question,
       answerJson: jsonEncode(answer.toJson()),
-      answerPreview: ChatStore.previewFrom(answer.text),
+      answerPreview: ChatStore.previewFrom(answer.chatText),
       ideaMode: ideaMode,
       thinkingLevel: thinkingLevel,
       engine: engine,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/equipment/equipment_pickers.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/ui/ask/ask_page.dart';
 
@@ -64,6 +65,7 @@ Future<void> pumpAsk(
   Analyzer? analyzer, {
   double textScale = 1.0,
   Size size = const Size(1080, 2400),
+  EquipmentPickers? pickers,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2.625;
@@ -79,7 +81,7 @@ Future<void> pumpAsk(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
           ),
-          child: const Scaffold(body: AskPage()),
+          child: Scaffold(body: AskPage(pickers: pickers)),
         ),
       ),
     ),

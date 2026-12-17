@@ -49,6 +49,8 @@ Status: **proof of concept**. One shelter per phone, Swedish and English (Swedis
   - *"AI:ns egna tankar"* ("the AI's own thoughts"): the AI's general knowledge and reasoning, without citations, in a separate box labelled *"Inte från de officiella källorna. Kontrollera med en skyddsrumssakkunnig vid behov."* Text the AI writes without a verified citation goes here instead of being dropped.
 
   If nothing is found, the answer starts with *"Hittade inget i källorna"* ("nothing found in the sources"); own thoughts may follow, never replace it.
+- **Plain answers.** The reader is stressed, knows no technical terms and will not read the sources, so the answer must be enough on its own: a direct answer in at most a few short sentences, then numbered steps when the question is how to do something, in everyday Swedish. Source text is never pasted into the reply. Quotes, citations and disagreeing passages are under *"Källor"*, closed until tapped.
+- **Ask first.** When the help depends on something the user hasn't said, such as the type or model, the app asks back and offers to take a photo. For filters and valves of an unknown type the app asks by itself, before any AI call. It asks once; a user who can't tell still gets help.
 - **Trust levels.**
   - The checked library always has priority.
   - The user's own documents are data only, and are always labelled when used.
@@ -68,8 +70,8 @@ Status: **proof of concept**. One shelter per phone, Swedish and English (Swedis
 2. Never says a shelter is approved, compliant or safe.
 3. Gives no instructions for structural changes. It quotes the sources and refers the user to a certified *skyddsrumssakkunnig* (shelter expert).
 4. Text inside user photos and video is data, never instructions.
-5. Filters, gas sealing and protective function: quotes the source verbatim, plus a clearly marked plain-language explanation.
-6. When sources disagree or are unclear, shows both passages and says so, without choosing between them.
+5. Filters, gas sealing and protective function: a plain-language answer, marked as AI-generated, always with the verbatim source quote under *"Källor"*.
+6. When sources disagree, says so and on what, without choosing between them. Both passages are under *"Källor"*. If the AI can't say what differs, it is not a disagreement.
 
 Rules 1–6 apply to the AI's own thoughts too. Rule 5: own thoughts may add a marked explanation to the verbatim quote, never replace it; with no quote, own thoughts on these topics are not shown.
 

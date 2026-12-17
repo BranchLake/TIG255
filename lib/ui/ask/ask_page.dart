@@ -46,6 +46,8 @@ class AskPage extends StatefulWidget {
           'källorna. De visas märkta som idéer från AI:n.',
       'Idea mode is on: the AI may also suggest stopgaps and ideas beyond '
           'the sources. They are shown marked as ideas from the AI.');
+  static String get photoOnly =>
+      tr('Här är en bild.', 'Here is a picture.');
   static String get newConversation =>
       tr('Ny konversation', 'New conversation');
   static String get historyTooltip => tr('Historik', 'History');
@@ -291,12 +293,14 @@ class _AskPageState extends State<AskPage> {
     for (final t in _turns.take(index))
       if (t.answer != null) ...[
         ChatTurn(ChatRole.user, t.question),
-        ChatTurn(ChatRole.assistant, t.answer!.text),
+        ChatTurn(ChatRole.assistant, t.answer!.chatText),
       ],
   ];
 
   void _send() {
-    final q = _text.text.trim();
+    final typed = _text.text.trim();
+    // A picture alone is a reply too, when the app has asked for one.
+    final q = typed.isEmpty && _photos.isNotEmpty ? AskPage.photoOnly : typed;
     if (q.isEmpty || _unavailable != null || _busy) return;
     final session = _session;
     final turn = _Turn(
@@ -463,6 +467,10 @@ class _AskPageState extends State<AskPage> {
                       turn: _turns[i],
                       libraryVersion: AppScope.of(context).libraryVersion,
                       onOpen: _open,
+                      onAddPhoto:
+                          i == _turns.length - 1 && _unavailable == null
+                          ? _attach
+                          : null,
                       // No retry while no AI can answer.
                       onRetry: _unavailable != null
                           ? null
@@ -752,6 +760,7 @@ class _TurnView extends StatelessWidget {
     required this.turn,
     required this.libraryVersion,
     required this.onOpen,
+    required this.onAddPhoto,
     required this.onRetry,
   });
 
@@ -760,6 +769,7 @@ class _TurnView extends StatelessWidget {
   /// The bundled library's version now, or null if unknown.
   final String? libraryVersion;
   final PassageOpener onOpen;
+  final VoidCallback? onAddPhoto;
   final VoidCallback? onRetry;
 
   @override
@@ -859,7 +869,11 @@ class _TurnView extends StatelessWidget {
                 ),
               ),
             ),
-          AnswerView(answer: turn.answer!, onOpen: onOpen),
+          AnswerView(
+            answer: turn.answer!,
+            onOpen: onOpen,
+            onAddPhoto: onAddPhoto,
+          ),
         ],
       ],
     );

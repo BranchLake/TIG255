@@ -108,7 +108,7 @@ class PromptBudget {
   /// contains. Only those may be cited.
   AnswerFit fitAnswer(AskRequest r, List<Passage> passages, String draft) {
     final room = available(
-      system: AgentPrompts.answerSystem(ideaMode: r.ideaMode),
+      system: AgentPrompts.answerSystem(ideaMode: r.ideaMode, onDevice: true),
       extraTokens: schemaTokens(
         answerSchema(ideaMode: r.ideaMode, onDevice: true),
       ),
@@ -118,6 +118,7 @@ class PromptBudget {
     final draftText = shorten(draft, contextTokens <= 4096 ? 600 : 1200);
     final fixed =
         estimate(question) +
+        (r.history.isEmpty ? 0 : estimate(AgentPrompts.askedBefore)) +
         photoTokens * r.photos.length +
         estimate(draftText) +
         messageOverhead +

@@ -246,9 +246,11 @@ void main() {
       db = await start(tester, fake);
       expect(find.text('Vad ska finnas i skyddsrummet?'), findsWidgets);
       expect(find.text('Ni behöver grundutrustning.'), findsOneWidget);
-      expect(find.text(AnswerTexts.plainLanguageLabel), findsOneWidget);
+      expect(find.text('Källor: SR 15'), findsOneWidget);
 
       // Citations still open the verbatim passage.
+      await tester.tap(find.text('Källor: SR 15').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Källa: SR 15 · 7:41').first);
       await tester.pumpAndSettle();
       expect(find.text('Citat ur källan, ordagrant'), findsOneWidget);

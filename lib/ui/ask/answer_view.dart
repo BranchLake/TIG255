@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../agent/clarify.dart';
+import '../../agent/prompt_budget.dart';
 import '../../ai/analyzer.dart';
 import '../../language.dart';
 import '../guide/source_format.dart';
@@ -31,6 +33,14 @@ abstract final class AskTexts {
       tr('Ordagrant ur källorna', 'Word for word from the sources');
   static String get conflictHeading =>
       tr('Källorna säger olika', 'The sources disagree');
+  static String get stepsHeading => tr('Gör så här', 'Do this');
+  static String get addPhoto => tr('Lägg till foto', 'Add photo');
+
+  /// Over the two passages, which are under "Källor".
+  static String get conflictNote => tr(
+    'Appen väljer inte åt dig. Läs båda under Källor.',
+    'The app does not choose for you. Read both under Sources.',
+  );
   static String get nothingFoundHint => tr(
     'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.',
     'The app does not guess. Try rephrasing the question, or look in the '
@@ -57,7 +67,6 @@ abstract final class AskTexts {
 
   // Headings and caveats the app shows around the answer. The Swedish
   // [AnswerTexts] (in the answer's own text) stay as they are.
-  static String get fromSources => tr(AnswerTexts.fromSources, 'From the sources');
   static String get ownThoughtsHeading =>
       tr(AnswerTexts.ownThoughtsHeading, "The AI's own thoughts");
   static String get ownThoughtsCaveat => tr(
@@ -79,6 +88,18 @@ abstract final class AskTexts {
 
   static const _fixedEn = {
     AnswerTexts.nothingFound: 'Found nothing in the sources',
+    Clarify.filter:
+        'There are several kinds of filter: FAG filters, gas and smoke '
+        'filters, and sand filters. Can you see which one you have? Look '
+        'for a label. Write what it says, or send a picture, and I can help '
+        'you further.',
+    Clarify.valve:
+        'There are several kinds of valve, for example overpressure valves '
+        'and blast valves. Can you see which one you have? Look for a label. '
+        'Write what it says, or send a picture, and I can help you further.',
+    AnswerTexts.askForModel:
+        'Can you see which type or model it is? Write it, or send a '
+        'picture, and I can help you further.',
     AnswerTexts.offTopic: 'I cannot answer that here',
     AnswerTexts.noVerdict:
         'The app cannot judge whether a shelter is approved or safe. Turn '
@@ -115,16 +136,29 @@ abstract final class AskTexts {
 
 /// One answer from `Fråga källorna`, in a card under the question.
 class AnswerView extends StatelessWidget {
-  const AnswerView({super.key, required this.answer, required this.onOpen});
+  const AnswerView({
+    super.key,
+    required this.answer,
+    required this.onOpen,
+    this.onAddPhoto,
+  });
 
   final AgentAnswer answer;
   final PassageOpener onOpen;
+
+  /// Attaches a photo to the next question. Null: no button, for example
+  /// under an older answer.
+  final VoidCallback? onAddPhoto;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final children = switch (answer.status) {
       AnswerStatus.answered => _answered(context),
+      AnswerStatus.needsInfo => [
+        for (final n in answer.notices) _Notice(text: n),
+        ..._followUp(),
+      ],
       AnswerStatus.nothingFound => [
         _StatusHeader(
           icon: Icons.search_off,
@@ -139,6 +173,7 @@ class AnswerView extends StatelessWidget {
           _AiSection.ownThoughts(answer.ownThoughts),
         if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
         for (final n in answer.notices) _Notice(text: n),
+        ..._followUp(),
       ],
       AnswerStatus.offTopic => [
         _StatusHeader(
@@ -174,37 +209,42 @@ class AnswerView extends StatelessWidget {
     );
   }
 
+  List<Widget> _followUp() => [
+    if (answer.followUp case final question?)
+      _FollowUp(text: question, onAddPhoto: onAddPhoto),
+  ];
+
+  /// The reply first, in plain words. Quotes, disagreeing passages and
+  /// citations wait under "Källor", one tap away.
   List<Widget> _answered(BuildContext context) {
     final theme = Theme.of(context);
+    final body = theme.textTheme.bodyLarge?.copyWith(height: 1.45);
     return [
-      if (answer.quotes.isNotEmpty) ...[
-        Text(AskTexts.quotesHeading, style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
-        for (final q in answer.quotes)
-          _Quote(text: q.text, passage: q.passage, onOpen: onOpen),
+      for (final p in answer.paragraphs) ...[
+        Text(p.text, style: body),
+        const SizedBox(height: 12),
       ],
-      if (answer.paragraphs.isNotEmpty) ...[
-        Text(
-          answer.explanationLabel == null
-              ? AskTexts.fromSources
-              : AskTexts.fixed(answer.explanationLabel!),
-          style: theme.textTheme.titleSmall,
-        ),
+      if (answer.steps.isNotEmpty) ...[
+        Text(AskTexts.stepsHeading, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
-        for (final p in answer.paragraphs) ...[
-          Text(p.text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
-          const SizedBox(height: 6),
-          _Chips(passages: p.citations, onOpen: onOpen),
-          const SizedBox(height: 12),
-        ],
+        for (final (i, s) in answer.steps.indexed)
+          _Step(number: i + 1, text: s.text, style: body),
+        const SizedBox(height: 4),
       ],
-      if (answer.conflict != null)
-        _Conflict(conflict: answer.conflict!, onOpen: onOpen),
+      if (answer.conflict != null) _ConflictNote(answer.conflict!),
       if (answer.ownThoughts.isNotEmpty)
         _AiSection.ownThoughts(answer.ownThoughts),
       if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
-      for (final n in answer.notices) _Notice(text: n),
-      _SourcesList(passages: answer.sources, onOpen: onOpen),
+      for (final n in answer.notices)
+        // [_ConflictNote] already says it.
+        if (n != AnswerTexts.conflict) _Notice(text: n),
+      ..._followUp(),
+      _Sources(
+        answer: answer,
+        onOpen: onOpen,
+        // Nothing but quotes: they are the answer, so show them.
+        expanded: answer.paragraphs.isEmpty && answer.steps.isEmpty,
+      ),
     ];
   }
 
@@ -308,32 +348,148 @@ class _Chips extends StatelessWidget {
   }
 }
 
-class _SourcesList extends StatelessWidget {
-  const _SourcesList({required this.passages, required this.onOpen});
+/// One thing to do, with its number in a circle.
+class _Step extends StatelessWidget {
+  const _Step({required this.number, required this.text, this.style});
 
-  final List<Passage> passages;
-  final PassageOpener onOpen;
+  final int number;
+  final String text;
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
-    if (passages.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AskTexts.sourcesHeading,
-          style: Theme.of(context).textTheme.titleSmall,
-        ),
-        const SizedBox(height: 4),
-        for (final p in passages)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text(
-              passageCitation(p),
-              style: Theme.of(context).textTheme.bodySmall,
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$number',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
             ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text, style: style)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The app's question back to the user, with a photo button when it asks
+/// for a picture.
+class _FollowUp extends StatelessWidget {
+  const _FollowUp({required this.text, required this.onAddPhoto});
+
+  final String text;
+  final VoidCallback? onAddPhoto;
+
+  static final _asksForPhoto = RegExp('bild|foto', caseSensitive: false);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      key: const ValueKey('follow-up'),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AskTexts.fixed(text),
+            style: theme.textTheme.bodyLarge?.copyWith(height: 1.45),
           ),
-      ],
+          if (onAddPhoto != null && _asksForPhoto.hasMatch(text)) ...[
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('follow-up-photo'),
+              onPressed: onAddPhoto,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(AskTexts.addPhoto),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Källor" with the source names, closed until the user wants to check:
+/// the verbatim quotes, any disagreeing passages and every citation.
+class _Sources extends StatelessWidget {
+  const _Sources({
+    required this.answer,
+    required this.onOpen,
+    required this.expanded,
+  });
+
+  final AgentAnswer answer;
+  final PassageOpener onOpen;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final passages = answer.sources;
+    if (passages.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final names = {for (final p in passages) sourceShortName(p.sourceId)};
+    final conflict = answer.conflict;
+    return Theme(
+      data: theme.copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const ValueKey('answer-sources'),
+        initiallyExpanded: expanded,
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(top: 4),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        leading: const Icon(Icons.menu_book_outlined),
+        title: Text(
+          '${AskTexts.sourcesHeading}: ${names.join(', ')}',
+          style: theme.textTheme.titleSmall,
+        ),
+        children: [
+          if (answer.quotes.isNotEmpty) ...[
+            Text(AskTexts.quotesHeading, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            for (final q in answer.quotes)
+              _Quote(text: q.text, passage: q.passage, onOpen: onOpen),
+          ],
+          if (conflict != null) ...[
+            Text(AskTexts.conflictHeading, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            for (final p in [conflict.first, conflict.second])
+              _Quote(
+                text: PromptBudget.shorten(p.text, 300),
+                passage: p,
+                onOpen: onOpen,
+              ),
+          ],
+          for (final p in passages)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(passageCitation(p), style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 4),
+                  _Chips(passages: [p], onOpen: onOpen),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -370,66 +526,38 @@ class _Quote extends StatelessWidget {
   }
 }
 
-class _Conflict extends StatelessWidget {
-  const _Conflict({required this.conflict, required this.onOpen});
+/// Says that the sources disagree, and on what. Both passages are under
+/// "Källor" (guardrail 6).
+class _ConflictNote extends StatelessWidget {
+  const _ConflictNote(this.conflict);
 
   final SourceConflict conflict;
-  final PassageOpener onOpen;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget side(Passage p) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('”${p.text.trim()}”', style: theme.textTheme.bodySmall),
-            const SizedBox(height: 6),
-            SourceChip(
-              label: passageChipLabel(p),
-              onPressed: () => onOpen(p),
-            ),
-          ],
-        ),
-      ),
-    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.compare_arrows, color: theme.colorScheme.error),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
+          Icon(Icons.compare_arrows, color: theme.colorScheme.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   AskTexts.conflictHeading,
                   style: theme.textTheme.titleSmall,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(AskTexts.fixed(AnswerTexts.conflict), style: theme.textTheme.bodyMedium),
-          if (conflict.description != null) ...[
-            const SizedBox(height: 4),
-            Text(conflict.description!, style: theme.textTheme.bodyMedium),
-          ],
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              side(conflict.first),
-              const SizedBox(width: 8),
-              side(conflict.second),
-            ],
+                const SizedBox(height: 4),
+                Text(
+                  [?conflict.description, AskTexts.conflictNote].join(' '),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
         ],
       ),

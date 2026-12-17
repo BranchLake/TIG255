@@ -1,14 +1,25 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/analyzer.dart';
 import 'package:shelter/ai/idea_mode_settings.dart';
 import 'package:shelter/ui/ask/answer_view.dart';
 import 'package:shelter/ui/ask/ask_page.dart';
+import 'package:shelter/equipment/equipment_pickers.dart';
 
 import '../../ai/idea_mode_settings_test.dart' show MemoryStore;
 import 'ask_test_support.dart';
+
+class _PhotoPickers extends Fake implements EquipmentPickers {
+  _PhotoPickers(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  Future<Uint8List?> pickPhoto(PhotoSource source) async => bytes;
+}
 
 void main() {
   late MemoryStore ideaStore;
@@ -70,7 +81,12 @@ void main() {
     );
   });
 
-  testWidgets('answered: quotes, paragraphs, chips, label and stamp',
+  Future<void> openSources(WidgetTester tester) async {
+    await tester.tap(find.text('Källor: SR 15'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('answered: the reply first; quotes and chips under Källor',
       (tester) async {
     final fake = FakeAnalyzer((_) async => answered());
     await pumpAsk(tester, fake);
@@ -87,9 +103,11 @@ void main() {
           .data,
       'Vad ska finnas?',
     );
-    expect(find.text('”Grundutrustningen ska finnas på plats.”'), findsOneWidget);
-    expect(find.text(AnswerTexts.plainLanguageLabel), findsOneWidget);
     expect(find.text('Ni behöver grundutrustning.'), findsOneWidget);
+    expect(find.text('”Grundutrustningen ska finnas på plats.”'), findsNothing);
+    expect(find.textContaining('Källa: '), findsNothing);
+    await openSources(tester);
+    expect(find.text('”Grundutrustningen ska finnas på plats.”'), findsOneWidget);
     expect(find.text('Källa: SR 15 · 7:41'), findsWidgets);
     expect(find.text('Biblioteksversion $version'), findsOneWidget);
     expect(find.text('AI-genererat svar'), findsOneWidget);
@@ -99,6 +117,7 @@ void main() {
   testWidgets('tapping a citation opens the verbatim passage', (tester) async {
     await pumpAsk(tester, FakeAnalyzer((_) async => answered()));
     await ask(tester);
+    await openSources(tester);
     await tester.tap(find.text('Källa: SR 15 · 7:41').first);
     await tester.pumpAndSettle();
     expect(find.text('Citat ur källan, ordagrant'), findsOneWidget);
@@ -107,14 +126,80 @@ void main() {
   testWidgets('conflict shows both passages', (tester) async {
     final conflict = SourceConflict(
       first: passage(text: 'Text ett.'),
-      second: passage(id: 'SR15:7:42', number: '7:42', text: 'Text två.'),
+      second: passage(
+        id: 'SR15:7:42',
+        number: '7:42',
+        text: 'Text två. ${'Lång källtext. ' * 60}',
+      ),
+      description: 'De anger olika ordning.',
     );
     await pumpAsk(
         tester, FakeAnalyzer((_) async => answered(conflict: conflict)));
     await ask(tester);
     expect(find.text('Källorna säger olika'), findsOneWidget);
+    expect(find.textContaining('De anger olika ordning.'), findsOneWidget);
+    expect(find.textContaining('Text två.'), findsNothing);
+    await openSources(tester);
     expect(find.text('”Text ett.”'), findsOneWidget);
-    expect(find.text('”Text två.”'), findsOneWidget);
+    // Shortened: the whole section is one tap away.
+    final second = tester.widget<Text>(find.textContaining('Text två.'));
+    expect(second.data!.length, lessThan(310));
+  });
+
+  testWidgets('steps are numbered, in order', (tester) async {
+    final a = AgentAnswer(
+      status: AnswerStatus.answered,
+      paragraphs: [AnswerParagraph('Fyll kärlen med dricksvatten.', [passage()])],
+      steps: [
+        AnswerParagraph('Skölj kärlen.', [passage()]),
+        AnswerParagraph('Fyll dem.', [passage()]),
+      ],
+      libraryVersion: version,
+    );
+    await pumpAsk(tester, FakeAnalyzer((_) async => a));
+    await ask(tester);
+    expect(find.text(AskTexts.stepsHeading), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Skölj kärlen.')).dy,
+      lessThan(tester.getTopLeft(find.text('Fyll dem.')).dy),
+    );
+  });
+
+  testWidgets('a question back: photo button, a photo alone can be sent, and '
+      'the AI gets the question as history', (tester) async {
+    final photo = img.encodePng(img.Image(width: 4, height: 4));
+    final fake = FakeAnalyzer(
+      (r) async => r.history.isEmpty
+          ? const AgentAnswer(
+              status: AnswerStatus.needsInfo,
+              followUp: AnswerTexts.askForModel,
+              libraryVersion: version,
+            )
+          : answered(),
+    );
+    await pumpAsk(tester, fake, pickers: _PhotoPickers(photo));
+    await ask(tester, 'Hur byter jag filtret?');
+    expect(find.text(AnswerTexts.askForModel), findsOneWidget);
+    expect(find.byKey(const ValueKey('answer-sources')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('follow-up-photo')));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Välj från galleriet'));
+      await tester.pump(const Duration(seconds: 1));
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Skicka'));
+    await tester.pumpAndSettle();
+    final r = fake.requests.last;
+    expect(r.question, AskPage.photoOnly);
+    expect(r.photos, hasLength(1));
+    expect(r.history.last.text, AnswerTexts.askForModel);
+    // Only the latest turn offers the button.
+    expect(find.byKey(const ValueKey('follow-up-photo')), findsNothing);
   });
 
   testWidgets('nothing found does not guess', (tester) async {
@@ -138,7 +223,6 @@ void main() {
     );
     await pumpAsk(tester, FakeAnalyzer((_) async => a));
     await ask(tester);
-    expect(find.text(AnswerTexts.fromSources), findsOneWidget);
     final box = find.byKey(const ValueKey('own-thoughts'));
     expect(box, findsOneWidget);
     for (final t in [

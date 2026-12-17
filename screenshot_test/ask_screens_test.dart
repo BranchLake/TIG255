@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelter/agent/clarify.dart';
 import 'package:shelter/ai/analyzer.dart';
 import 'package:shelter/ai/idea_mode_settings.dart';
 import 'package:shelter/main.dart';
@@ -44,6 +45,49 @@ void main() {
 
   testWidgets('ask: answer with citations', (tester) async {
     await shoot(tester, 'ask-answer', FakeAnalyzer((_) async => answered()));
+  });
+
+  testWidgets('ask: steps, sources open', (tester) async {
+    final karl = passage(
+      id: 'MCF0197:iordningstallande:vattenkarl',
+      number: '',
+      text: 'Fyll upp vattenkärlen.',
+    );
+    final a = AgentAnswer(
+      status: AnswerStatus.answered,
+      quotes: [AnswerQuote('Fyll upp vattenkärlen.', karl)],
+      paragraphs: [
+        AnswerParagraph(
+          'Fyll kärlen tidigt, medan det fortfarande finns vatten i kranen.',
+          [karl],
+        ),
+      ],
+      steps: [
+        AnswerParagraph('Ta fram vattenkärlen ur förrådet.', [passage()]),
+        AnswerParagraph('Ställ dem där de ska stå. Fulla kärl är tunga.',
+            [passage()]),
+        AnswerParagraph('Fyll dem med vatten.', [karl]),
+      ],
+      libraryVersion: version,
+    );
+    await shoot(tester, 'ask-steps', FakeAnalyzer((_) async => a),
+        question: 'Hur fyller jag vattenkärlen?');
+    await tester.tap(find.byKey(const ValueKey('answer-sources')));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'ask-steps-sources');
+  });
+
+  testWidgets('ask: the app asks which type', (tester) async {
+    await shoot(
+      tester,
+      'ask-follow-up',
+      FakeAnalyzer((_) async => const AgentAnswer(
+            status: AnswerStatus.needsInfo,
+            followUp: Clarify.filter,
+            libraryVersion: version,
+          )),
+      question: 'Hur byter jag filtret på ventilen?',
+    );
   });
 
   testWidgets('ask: answer from the sources plus own thoughts',

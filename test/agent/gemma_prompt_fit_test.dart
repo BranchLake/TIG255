@@ -70,7 +70,7 @@ void main() {
         db.select('SELECT max(length(id)) AS n FROM chunks').first['n'] as int;
     for (final path in [
       '/paragraphs/citations/*',
-      '/quotes/chunkId',
+      '/steps/citations/*',
       '/conflict/firstChunkId',
       '/conflict/secondChunkId',
     ]) {

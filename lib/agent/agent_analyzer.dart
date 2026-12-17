@@ -7,6 +7,7 @@ import '../diagnostics/diag_log.dart';
 import '../retrieval/retriever.dart';
 import 'answer_schema.dart';
 import 'citation_verifier.dart';
+import 'clarify.dart';
 import 'guardrails.dart';
 import 'prompt_budget.dart';
 import 'prompts.dart';
@@ -104,6 +105,16 @@ class AgentAnalyzer implements Analyzer {
   }
 
   Future<AgentAnswer> _ask(AskRequest request, int? ctx, _Trace trace) async {
+    final ask = Clarify.questionFor(request);
+    if (ask != null &&
+        !Guardrails.asksStructural(request.question) &&
+        !Guardrails.asksForVerdict(request.question)) {
+      return AgentAnswer(
+        status: AnswerStatus.needsInfo,
+        followUp: ask,
+        libraryVersion: libraryVersion,
+      );
+    }
     final cap = searchCap(request.thinkingLevel, request.mode);
     final ledger = RetrievalLedger(photos: request.photos);
     final system = AgentPrompts.toolPhase(
@@ -208,7 +219,10 @@ class AgentAnalyzer implements Analyzer {
       answerText = fit.message;
     }
     final answerConversation = EngineConversation(
-      system: AgentPrompts.answerSystem(ideaMode: request.ideaMode),
+      system: AgentPrompts.answerSystem(
+        ideaMode: request.ideaMode,
+        onDevice: budget != null,
+      ),
       messages: [UserMessage(answerText, photos: request.photos)],
     );
     final parsed = await _answerJson(
@@ -217,7 +231,7 @@ class AgentAnalyzer implements Analyzer {
       answerSchema(ideaMode: request.ideaMode, onDevice: budget != null),
     );
     return finalize(
-      parsed,
+      budget == null ? parsed : parsed.withCleanCuts(),
       answerLedger,
       question: request.question,
       searchesUsed: searches,
@@ -271,6 +285,8 @@ class AgentAnalyzer implements Analyzer {
     AgentAnswer make(
       AnswerStatus status, {
       List<AnswerParagraph> paragraphs = const [],
+      List<AnswerParagraph> steps = const [],
+      String? followUp,
       List<AnswerQuote> quotes = const [],
       SourceConflict? conflict,
       List<String> notices = const [],
@@ -282,6 +298,8 @@ class AgentAnalyzer implements Analyzer {
       final answer = AgentAnswer(
         status: status,
         paragraphs: paragraphs,
+        steps: steps,
+        followUp: followUp,
         quotes: quotes,
         conflict: conflict,
         notices: notices,
@@ -327,6 +345,12 @@ class AgentAnalyzer implements Analyzer {
     var hazardRemoved = false;
     var sealStopgap = false;
     String filterUncited(String text) {
+      // Source text pasted without a citation says nothing in the AI's own
+      // words; it only fills the screen.
+      if (Guardrails.copiesSource(text, ledger.passages)) {
+        dropped++;
+        return '';
+      }
       final (kept, fire) = Guardrails.removeSentences(
         filter(text),
         Guardrails.combustion.hasMatch,
@@ -347,20 +371,30 @@ class AgentAnalyzer implements Analyzer {
     }
 
     final paragraphs = <AnswerParagraph>[];
+    final steps = <AnswerParagraph>[];
     final own = <String>[];
-    for (final p in draft.paragraphs) {
+    void addClaim(DraftParagraph p, List<AnswerParagraph> to) {
       final citations = verifier.verify(p.citations);
       if (citations.isEmpty) {
         // Invented citations are removed; the text is the AI's own.
         if (p.citations.any((c) => c.trim().isNotEmpty)) dropped++;
         final text = filterUncited(p.text);
         if (text.isNotEmpty) own.add(text);
-        continue;
+        return;
       }
       final text = filter(p.text);
       cited.addAll(citations);
-      if (text.isEmpty) continue;
-      paragraphs.add(AnswerParagraph(text, citations));
+      if (text.isEmpty) return;
+      to.add(AnswerParagraph(text, citations));
+    }
+
+    for (final p in draft.paragraphs) {
+      addClaim(p, paragraphs);
+    }
+    for (final s in draft.steps) {
+      // The app numbers the steps itself.
+      final text = s.text.replaceFirst(RegExp(r'^\s*\d+[.)]\s+'), '');
+      addClaim(DraftParagraph(text, s.citations), steps);
     }
     for (final t in draft.ownThoughts) {
       final text = filterUncited(t);
@@ -388,7 +422,12 @@ class AgentAnalyzer implements Analyzer {
     if (c != null) {
       final a = verifier.single(c.firstChunkId);
       final b = verifier.single(c.secondChunkId);
-      if (a != null && b != null && a.chunkId != b.chunkId) {
+      if (a != null &&
+          b != null &&
+          a.chunkId != b.chunkId &&
+          (c.description ?? '').trim().isNotEmpty) {
+        // Without a word on what differs, the passages are usually just
+        // about different things.
         final description = c.description == null
             ? ''
             : Guardrails.removeSentences(
@@ -416,8 +455,10 @@ class AgentAnalyzer implements Analyzer {
         draft.status == 'refused_structural' ||
         Guardrails.asksStructural(question);
     if (structural) {
-      dropped += paragraphs.length + own.length + ideas.length;
+      dropped +=
+          paragraphs.length + steps.length + own.length + ideas.length;
       paragraphs.clear();
+      steps.clear();
       own.clear();
       ideas.clear();
       if (quotes.isEmpty) {
@@ -451,21 +492,41 @@ class AgentAnalyzer implements Analyzer {
       );
     }
 
+    // The question back to the user. It has no source, so it may only ask.
+    final (asked, _) = Guardrails.removeSentences(
+      draft.followUp,
+      (s) => !Guardrails.isSafeQuestion(s),
+    );
+    final followUp = asked.isEmpty ? null : asked;
+    final claims = [...paragraphs, ...steps];
+    if (claims.isEmpty &&
+        conflict == null &&
+        ideas.isEmpty &&
+        (draft.status == 'needs_info' ||
+            (draft.status == 'answered' && followUp != null))) {
+      return make(
+        AnswerStatus.needsInfo,
+        followUp: followUp ?? AnswerTexts.askForModel,
+        notices: notices,
+        dropped: dropped + own.length,
+      );
+    }
+
     // Guardrail 5: verbatim quote plus a marked plain-language explanation.
     // Own thoughts may add to the quote, never replace it.
     String? label;
     final protection =
         Guardrails.touchesProtection(question) ||
-        paragraphs.any((p) => Guardrails.touchesProtection(p.text)) ||
+        claims.any((p) => Guardrails.touchesProtection(p.text)) ||
         own.any(Guardrails.touchesProtection) ||
         ideas.any(Guardrails.touchesProtection);
-    if (protection && paragraphs.isNotEmpty) {
+    if (protection && claims.isNotEmpty) {
       if (quotes.isEmpty) {
-        final p = paragraphs
+        final p = claims
             .expand((p) => p.citations)
             .firstWhere(
               (p) => Guardrails.touchesProtection(p.text),
-              orElse: () => paragraphs.first.citations.first,
+              orElse: () => claims.first.citations.first,
             );
         quotes.add(AnswerQuote(Guardrails.protectionQuote(p), p));
       }
@@ -489,9 +550,10 @@ class AgentAnalyzer implements Analyzer {
 
     // Citation rule: nothing verified. Own thoughts may follow the fixed
     // text, never replace it.
-    if (paragraphs.isEmpty && quotes.isEmpty && conflict == null) {
+    if (claims.isEmpty && quotes.isEmpty && conflict == null) {
       return make(
         AnswerStatus.nothingFound,
+        followUp: followUp,
         ownThoughts: own,
         ideas: ideas,
         notices: own.isEmpty && ideas.isEmpty
@@ -507,6 +569,8 @@ class AgentAnalyzer implements Analyzer {
     return make(
       AnswerStatus.answered,
       paragraphs: paragraphs,
+      steps: steps,
+      followUp: followUp,
       quotes: quotes,
       conflict: conflict,
       notices: notices,
@@ -526,13 +590,13 @@ class AgentAnalyzer implements Analyzer {
   static void _trace(DraftAnswer draft, RetrievalLedger ledger, AgentAnswer a) {
     if (!debugTrace) return;
     final unresolved = {
-      for (final p in draft.paragraphs)
+      for (final p in [...draft.paragraphs, ...draft.steps])
         for (final c in p.citations)
           if (ledger.resolve(c).isEmpty) c,
     };
     debugPrint(
       'AgentAnalyzer: model status ${draft.status}, '
-      '${draft.paragraphs.length} paragraphs, '
+      '${draft.paragraphs.length} paragraphs, ${draft.steps.length} steps, '
       '${draft.ownThoughts.length} own thoughts, ${draft.ideas.length} ideas, '
       '${draft.quotes.length} quotes; ledger ${ledger.passages.length} '
       'passages; result ${a.status.name}, ${a.paragraphs.length} cited, '

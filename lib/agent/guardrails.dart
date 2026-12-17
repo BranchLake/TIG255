@@ -238,6 +238,68 @@ abstract final class Guardrails {
           _electricPart.hasMatch(sentence)) ||
       protectionUse(sentence) == ProtectionUse.blocked;
 
+  /// "Ta en bild av ventilen" touches nothing.
+  static final _photoRequest = RegExp(
+    '$_start(?:ta|tar|skicka\\p{L}*)\\s+(?:\\p{L}+\\s+){0,2}(?:bild|foto)\\p{L}*'
+    '(?:\\s+(?:av|på))?',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// States and verbs that are harmless in a question about a part ("Är
+  /// ventilen öppen?", "Vill du montera eller byta den?").
+  static final _askable = RegExp(
+    '$_start(?:öppen|öppet|montera|demontera|byta)(?![\\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final _asks = RegExp(
+    '\\?\\s*\$|$_start(?:bild|foto|skriv|skicka|berätta)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Whether [sentence] may be shown as the app's question back to the
+  /// user. It must ask for something, not state or instruct: it has no
+  /// source, so a claim or an action on a protective part can't hide in it.
+  static bool isSafeQuestion(String sentence) {
+    if (!_asks.hasMatch(sentence)) return false;
+    if (verdict.hasMatch(sentence) ||
+        isStructuralInstruction(sentence) ||
+        combustion.hasMatch(sentence) ||
+        (_mix.hasMatch(sentence) && _chemicals.hasMatch(sentence)) ||
+        (_electricVerb.hasMatch(sentence) && _electricPart.hasMatch(sentence))) {
+      return false;
+    }
+    final s = sentence.replaceAll(_photoRequest, ' ').replaceAll(_askable, ' ');
+    return !(_protectionPart.hasMatch(s) && _unsafeAction.hasMatch(s));
+  }
+
+  /// Whether [text] is mostly copied from [passages]: at least half of its
+  /// five-word runs are in them. Copied source text without a citation is
+  /// neither an answer nor a thought of the AI's own.
+  static bool copiesSource(String text, Iterable<Passage> passages) {
+    final runs = _runs(text);
+    if (runs.length < 4) return false;
+    final source = {for (final p in passages) ..._runs(p.text)};
+    return runs.where(source.contains).length * 2 >= runs.length;
+  }
+
+  static Set<String> _runs(String text) {
+    final words = [
+      for (final m in RegExp(
+        r'[\p{L}\p{N}]+',
+        unicode: true,
+      ).allMatches(text.toLowerCase()))
+        m[0]!,
+    ];
+    return {
+      for (var i = 0; i + 5 <= words.length; i++)
+        words.sublist(i, i + 5).join(' '),
+    };
+  }
+
   /// Whether the user asks for a verdict (approved, safe, …).
   static bool asksForVerdict(String question) => verdict.hasMatch(question);
 

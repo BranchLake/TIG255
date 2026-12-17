@@ -27,6 +27,26 @@ const Map<String, Object?> answerJsonSchema = {
         'required': ['text', 'citations'],
       },
     },
+    'steps': {
+      'type': 'array',
+      'description': 'Gör så här: en sak att göra per steg, i ordning.',
+      'items': {
+        'type': 'object',
+        'properties': {
+          'text': {'type': 'string'},
+          'citations': {
+            'type': 'array',
+            'description': 'chunkId för de hämtade avsnitt som steget bygger på.',
+            'items': {'type': 'string'},
+          },
+        },
+        'required': ['text', 'citations'],
+      },
+    },
+    'follow_up': {
+      'type': 'string',
+      'description': 'En kort motfråga till användaren, eller tom.',
+    },
     'quotes': {
       'type': 'array',
       'description': 'Ordagranna citat ur hämtade avsnitt.',
@@ -57,9 +77,16 @@ const Map<String, Object?> answerJsonSchema = {
     },
     'status': {
       'type': 'string',
-      'enum': ['answered', 'nothing_found', 'off_topic', 'refused_structural'],
+      'enum': [
+        'answered',
+        'needs_info',
+        'nothing_found',
+        'off_topic',
+        'refused_structural',
+      ],
       'description':
-          'answered: minst ett stycke bygger på hämtade avsnitt. '
+          'answered: minst ett stycke eller steg bygger på hämtade avsnitt. '
+          'needs_info: motfrågan måste besvaras först. '
           'nothing_found: inget hämtat avsnitt hjälper. off_topic: frågan '
           'gäller inte skyddsrum. refused_structural: frågan gäller '
           'ändringar i konstruktionen.',
@@ -73,14 +100,27 @@ const Map<String, Object?> answerJsonSchema = {
 /// [onDevice]: the same fields without descriptions (the system prompt
 /// explains them) and with `maxItems` / `maxLength` bounds, so a complete
 /// answer always fits the on-device model's output limit (1 024 tokens).
-/// Without the bounds a long answer was cut off mid-JSON and failed.
+/// Without the bounds a long answer was cut off mid-JSON and failed. It has
+/// no `quotes` (the app adds the verbatim quote itself, guardrail 5) and no
+/// `own_thoughts` (the small model filled it with copied source text).
 Map<String, Object?> answerSchema({
   bool ideaMode = false,
   bool onDevice = false,
 }) {
   final base = ideaMode ? _withIdeas(answerJsonSchema) : answerJsonSchema;
-  return onDevice ? _bounded(base, '') : base;
+  return onDevice ? _bounded(_without(base, _onlineOnly), '') : base;
 }
+
+const _onlineOnly = {'quotes', 'own_thoughts'};
+
+Map<String, Object?> _without(Map<String, Object?> schema, Set<String> keys) =>
+    {
+      ...schema,
+      'properties': {
+        for (final e in (schema['properties'] as Map<String, Object?>).entries)
+          if (!keys.contains(e.key)) e.key: e.value,
+      },
+    };
 
 Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
   final props = schema['properties'] as Map<String, Object?>;
@@ -105,18 +145,18 @@ Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
 /// 1 024-token output limit. Chunk ids are allowed 64 characters: the
 /// longest in the library has 59.
 const onDeviceSchemaBounds = <String, int>{
-  '/paragraphs': 3,
+  '/paragraphs': 2,
   '/paragraphs/text': 200,
-  '/paragraphs/citations': 2,
+  '/paragraphs/citations': 1,
   '/paragraphs/citations/*': 64,
-  '/quotes': 1,
-  '/quotes/chunkId': 64,
-  '/quotes/text': 160,
+  '/steps': 4,
+  '/steps/text': 110,
+  '/steps/citations': 1,
+  '/steps/citations/*': 64,
+  '/follow_up': 130,
   '/conflict/firstChunkId': 64,
   '/conflict/secondChunkId': 64,
-  '/conflict/description': 100,
-  '/own_thoughts': 2,
-  '/own_thoughts/*': 100,
+  '/conflict/description': 90,
   '/ideas': 2,
   '/ideas/*': 100,
 };
@@ -152,6 +192,8 @@ class DraftAnswer {
   const DraftAnswer({
     required this.status,
     this.paragraphs = const [],
+    this.steps = const [],
+    this.followUp = '',
     this.quotes = const [],
     this.conflict,
     this.ownThoughts = const [],
@@ -160,6 +202,12 @@ class DraftAnswer {
 
   final String status;
   final List<DraftParagraph> paragraphs;
+
+  /// What to do, one action each, in order (`steps`).
+  final List<DraftParagraph> steps;
+
+  /// A question back to the user (`follow_up`), or empty.
+  final String followUp;
   final List<DraftQuote> quotes;
   final DraftConflict? conflict;
 
@@ -179,17 +227,21 @@ class DraftAnswer {
       throw FormatException('Unknown status: $status');
     }
     List<Map> maps(Object? v) => v is List ? v.whereType<Map>().toList() : [];
+    List<DraftParagraph> claims(Object? v) => [
+      for (final p in maps(v))
+        if (p['text'] is String)
+          DraftParagraph(p['text'] as String, [
+            if (p['citations'] is List)
+              ...(p['citations'] as List).whereType<String>(),
+          ]),
+    ];
     final conflict = decoded['conflict'];
+    final followUp = decoded['follow_up'];
     return DraftAnswer(
       status: status,
-      paragraphs: [
-        for (final p in maps(decoded['paragraphs']))
-          if (p['text'] is String)
-            DraftParagraph(p['text'] as String, [
-              if (p['citations'] is List)
-                ...(p['citations'] as List).whereType<String>(),
-            ]),
-      ],
+      paragraphs: claims(decoded['paragraphs']),
+      steps: claims(decoded['steps']),
+      followUp: followUp is String ? followUp.trim() : '',
       quotes: [
         for (final q in maps(decoded['quotes']))
           if (q['text'] is String)
@@ -225,8 +277,50 @@ class DraftAnswer {
     );
   }
 
+  /// The draft with texts that [onDeviceSchemaBounds] cut off mid-sentence
+  /// ended cleanly: at the last whole sentence, or else at a word with " …".
+  /// A question or an idea without a whole sentence is dropped.
+  DraftAnswer withCleanCuts() {
+    String clean(String text, String path, {bool keepPart = true}) {
+      final t = text.trim();
+      // The limit may count bytes or tokens a little differently.
+      if (t.length < onDeviceSchemaBounds[path]! * 0.9 ||
+          RegExp(r'[.!?:)”"]$').hasMatch(t)) {
+        return t;
+      }
+      final end = t.lastIndexOf(RegExp(r'[.!?](?=\s)'));
+      if (end > 0) return t.substring(0, end + 1);
+      if (!keepPart) return '';
+      final space = t.lastIndexOf(' ');
+      return '${space > 0 ? t.substring(0, space) : t} …';
+    }
+
+    return DraftAnswer(
+      status: status,
+      paragraphs: [
+        for (final p in paragraphs)
+          DraftParagraph(clean(p.text, '/paragraphs/text'), p.citations),
+      ],
+      steps: [
+        for (final s in steps)
+          DraftParagraph(clean(s.text, '/steps/text'), s.citations),
+      ],
+      followUp: clean(followUp, '/follow_up', keepPart: false),
+      quotes: quotes,
+      conflict: conflict,
+      ownThoughts: ownThoughts,
+      ideas: [
+        for (final i in ideas)
+          if (clean(i, '/ideas/*', keepPart: false) case final t
+              when t.isNotEmpty)
+            t,
+      ],
+    );
+  }
+
   static const _statuses = {
     'answered',
+    'needs_info',
     'nothing_found',
     'off_topic',
     'refused_structural',
