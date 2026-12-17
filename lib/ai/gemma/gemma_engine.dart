@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../language.dart';
 import '../analyzer.dart';
 import 'gemma_runtime.dart';
 
@@ -13,22 +14,25 @@ class GemmaEngine implements ChatEngine {
 
   final GemmaRuntime runtime;
 
-  static const unsupportedText = 'Stöds inte på den här enheten';
-  static const notInstalledText =
-      'Stöds inte på den här enheten: AI-modellen är inte nedladdad.';
+  static String get unsupportedText =>
+      tr('Stöds inte på den här enheten', 'Not supported on this device');
+  static String get notInstalledText => tr(
+    'Stöds inte på den här enheten: AI-modellen är inte nedladdad.',
+    'Not supported on this device: the AI model is not downloaded.',
+  );
 
   @override
   Future<EngineAvailability> availability() async {
     try {
       if (!runtime.isSupportedHere) {
-        return const EngineAvailability.unavailable(unsupportedText);
+        return EngineAvailability.unavailable(unsupportedText);
       }
       if (!await runtime.isInstalled()) {
-        return const EngineAvailability.unavailable(notInstalledText);
+        return EngineAvailability.unavailable(notInstalledText);
       }
       return const EngineAvailability.available();
     } catch (_) {
-      return const EngineAvailability.unavailable(unsupportedText);
+      return EngineAvailability.unavailable(unsupportedText);
     }
   }
 
@@ -87,7 +91,9 @@ class GemmaEngine implements ChatEngine {
     } on AiException {
       rethrow;
     } catch (e) {
-      throw AiException(AiErrorKind.serviceError, cause: e);
+      // The runtime maps what it knows; anything else is still the phone's
+      // model failing, not an online service.
+      throw AiException(AiErrorKind.onDeviceError, cause: e, code: 'GEMMA-FEL');
     }
   }
 

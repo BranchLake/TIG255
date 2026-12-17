@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sqlite3/sqlite3.dart';
 
 import 'models.dart';
@@ -262,4 +264,184 @@ class UserDocumentStore {
     _db.execute('DELETE FROM user_documents WHERE id = ?', [id]);
     return _db.updatedRows > 0;
   }
+}
+
+/// The Fråga chat history: conversations and their turns. Everything
+/// stays on the phone.
+///
+/// Deleting a conversation does not delete its photo files; read
+/// [photoPaths] first and remove them, the caller owns the files.
+class ChatStore {
+  ChatStore(this._db, this._clock);
+
+  final Database _db;
+  final Clock _clock;
+
+  /// Longest auto title, in characters (before the ellipsis).
+  static const titleLength = 60;
+
+  /// Longest preview, in characters (before the ellipsis).
+  static const previewLength = 120;
+
+  /// A title from the first question: whitespace collapsed, cut at a word
+  /// boundary with "…" when longer than [titleLength].
+  static String titleFrom(String question) => _shorten(question, titleLength);
+
+  /// A one-line preview of [text], at most [previewLength] long.
+  static String previewFrom(String text) => _shorten(text, previewLength);
+
+  static String _shorten(String text, int max) {
+    final flat = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (flat.length <= max) return flat;
+    var cut = flat.substring(0, max);
+    final space = cut.lastIndexOf(' ');
+    if (space > max ~/ 2) cut = cut.substring(0, space);
+    return '${cut.trimRight()}…';
+  }
+
+  /// Starts a conversation and returns it.
+  ChatConversation create({required String title}) {
+    final now = toEpochMs(_clock());
+    _db.execute(
+      'INSERT INTO chat_conversations (title, pinned, created_at, updated_at) '
+      'VALUES (?, 0, ?, ?)',
+      [title.trim(), now, now],
+    );
+    return get(_db.lastInsertRowId)!;
+  }
+
+  static const _select = 'SELECT c.*, '
+      '(SELECT COUNT(*) FROM chat_turns t WHERE t.conversation_id = c.id) '
+      'AS turn_count, '
+      "COALESCE((SELECT t.answer_preview FROM chat_turns t "
+      "WHERE t.conversation_id = c.id ORDER BY t.id DESC LIMIT 1), '') "
+      'AS preview '
+      'FROM chat_conversations c';
+
+  ChatConversation _conversation(Row r) => ChatConversation(
+        id: r['id'] as int,
+        title: r['title'] as String,
+        pinned: (r['pinned'] as int) == 1,
+        createdAt: fromEpochMs(r['created_at'] as int),
+        updatedAt: fromEpochMs(r['updated_at'] as int),
+        preview: r['preview'] as String,
+        turnCount: r['turn_count'] as int,
+      );
+
+  /// The conversation with [id], or null.
+  ChatConversation? get(int id) {
+    final rows = _db.select('$_select WHERE c.id = ?', [id]);
+    return rows.isEmpty ? null : _conversation(rows.first);
+  }
+
+  /// All conversations: pinned first, then the rest; newest first in each.
+  List<ChatConversation> list() => _db
+      .select('$_select ORDER BY c.pinned DESC, c.updated_at DESC, c.id DESC')
+      .map(_conversation)
+      .toList();
+
+  /// The most recently used conversation (pinned or not), or null.
+  ChatConversation? latest() {
+    final rows =
+        _db.select('$_select ORDER BY c.updated_at DESC, c.id DESC LIMIT 1');
+    return rows.isEmpty ? null : _conversation(rows.first);
+  }
+
+  /// Adds a turn to [conversationId] and marks the conversation as used.
+  ChatTurnRecord addTurn(
+    int conversationId, {
+    required String question,
+    required String answerJson,
+    String answerPreview = '',
+    bool ideaMode = false,
+    required String thinkingLevel,
+    String? engine,
+    List<String> photoPaths = const [],
+  }) {
+    final now = toEpochMs(_clock());
+    _db.execute('BEGIN');
+    try {
+      _db.execute(
+        'INSERT INTO chat_turns (conversation_id, question, answer_json, '
+        'answer_preview, idea_mode, thinking_level, engine, photo_paths, '
+        'created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          conversationId,
+          question,
+          answerJson,
+          answerPreview,
+          ideaMode ? 1 : 0,
+          thinkingLevel,
+          engine,
+          jsonEncode(photoPaths),
+          now,
+        ],
+      );
+      final id = _db.lastInsertRowId;
+      _db.execute('UPDATE chat_conversations SET updated_at = ? WHERE id = ?',
+          [now, conversationId]);
+      _db.execute('COMMIT');
+      return _turns('WHERE id = ?', [id]).single;
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
+  /// The turns of [conversationId], oldest first.
+  List<ChatTurnRecord> turns(int conversationId) =>
+      _turns('WHERE conversation_id = ? ORDER BY id', [conversationId]);
+
+  List<ChatTurnRecord> _turns(String where, List<Object?> params) => _db
+      .select('SELECT * FROM chat_turns $where', params)
+      .map((r) => ChatTurnRecord(
+            id: r['id'] as int,
+            conversationId: r['conversation_id'] as int,
+            question: r['question'] as String,
+            answerJson: r['answer_json'] as String,
+            answerPreview: r['answer_preview'] as String,
+            ideaMode: (r['idea_mode'] as int) == 1,
+            thinkingLevel: r['thinking_level'] as String,
+            engine: r['engine'] as String?,
+            photoPaths: _paths(r['photo_paths'] as String),
+            createdAt: fromEpochMs(r['created_at'] as int),
+          ))
+      .toList();
+
+  static List<String> _paths(String json) =>
+      [for (final p in jsonDecode(json) as List) p as String];
+
+  /// Renames [id]. Returns false if it did not exist.
+  bool rename(int id, String title) {
+    _db.execute('UPDATE chat_conversations SET title = ? WHERE id = ?',
+        [title.trim(), id]);
+    return _db.updatedRows > 0;
+  }
+
+  /// Pins or unpins [id]. Does not change its place in time.
+  bool setPinned(int id, bool pinned) {
+    _db.execute('UPDATE chat_conversations SET pinned = ? WHERE id = ?',
+        [pinned ? 1 : 0, id]);
+    return _db.updatedRows > 0;
+  }
+
+  /// The photo files of [conversationId], or of all conversations when
+  /// it is null.
+  List<String> photoPaths([int? conversationId]) => [
+        for (final r in conversationId == null
+            ? _db.select('SELECT photo_paths FROM chat_turns')
+            : _db.select(
+                'SELECT photo_paths FROM chat_turns WHERE conversation_id = ?',
+                [conversationId]))
+          ..._paths(r['photo_paths'] as String),
+      ];
+
+  /// Deletes [id] and its turns. Returns false if it did not exist.
+  bool delete(int id) {
+    _db.execute('DELETE FROM chat_conversations WHERE id = ?', [id]);
+    return _db.updatedRows > 0;
+  }
+
+  /// Deletes every conversation and turn.
+  void deleteAll() => _db.execute('DELETE FROM chat_conversations');
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../../library/library.dart';
 import '../documents/pdf_reader_page.dart';
 import '../widgets/shelter_app_bar.dart';
@@ -21,21 +22,26 @@ class SourcePassagePage extends StatelessWidget {
   final LibraryRepository library;
   final String sectionId;
 
-  static const title = 'Källa';
-  static const quoteLabel = 'Citat ur källan, ordagrant';
-  static const showOriginalLabel = 'Visa originalet';
-  static const noTextLabel =
-      'Avsnittet har ingen egen text. Se underavsnitten i källan.';
+  static String get title => tr('Källa', 'Source');
+  static String get quoteLabel =>
+      tr('Citat ur källan, ordagrant', 'Quote from the source, word for word');
+  static String get showOriginalLabel =>
+      tr('Visa originalet', 'Show the original');
+  static String get noTextLabel => tr(
+      'Avsnittet har ingen egen text. Se underavsnitten i källan.',
+      'The section has no text of its own. See the subsections in the '
+          'source.');
 
   @override
   Widget build(BuildContext context) {
     final text = library.sectionTextOrNull(sectionId);
     if (text == null) {
       return Scaffold(
-        appBar: const ShelterAppBar(title: title, showSymbol: false),
-        body: const Padding(
+        appBar: ShelterAppBar(title: title, showSymbol: false),
+        body: Padding(
           padding: EdgeInsets.all(16),
-          child: Text('Avsnittet finns inte i biblioteket.'),
+          child: Text(tr('Avsnittet finns inte i biblioteket.',
+              'The section is not in the library.')),
         ),
       );
     }
@@ -70,7 +76,7 @@ class SourcePassagePage extends StatelessWidget {
     final figureWidgets = <Widget>[
       if (figures.isNotEmpty) ...[
         const SizedBox(height: 16),
-        Text('Bilder och tabeller', style: theme.textTheme.titleSmall),
+        Text(tr('Bilder och tabeller', 'Pictures and tables'), style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
       ],
       for (final f in figures) _PassageFigure(figure: f),
@@ -86,7 +92,7 @@ class SourcePassagePage extends StatelessWidget {
             child: OutlinedButton.icon(
               key: const ValueKey('show-original'),
               icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text(showOriginalLabel),
+              label: Text(showOriginalLabel),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => PdfReaderPage(
@@ -108,7 +114,7 @@ class SourcePassagePage extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: const ShelterAppBar(title: title, showSymbol: false),
+      appBar: ShelterAppBar(title: title, showSymbol: false),
       body: SelectionArea(
         child: ListView.builder(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -170,7 +176,7 @@ class _PassageFigure extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             hasPage(figure.page)
-                ? '${figure.label} · s. ${figure.printedPageNumber}'
+                ? '${figure.label} · ${tr('s.', 'p.')} ${figure.printedPageNumber}'
                 : figure.label,
             style: theme.textTheme.labelMedium,
           ),

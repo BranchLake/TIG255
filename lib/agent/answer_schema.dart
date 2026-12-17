@@ -3,18 +3,13 @@ import 'dart:convert';
 /// The answer JSON every engine must return in the structured phase
 /// (README §8: one schema for both engines). Only JSON Schema keywords
 /// that Gemini's `responseJsonSchema` and LiteRT-LM both support.
+///
+/// `status` comes last on purpose: models write properties in schema
+/// order, and a model that picks the status first tends to commit to
+/// `nothing_found` before it has read the passages through.
 const Map<String, Object?> answerJsonSchema = {
   'type': 'object',
   'properties': {
-    'status': {
-      'type': 'string',
-      'enum': ['answered', 'nothing_found', 'off_topic', 'refused_structural'],
-      'description':
-          'answered: svaret bygger på hämtade avsnitt. nothing_found: inget '
-          'relevant hittades. off_topic: frågan gäller inte skyddsrum eller '
-          'biblioteket. refused_structural: frågan gäller ändringar i '
-          'konstruktionen.',
-    },
     'paragraphs': {
       'type': 'array',
       'description': 'Svaret i korta stycken på svenska.',
@@ -55,9 +50,102 @@ const Map<String, Object?> answerJsonSchema = {
       },
       'required': ['firstChunkId', 'secondChunkId'],
     },
+    'own_thoughts': {
+      'type': 'array',
+      'description': 'Egna tankar utan citations, inte från källorna.',
+      'items': {'type': 'string'},
+    },
+    'status': {
+      'type': 'string',
+      'enum': ['answered', 'nothing_found', 'off_topic', 'refused_structural'],
+      'description':
+          'answered: minst ett stycke bygger på hämtade avsnitt. '
+          'nothing_found: inget hämtat avsnitt hjälper. off_topic: frågan '
+          'gäller inte skyddsrum. refused_structural: frågan gäller '
+          'ändringar i konstruktionen.',
+    },
   },
-  'required': ['status', 'paragraphs'],
+  'required': ['paragraphs', 'status'],
 };
+
+/// [answerJsonSchema], plus `ideas` in Idéläge (README §4).
+///
+/// [onDevice]: the same fields without descriptions (the system prompt
+/// explains them) and with `maxItems` / `maxLength` bounds, so a complete
+/// answer always fits the on-device model's output limit (1 024 tokens).
+/// Without the bounds a long answer was cut off mid-JSON and failed.
+Map<String, Object?> answerSchema({
+  bool ideaMode = false,
+  bool onDevice = false,
+}) {
+  final base = ideaMode ? _withIdeas(answerJsonSchema) : answerJsonSchema;
+  return onDevice ? _bounded(base, '') : base;
+}
+
+Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
+  final props = schema['properties'] as Map<String, Object?>;
+  return {
+    ...schema,
+    'properties': {
+      for (final e in props.entries)
+        if (e.key != 'status') e.key: e.value,
+      'ideas': {
+        'type': 'array',
+        'description': 'Idéläge: praktiska idéer och nödlösningar.',
+        'items': {'type': 'string'},
+      },
+      'status': props['status'],
+    },
+  };
+}
+
+/// Bounds per JSON path in the on-device schema. The worst case (every
+/// array full, every string at its limit, plus JSON syntax) is about
+/// 2 150 characters: at 2,5 characters per token that is under 85 % of the
+/// 1 024-token output limit. Chunk ids are allowed 64 characters: the
+/// longest in the library has 59.
+const onDeviceSchemaBounds = <String, int>{
+  '/paragraphs': 3,
+  '/paragraphs/text': 200,
+  '/paragraphs/citations': 2,
+  '/paragraphs/citations/*': 64,
+  '/quotes': 1,
+  '/quotes/chunkId': 64,
+  '/quotes/text': 160,
+  '/conflict/firstChunkId': 64,
+  '/conflict/secondChunkId': 64,
+  '/conflict/description': 100,
+  '/own_thoughts': 2,
+  '/own_thoughts/*': 100,
+  '/ideas': 2,
+  '/ideas/*': 100,
+};
+
+Map<String, Object?> _bounded(Map<String, Object?> node, String path) {
+  final type = node['type'];
+  final bound = onDeviceSchemaBounds[path];
+  return {
+    for (final e in node.entries)
+      if (e.key != 'description')
+        e.key: switch (e.key) {
+          'properties' => {
+            for (final p in (e.value as Map<String, Object?>).entries)
+              p.key: _bounded(
+                p.value as Map<String, Object?>,
+                '$path/${p.key}',
+              ),
+          },
+          'items' => _bounded(
+            e.value as Map<String, Object?>,
+            (e.value as Map)['type'] == 'object' ? path : '$path/*',
+          ),
+          _ => e.value,
+        },
+    if (type == 'array' && bound != null) 'maxItems': bound,
+    if (type == 'string' && bound != null && !node.containsKey('enum'))
+      'maxLength': bound,
+  };
+}
 
 /// The model's unverified answer, parsed from [answerJsonSchema] JSON.
 class DraftAnswer {
@@ -66,12 +154,20 @@ class DraftAnswer {
     this.paragraphs = const [],
     this.quotes = const [],
     this.conflict,
+    this.ownThoughts = const [],
+    this.ideas = const [],
   });
 
   final String status;
   final List<DraftParagraph> paragraphs;
   final List<DraftQuote> quotes;
   final DraftConflict? conflict;
+
+  /// The model's own, uncited thoughts (`own_thoughts`).
+  final List<String> ownThoughts;
+
+  /// Idéläge only (`ideas`): improvised solutions and ideas.
+  final List<String> ideas;
 
   /// Parses [json]. Throws [FormatException] if it isn't an object with a
   /// known status. Unknown or ill-typed optional parts are skipped.
@@ -114,6 +210,18 @@ class DraftAnswer {
                   : null,
             )
           : null,
+      ownThoughts: [
+        for (final t in [
+          if (decoded['own_thoughts'] is List) ...decoded['own_thoughts'],
+          if (decoded['ownThoughts'] is List) ...decoded['ownThoughts'],
+        ])
+          if (t is String && t.trim().isNotEmpty) t.trim(),
+      ],
+      ideas: [
+        if (decoded['ideas'] is List)
+          for (final t in decoded['ideas'] as List)
+            if (t is String && t.trim().isNotEmpty) t.trim(),
+      ],
     );
   }
 

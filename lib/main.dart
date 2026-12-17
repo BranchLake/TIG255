@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
@@ -9,19 +10,23 @@ import 'package:path_provider/path_provider.dart';
 import 'ai/analyzer.dart';
 import 'agent/agent_analyzer.dart';
 import 'agent/tools.dart';
-import 'ai/gemini/gemini_config.dart';
-import 'ai/gemini/gemini_engine.dart';
+import 'ai/ai_mode_settings.dart';
 import 'ai/gemma/edge_ai_runtime.dart';
 import 'ai/gemma/gemma_engine.dart';
 import 'ai/switching_analyzer.dart';
 import 'ai/gemma_service.dart';
 import 'ai/gemma_settings.dart';
 import 'ai/model_installer.dart';
+import 'ai/online_ai.dart';
+import 'diagnostics/app_diagnostics.dart';
+import 'diagnostics/diag_log.dart';
 import 'equipment/equipment_controller.dart';
 import 'equipment/equipment_pickers.dart';
 import 'guide/step_list.dart';
 import 'handover/handover.dart';
 import 'library/library.dart';
+import 'language.dart';
+import 'platform_features.dart';
 import 'retrieval/keyword_search.dart';
 import 'storage/storage.dart';
 import 'vision/embedder_foreground.dart';
@@ -30,6 +35,7 @@ import 'vision/figure_index.dart';
 import 'vision/own_photo_index.dart';
 import 'vision/find_similar_images_tool.dart';
 import 'vision/image_embedder.dart';
+import 'ui/ask/chat_history.dart';
 import 'ui/camera/camera_check_page.dart';
 import 'ui/camera/camera_scope.dart';
 import 'ui/handover/handover_scope.dart';
@@ -42,9 +48,27 @@ import 'ui/state/profile_controller.dart';
 import 'ui/storage_error_app.dart';
 import 'ui/theme.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(await createApp());
+void main() {
+  // Everything runs in one zone, so errors no one catches reach the
+  // diagnostic log ("Felsökningslogg" under Mer).
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
+      final log = DiagLog.instance;
+      installErrorHooks(log);
+      await log.init();
+      await LanguageSettings.instance.load();
+      await OnlineAiSettings.instance.load();
+      unawaited(logAppStart(log));
+      runApp(await createApp());
+    },
+    (error, stack) => DiagLog.instance.error(
+      'zon',
+      'Ofångat fel',
+      error: error,
+      stack: stack,
+    ),
+  );
 }
 
 /// Opens the database and the library, and returns the app to run. Never
@@ -90,7 +114,7 @@ Future<Widget> createApp({
         documents: db.documents,
         pickers: equipmentPickers(),
         directory: await equipmentDirectory(),
-        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title)],
+        steps: [for (final s in content.steps.steps) StepOption(s.id, s.title, enTitle: s.titleEn)],
       );
     } catch (e) {
       debugPrint('Could not set up Utrustning: $e');
@@ -145,6 +169,7 @@ class InstallableEdgeAiEmbedder extends EdgeAiImageEmbedder
 
   @override
   Future<bool> isSupported() async {
+    if (!PlatformFeatures.localAi) return false;
     try {
       return _variant.backendsHere.isNotEmpty;
     } catch (_) {
@@ -184,6 +209,7 @@ class ShelterApp extends StatefulWidget {
     this.figureCacheFile,
     this.loadingFigureCache,
     this.cameraPickers,
+    this.figureEmbedder,
   });
 
   /// Where Kamerakoll caches the figure vectors. Null (tests): no figure
@@ -196,6 +222,11 @@ class ShelterApp extends StatefulWidget {
 
   /// Photo pickers for Kamerakoll. Defaults to the plugin pickers.
   final EquipmentPickers Function()? cameraPickers;
+
+  /// Makes the image model for the figure index. Defaults to
+  /// [InstallableEdgeAiEmbedder]. For tests.
+  @visibleForTesting
+  final ImageEmbedder Function()? figureEmbedder;
 
   final ShelterDatabase database;
 
@@ -229,7 +260,7 @@ class ShelterApp extends StatefulWidget {
   @visibleForTesting
   final Widget? home;
 
-  /// Replaces the Gemini analyzer. For tests and screenshots.
+  /// Replaces the default (switching) analyzer. For tests and screenshots.
   @visibleForTesting
   final Analyzer? analyzer;
 
@@ -276,7 +307,7 @@ class _ShelterAppState extends State<ShelterApp> {
       _indexLibrary = content.library;
       _figureIndex = FigureIndex(
         source: LibraryFigureSource(content.library),
-        embedder: InstallableEdgeAiEmbedder(),
+        embedder: (widget.figureEmbedder ?? InstallableEdgeAiEmbedder.new)(),
         cacheFile: cache,
         sectionsOfStep: (id) => content.steps.step(id)?.sourceIds.toSet() ?? {},
       );
@@ -306,20 +337,24 @@ class _ShelterAppState extends State<ShelterApp> {
   SwitchingAnalyzer? _defaultAnalyzer;
   LibraryRepository? _analyzerLibrary;
 
-  /// Gemini when online, Gemma on the phone otherwise. Null without a
-  /// library. Without a Gemini key the online side is unavailable.
+  /// The online AI (Gemini or Groq, see [OnlineAi]) when online, Gemma on
+  /// the phone otherwise. Null without a library. Without a key for the
+  /// online service the online side is unavailable.
   Analyzer? _analyzer() {
     if (widget.analyzer != null) return widget.analyzer;
     final library = _guide.content?.library;
     if (library == null) return null;
-    // A fake installer (tests) and no Gemini key: no engine can answer, and
+    // A fake installer (tests) and no online key: no engine can answer, and
     // the real Gemma runtime would only report "unsupported".
-    if (widget.installer != null && GeminiConfig.apiKey.isEmpty) return null;
+    if (widget.installer != null && !OnlineAi.hasKey) return null;
     if (!identical(library, _analyzerLibrary)) {
       _analyzerLibrary = library;
       _model.removeListener(_refreshAi);
+      _defaultAnalyzer?.mode.removeListener(_logAiMode);
+      _onlineChoice?.removeListener(_refreshAi);
       _defaultAnalyzer?.dispose();
       GemmaSettings.instance.load();
+      AiModeSettings.instance.load();
       final retriever = KeywordSearch(library);
       final sections = RepositorySectionSource(library);
       final version = library.libraryVersion;
@@ -330,7 +365,7 @@ class _ShelterAppState extends State<ShelterApp> {
       ];
       _defaultAnalyzer = SwitchingAnalyzer(
         online: AgentAnalyzer(
-          engine: GeminiEngine(),
+          engine: OnlineAi.engine(),
           retriever: retriever,
           sections: sections,
           libraryVersion: version,
@@ -345,14 +380,121 @@ class _ShelterAppState extends State<ShelterApp> {
           maxRounds: AgentAnalyzer.onDeviceMaxRounds,
           contextTokens: () => GemmaSettings.instance.contextTokens,
         ),
-        probe: ConnectivityNetworkProbe(),
+        probe: ConnectivityNetworkProbe(
+          reachabilityUri: OnlineAi.reachabilityUri,
+        ),
+        settings: AiModeSettings.instance,
       )..start();
+      _defaultAnalyzer!.mode.addListener(_logAiMode);
       _model.addListener(_refreshAi);
+      // Mer → Online-AI (Gemini or Groq) changes which keys count.
+      _onlineChoice = OnlineAiSettings.instance.choice
+        ..addListener(_refreshAi);
     }
     return _defaultAnalyzer;
   }
 
-  /// The model may have been downloaded: let the chip notice.
+  /// Logs which AI answers, and what the user chose.
+  void _logAiMode() {
+    final s = _defaultAnalyzer;
+    if (s == null) return;
+    DiagLog.instance.info(
+      'ai',
+      'AI-läge: ${s.mode.value.name} (val: ${s.preference.value.name})',
+    );
+  }
+
+  ModelPhase? _loggedPhase;
+
+  /// Logs each new phase of the on-device model, with the error if any.
+  void _logModel() {
+    final s = _model.value;
+    if (s.phase == _loggedPhase) return;
+    _loggedPhase = s.phase;
+    if (s.phase == ModelPhase.failed) {
+      DiagLog.instance.error(
+        'modell',
+        'Gemma-modellen: failed (${s.problem?.name ?? '–'})',
+        error: s.error,
+      );
+    } else {
+      DiagLog.instance.info('modell', 'Gemma-modellen: ${s.phase.name}');
+    }
+  }
+
+  /// The app's state in the summary at the top of the shared log.
+  void _registerDiagnostics() {
+    final log = DiagLog.instance;
+    log.setSummary('AI-läge', () {
+      // The saved choice (the AI chip's picker), and who answers now.
+      final s = _defaultAnalyzer;
+      if (s != null) {
+        return 'val ${s.preference.value.name} (sparat), '
+            'nu ${s.mode.value.name}';
+      }
+      final saved = AiModeSettings.instance.preference.value.name;
+      return widget.analyzer == null
+          ? 'val $saved (sparat), ingen AI-motor'
+          : 'val $saved (sparat), testmotor';
+    });
+    log.setSummary('Online-tjänst', () {
+      // Mer → Online-tjänst: which service answers online.
+      final online = OnlineAiSettings.instance;
+      final choice = online.choice.value;
+      final stale = online.staleChoice;
+      return '${choice.name} (${OnlineAiSettings.label(choice)})'
+          '${stale == null ? '' : ', saknar nyckel'}';
+    });
+    log.setSummary('AI-motorer', () async {
+      final status = _model.value;
+      final gemma = StringBuffer('Gemma ${status.phase.name}');
+      if (status.problem != null) gemma.write(' (${status.problem!.name})');
+      if (!_model.installer.isSupportedHere) gemma.write(', stöds inte här');
+      final online = OnlineAiSettings.instance;
+      final gemini = online.hasGemini
+          ? 'Gemini med nyckel'
+          : 'Gemini utan nyckel';
+      final groq = online.hasGroq ? 'Groq med nyckel' : 'Groq utan nyckel';
+      bool embedder;
+      try {
+        embedder = await InstallableEdgeAiEmbedder().isSupported();
+      } catch (_) {
+        embedder = false;
+      }
+      return '$gemma; $gemini; $groq; bildmodell '
+          '${embedder ? 'stöds' : 'stöds inte'}';
+    });
+    log.setSummary('Senaste modellfel', () {
+      final e = _model.value.error;
+      return e == null ? null : '${e.runtimeType}: $e';
+    });
+    log.setSummary(
+      'Biblioteksversion',
+      () =>
+          widget.libraryVersion ??
+          _guide.content?.library.libraryVersion ??
+          '–',
+    );
+    log.setSummary(
+      'Databas',
+      () => widget.storageAvailable ? 'sparas på telefonen' : 'bara i minnet',
+    );
+  }
+
+  static const _summaryLabels = [
+    'AI-läge',
+    'Online-tjänst',
+    'AI-motorer',
+    'Senaste modellfel',
+    'Biblioteksversion',
+    'Databas',
+  ];
+
+  /// The online choice [_defaultAnalyzer] listens to.
+  ValueNotifier<OnlineAiChoice>? _onlineChoice;
+
+  /// The model may have been downloaded, or the online AI changed: let the
+  /// chip notice.
   void _refreshAi() => _defaultAnalyzer?.refresh();
 
   late EquipmentController? _equipment = widget.equipment;
@@ -360,7 +502,15 @@ class _ShelterAppState extends State<ShelterApp> {
   @override
   void initState() {
     super.initState();
+    _registerDiagnostics();
+    _model.addListener(_logModel);
+    // Already done in main(); here for tests that build the app directly.
+    OnlineAiSettings.instance.load();
+    LanguageSettings.instance.language.addListener(_languageChanged);
     _model.refresh();
+    // Early, so the chip and the picker show the saved AI choice from the
+    // start, before the library (and the analyzer) is ready.
+    AiModeSettings.instance.load();
     widget.loadingFigureCache?.then((f) {
       if (mounted && f != null) {
         // The analyzer is made on the next build and picks the index up.
@@ -379,10 +529,24 @@ class _ShelterAppState extends State<ShelterApp> {
     }
   }
 
+  /// A new language: the new locale for Flutter's own texts, and every
+  /// widget rebuilt for the app's own texts, on the screen the user is on.
+  void _languageChanged() {
+    if (!mounted) return;
+    setState(() {});
+    rebuildAllWidgets();
+  }
+
   @override
   void dispose() {
+    for (final label in _summaryLabels) {
+      DiagLog.instance.removeSummary(label);
+    }
+    LanguageSettings.instance.language.removeListener(_languageChanged);
     _profile.dispose();
+    _model.removeListener(_logModel);
     _model.removeListener(_refreshAi);
+    _onlineChoice?.removeListener(_refreshAi);
     _defaultAnalyzer?.dispose();
     _model.dispose();
     _guide.dispose();
@@ -452,23 +616,27 @@ class _ShelterAppState extends State<ShelterApp> {
       analyzer: analyzer,
       switching: analyzer is SwitchingAnalyzer ? analyzer : null,
       equipment: _equipment,
-      child: MaterialApp(
-        title: appTitle,
-        debugShowCheckedModeBanner: false,
-        // The app is Swedish only: this also makes Flutter's own texts
-        // (tooltips, dialogs, date pickers) Swedish.
-        locale: appLocale,
-        supportedLocales: const [appLocale],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: buildShelterTheme(),
-        home:
-            widget.home ??
-            ValueListenableBuilder<ShelterProfile>(
-              valueListenable: _profile,
-              builder: (context, profile, _) => profile.setupCompleted
-                  ? const MainShell()
-                  : const SetupFlow(),
-            ),
+      child: ChatHistoryScope(
+        store: widget.database.chats,
+        child: MaterialApp(
+          title: appTitle,
+          debugShowCheckedModeBanner: false,
+          // The language chosen in the app (Swedish by default), never the
+          // phone's: this also sets Flutter's own texts (tooltips, dialogs,
+          // date pickers).
+          locale: appLocale,
+          supportedLocales: appLocales,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: buildShelterTheme(),
+          home:
+              widget.home ??
+              ValueListenableBuilder<ShelterProfile>(
+                valueListenable: _profile,
+                builder: (context, profile, _) => profile.setupCompleted
+                    ? const MainShell()
+                    : const SetupFlow(),
+              ),
+        ),
       ),
     );
   }

@@ -45,21 +45,23 @@ void main() {
     final b = await GemmaEngine(FakeRuntime(installed: false)).availability();
     expect(b.isAvailable, isFalse);
     expect(b.reason, startsWith('Stöds inte på den här enheten'));
-    expect((await GemmaEngine(FakeRuntime()).availability()).isAvailable, isTrue);
+    expect(
+      (await GemmaEngine(FakeRuntime()).availability()).isAvailable,
+      isTrue,
+    );
   });
 
   test('native tool calls pass through; thinking follows the level', () async {
     final rt = FakeRuntime()
       ..replies.add(
         const GemmaReply(
-          toolCalls: [ToolCall(name: 'search_library', args: {'query': 'yta'})],
+          toolCalls: [
+            ToolCall(name: 'search_library', args: {'query': 'yta'}),
+          ],
         ),
       );
-    final msg = await GemmaEngine(rt).toolTurn(
-      _conv(),
-      tools: [_search],
-      thinking: ThinkingLevel.grundlig,
-    );
+    final msg = await GemmaEngine(rt)
+        .toolTurn(_conv(), tools: [_search], thinking: ThinkingLevel.grundlig);
     expect(msg.toolCalls.single.args['query'], 'yta');
     expect(rt.requests.single.thinking, isTrue);
     expect(rt.requests.single.tools, hasLength(1));
@@ -67,9 +69,8 @@ void main() {
 
   test('Snabb turns thinking off', () async {
     final rt = FakeRuntime()..replies.add(const GemmaReply(text: 'klart'));
-    final msg = await GemmaEngine(
-      rt,
-    ).toolTurn(_conv(), tools: [_search], thinking: ThinkingLevel.snabb);
+    final msg = await GemmaEngine(rt)
+        .toolTurn(_conv(), tools: [_search], thinking: ThinkingLevel.snabb);
     expect(msg.text, 'klart');
     expect(msg.toolCalls, isEmpty);
     expect(rt.requests.single.thinking, isFalse);
@@ -82,9 +83,8 @@ void main() {
       'Jag söker. {"tool_calls":[{"function":{"name":"search_library","arguments":"{\\"query\\":\\"filter\\"}"}}]}',
     ]) {
       final rt = FakeRuntime()..replies.add(GemmaReply(text: text));
-      final msg = await GemmaEngine(
-        rt,
-      ).toolTurn(_conv(), tools: [_search], thinking: ThinkingLevel.snabb);
+      final msg = await GemmaEngine(rt)
+          .toolTurn(_conv(), tools: [_search], thinking: ThinkingLevel.snabb);
       expect(msg.toolCalls.single.name, 'search_library', reason: text);
       expect(msg.toolCalls.single.args['query'], 'filter', reason: text);
       expect(msg.text, isEmpty);
@@ -113,26 +113,36 @@ void main() {
     expect(rt.requests.single.tools, isEmpty);
   });
 
-  test('jsonTurn without JSON is badResponse; native errors are Swedish', () async {
-    final rt = FakeRuntime()..replies.add(const GemmaReply(text: 'inget'));
-    await expectLater(
-      GemmaEngine(rt).jsonTurn(
-        _conv(),
-        schema: {'type': 'object'},
-        thinking: ThinkingLevel.snabb,
-      ),
-      throwsA(
-        isA<AiException>().having((e) => e.kind, 'kind', AiErrorKind.badResponse),
-      ),
-    );
-    rt.error = StateError('native');
-    await expectLater(
-      GemmaEngine(rt).toolTurn(_conv(), tools: [], thinking: ThinkingLevel.snabb),
-      throwsA(
-        isA<AiException>()
-            .having((e) => e.kind, 'kind', AiErrorKind.serviceError)
-            .having((e) => e.message, 'message', isNotEmpty),
-      ),
-    );
-  });
+  test(
+    'jsonTurn without JSON is badResponse; native errors are Swedish',
+    () async {
+      final rt = FakeRuntime()..replies.add(const GemmaReply(text: 'inget'));
+      await expectLater(
+        GemmaEngine(rt).jsonTurn(
+          _conv(),
+          schema: {'type': 'object'},
+          thinking: ThinkingLevel.snabb,
+        ),
+        throwsA(
+          isA<AiException>().having(
+            (e) => e.kind,
+            'kind',
+            AiErrorKind.badResponse,
+          ),
+        ),
+      );
+      rt.error = StateError('native');
+      await expectLater(
+        GemmaEngine(rt)
+            .toolTurn(_conv(), tools: [], thinking: ThinkingLevel.snabb),
+        throwsA(
+          isA<AiException>()
+              .having((e) => e.kind, 'kind', AiErrorKind.onDeviceError)
+              .having((e) => e.message, 'message', contains('telefonen'))
+              .having((e) => e.message, 'message', contains('(kod GEMMA-FEL)'))
+              .having((e) => e.message, 'message', isNot(contains('tjänsten'))),
+        ),
+      );
+    },
+  );
 }

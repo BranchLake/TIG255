@@ -5,6 +5,7 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../platform_features.dart';
 import 'gemma_settings.dart';
 import 'model_installer.dart';
 
@@ -23,9 +24,11 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
   InferenceModel? _model;
 
   /// False on devices the engine has no native code for, such as
-  /// x86_64 Android emulators (only arm64 phones are supported).
+  /// x86_64 Android emulators (only arm64 phones are supported), and on
+  /// the desktop (see [PlatformFeatures.localAi]).
   @override
-  bool get isSupportedHere => _variant.backendsHere.isNotEmpty;
+  bool get isSupportedHere =>
+      PlatformFeatures.localAi && _variant.backendsHere.isNotEmpty;
 
   /// Download size in gigabytes, for showing to the user.
   @override

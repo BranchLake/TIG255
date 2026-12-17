@@ -259,6 +259,44 @@ void main() {
     },
   );
 
+  test('tool calls made by another engine get the placeholder signature', () {
+    final body = server.engine().buildRequest(
+      EngineConversation(
+        system: 's',
+        messages: [
+          const UserMessage('Fråga'),
+          ModelMessage(
+            toolCalls: const [
+              ToolCall(id: 'call_1', name: 'search_library', args: {'q': 'a'}),
+              ToolCall(id: 'call_2', name: 'get_section', args: {'id': 'b'}),
+            ],
+            raw: const {'role': 'assistant'}, // Groq's form, not Gemini's
+          ),
+        ],
+      ),
+      thinking: ThinkingLevel.snabb,
+    );
+    final parts =
+        ((body['contents'] as List)[1] as Map)['parts'] as List<Object?>;
+    expect(parts, [
+      {
+        'functionCall': {
+          'id': 'call_1',
+          'name': 'search_library',
+          'args': {'q': 'a'},
+        },
+        'thoughtSignature': 'skip_thought_signature_validator',
+      },
+      {
+        'functionCall': {
+          'id': 'call_2',
+          'name': 'get_section',
+          'args': {'id': 'b'},
+        },
+      },
+    ]);
+  });
+
   group('errors are Swedish AiExceptions', () {
     Future<AiException> failure(GeminiEngine engine) async {
       try {
@@ -277,6 +315,7 @@ void main() {
       (400, AiErrorKind.badResponse),
       (401, AiErrorKind.accessDenied),
       (403, AiErrorKind.accessDenied),
+      (404, AiErrorKind.modelUnavailable),
       (429, AiErrorKind.rateLimited),
       (500, AiErrorKind.serviceError),
       (503, AiErrorKind.serviceError),
@@ -294,6 +333,7 @@ void main() {
         final e = await failure(server.engine());
         expect(e.kind, kind);
         expect(e.message, isNot(contains('HTTP')));
+        expect(e.message, contains('(kod $status'));
       });
     }
 
@@ -340,11 +380,87 @@ void main() {
       );
     });
 
-    test('500 says "AI-tjänsten svarade inte. Försök igen."', () async {
+    test('500 on both models says overloaded, with both codes', () async {
       server.replies.addAll([(500, '{}'), (500, '{}'), (500, '{}')]);
       expect(
         (await failure(server.engine())).message,
-        'AI-tjänsten svarade inte. Försök igen.',
+        'AI-tjänsten är överbelastad eller har ett fel just nu. Försök igen '
+        'om en stund. (kod 500, 500)',
+      );
+    });
+
+    // The real body of an exhausted free daily quota (key-free parts).
+    const dailyQuota = (
+      429,
+      {
+        'error': {
+          'code': 429,
+          'status': 'RESOURCE_EXHAUSTED',
+          'details': [
+            {
+              '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+              'violations': [
+                {
+                  'quotaId':
+                      'GenerateRequestsPerDayPerProjectPerModel-FreeTier',
+                  'quotaValue': '20',
+                },
+              ],
+            },
+            {
+              '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+              'retryDelay': '78315s',
+            },
+          ],
+        },
+      },
+    );
+
+    test('a used-up daily quota tries the fallback model once', () async {
+      server.replies
+        ..add(dailyQuota)
+        ..add((200, FakeGemini.text('Från reservmodellen.')));
+      final reply = await server.engine().toolTurn(
+        conversation(),
+        tools: const [],
+        thinking: ThinkingLevel.snabb,
+      );
+      expect(reply.text, 'Från reservmodellen.');
+      expect(server.models, [GeminiConfig.model, GeminiConfig.fallbackModel]);
+    });
+
+    test('a used-up daily quota on both models says so', () async {
+      server.replies
+        ..add(dailyQuota)
+        ..add(dailyQuota);
+      final e = await failure(server.engine());
+      expect(e.kind, AiErrorKind.quotaExhausted);
+      expect(
+        e.message,
+        'Dagens gratiskvot för AI-tjänsten är slut. Försök igen senare eller '
+        'använd AI på telefonen. (kod 429, 429)',
+      );
+      expect(server.requests, hasLength(2));
+    });
+
+    test('status mapping', () {
+      expect(GeminiEngine.kindFor(404), AiErrorKind.modelUnavailable);
+      expect(GeminiEngine.kindFor(429), AiErrorKind.rateLimited);
+      expect(GeminiEngine.kindFor(503), AiErrorKind.serviceError);
+      expect(GeminiEngine.kindFor(413), AiErrorKind.serviceError);
+      expect(
+        GeminiEngine.kindFor(
+          429,
+          '"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"',
+        ),
+        AiErrorKind.quotaExhausted,
+      );
+      expect(
+        GeminiEngine.kindFor(
+          429,
+          '"quotaId": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"',
+        ),
+        AiErrorKind.rateLimited,
       );
     });
 

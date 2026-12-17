@@ -1,13 +1,14 @@
 import 'package:sqlite3/sqlite3.dart';
 
 /// Current schema version, stored in SQLite's `PRAGMA user_version`.
-const int schemaVersion = 1;
+const int schemaVersion = 2;
 
 /// Migration steps. `migrations[i]` upgrades a database from version `i`
 /// to version `i + 1`. To change the schema, append a step and bump
 /// [schemaVersion]; never edit a step that has shipped.
 final List<void Function(Database db)> migrations = [
   _createV1,
+  _addChatHistoryV2,
 ];
 
 /// Brings [db] up to [schemaVersion] inside one transaction.
@@ -74,4 +75,34 @@ void _createV1(Database db) {
       created_at INTEGER NOT NULL
     ) STRICT;
   ''');
+}
+
+/// v2: the Fråga chat history. Everything stays on the phone.
+void _addChatHistoryV2(Database db) {
+  db.execute('''
+    CREATE TABLE chat_conversations (
+      id INTEGER PRIMARY KEY,
+      title TEXT NOT NULL,
+      pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    ) STRICT;
+  ''');
+  db.execute('''
+    CREATE TABLE chat_turns (
+      id INTEGER PRIMARY KEY,
+      conversation_id INTEGER NOT NULL
+        REFERENCES chat_conversations (id) ON DELETE CASCADE,
+      question TEXT NOT NULL,
+      answer_json TEXT NOT NULL,
+      answer_preview TEXT NOT NULL DEFAULT '',
+      idea_mode INTEGER NOT NULL DEFAULT 0 CHECK (idea_mode IN (0, 1)),
+      thinking_level TEXT NOT NULL,
+      engine TEXT,
+      photo_paths TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL
+    ) STRICT;
+  ''');
+  db.execute(
+      'CREATE INDEX chat_turns_conversation ON chat_turns (conversation_id, id);');
 }

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../handover/handover.dart';
+import '../../language.dart';
+import '../../platform_features.dart';
 import '../../storage/storage.dart';
 import 'handover_scope.dart';
 import 'qr_scanner.dart';
@@ -48,7 +50,7 @@ class _ScanQrPageState extends State<ScanQrPage> {
       });
     } catch (_) {
       setState(() {
-        _error = 'Koden kunde inte läsas.';
+        _error = tr('Koden kunde inte läsas.', 'The code could not be read.');
         _phase = _Phase.error;
       });
     }
@@ -60,7 +62,11 @@ class _ScanQrPageState extends State<ScanQrPage> {
       if (problem == QrScanProblem.permissionDenied) {
         _phase = _Phase.permissionDenied;
       } else {
-        _error = 'Kameran kunde inte startas.';
+        _error = PlatformFeatures.qrScanner
+            ? tr('Kameran kunde inte startas.',
+                'The camera could not be started.')
+            : tr('Att skanna QR-koder stöds inte på den här enheten.',
+                'Scanning QR codes is not supported on this device.');
         _phase = _Phase.error;
       }
     });
@@ -81,7 +87,8 @@ class _ScanQrPageState extends State<ScanQrPage> {
       setState(() => _phase = _Phase.applied);
     } catch (_) {
       setState(() {
-        _error = 'Det gick inte att spara. Din gamla status är kvar.';
+        _error = tr('Det gick inte att spara. Din gamla status är kvar.',
+            'It could not be saved. Your old status is kept.');
         _phase = _Phase.error;
       });
     }
@@ -90,7 +97,7 @@ class _ScanQrPageState extends State<ScanQrPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Skanna QR-kod')),
+      appBar: AppBar(title: Text(tr('Skanna QR-kod', 'Scan QR code'))),
       body: switch (_phase) {
         _Phase.scanning => _scanning(context),
         _Phase.preview => _PreviewView(
@@ -101,32 +108,36 @@ class _ScanQrPageState extends State<ScanQrPage> {
         ),
         _Phase.error => _Message(
           icon: Icons.error_outline,
-          title: 'Koden kunde inte användas',
+          title: tr('Koden kunde inte användas', 'The code could not be used'),
           text: _error,
           action: FilledButton(
             onPressed: _retry,
-            child: const Text('Skanna igen'),
+            child: Text(tr('Skanna igen', 'Scan again')),
           ),
         ),
         _Phase.permissionDenied => _Message(
           icon: Icons.no_photography_outlined,
-          title: 'Kameran är avstängd',
-          text:
+          title: tr('Kameran är avstängd', 'The camera is turned off'),
+          text: tr(
               'Appen får inte använda kameran, så den kan inte skanna koden. '
-              'Tillåt kameran för Skyddsrum 48h i telefonens inställningar och '
-              'försök igen.',
+                  'Tillåt kameran för Skyddsrum 48h i telefonens inställningar '
+                  'och försök igen.',
+              'The app may not use the camera, so it cannot scan the code. '
+                  'Allow the camera for Skyddsrum 48h in the phone settings '
+                  'and try again.'),
           action: FilledButton(
             onPressed: _retry,
-            child: const Text('Försök igen'),
+            child: Text(tr('Försök igen', 'Try again')),
           ),
         ),
         _Phase.applied => _Message(
           icon: Icons.check_circle_outline,
-          title: 'Status ersatt',
-          text: 'Den här telefonen har nu samma status som den andra.',
+          title: tr('Status ersatt', 'Status replaced'),
+          text: tr('Den här telefonen har nu samma status som den andra.',
+              'This phone now has the same status as the other one.'),
           action: FilledButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            child: const Text('Klar'),
+            child: Text(tr('Klar', 'Done')),
           ),
         ),
       },
@@ -145,7 +156,8 @@ class _ScanQrPageState extends State<ScanQrPage> {
         Padding(
           padding: const EdgeInsets.all(16),
           child: Text(
-            'Rikta kameran mot QR-koden på den andra telefonen.',
+            tr('Rikta kameran mot QR-koden på den andra telefonen.',
+                'Point the camera at the QR code on the other phone.'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyLarge,
           ),
@@ -208,17 +220,29 @@ class _PreviewView extends StatelessWidget {
         : entries.map((e) => e.doneAt).reduce((a, b) => a.isAfter(b) ? a : b);
     final warnings = <String>[
       if (preview.libraryVersionDiffers)
-        'Den andra telefonen har biblioteksversion ${preview.libraryVersion}. '
-            'Den här har $libraryVersion. Stegen kan skilja sig åt.',
+        tr(
+            'Den andra telefonen har biblioteksversion ${preview.libraryVersion}. '
+                'Den här har $libraryVersion. Stegen kan skilja sig åt.',
+            'The other phone has library version ${preview.libraryVersion}. '
+                'This one has $libraryVersion. The steps may differ.'),
       if (preview.editionDiffers)
-        'Koden gäller utgåvan ${preview.editionId}, men den här telefonens '
-            'steglista följer en annan utgåva. Stegen kan skilja sig åt.',
+        tr(
+            'Koden gäller utgåvan ${preview.editionId}, men den här telefonens '
+                'steglista följer en annan utgåva. Stegen kan skilja sig åt.',
+            'The code is for edition ${preview.editionId}, but this phone\'s '
+                'step list follows another edition. The steps may differ.'),
       if (preview.unknownStepCount > 0)
-        '${preview.unknownStepCount} steg i koden finns inte i den här '
-            'telefonens steglista och hoppas över.',
+        tr(
+            '${preview.unknownStepCount} steg i koden finns inte i den här '
+                'telefonens steglista och hoppas över.',
+            '${preview.unknownStepCount} steps in the code are not in this '
+                'phone\'s step list and are skipped.'),
       if (preview.overwritesProgress)
-        'Din nuvarande status ersätts. Steg som du har bockat av men som '
-            'inte finns i koden blir inte klara.',
+        tr(
+            'Din nuvarande status ersätts. Steg som du har bockat av men som '
+                'inte finns i koden blir inte klara.',
+            'Your current status is replaced. Steps you have ticked off but '
+                'that are not in the code will not be done.'),
     ];
     return Column(
       children: [
@@ -226,15 +250,15 @@ class _PreviewView extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Text('Koden innehåller', style: theme.textTheme.titleLarge),
+              Text(tr('Koden innehåller', 'The code contains'), style: theme.textTheme.titleLarge),
               const SizedBox(height: 12),
-              _Fact('Klara steg', '${preview.doneCount}'),
+              _Fact(tr('Klara steg', 'Steps done'), '${preview.doneCount}'),
               _Fact(
-                'Senast klart',
+                tr('Senast klart', 'Last done'),
                 latest == null ? '–' : formatHandoverTime(latest),
               ),
-              _Fact('Biblioteksversion', preview.libraryVersion),
-              _Fact('Utgåva', preview.editionId ?? '–'),
+              _Fact(tr('Biblioteksversion', 'Library version'), preview.libraryVersion),
+              _Fact(tr('Utgåva', 'Edition'), preview.editionId ?? '–'),
               const SizedBox(height: 16),
               for (final w in warnings)
                 Card(
@@ -273,12 +297,12 @@ class _PreviewView extends StatelessWidget {
               children: [
                 FilledButton(
                   onPressed: onConfirm,
-                  child: const Text('Ersätt min status'),
+                  child: Text(tr('Ersätt min status', 'Replace my status')),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: onCancel,
-                  child: const Text('Avbryt'),
+                  child: Text(tr('Avbryt', 'Cancel')),
                 ),
               ],
             ),

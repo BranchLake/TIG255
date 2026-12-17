@@ -1,4 +1,5 @@
-/// Local SQLite storage: profile, progress, media refs and user documents.
+/// Local SQLite storage: profile, progress, media refs, user documents
+/// and the Fråga chat history.
 library;
 
 export 'models.dart';

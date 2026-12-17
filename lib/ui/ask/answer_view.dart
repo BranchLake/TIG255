@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
+import '../../language.dart';
 import '../guide/source_format.dart';
 import '../widgets/source_chip.dart';
 
@@ -13,9 +14,9 @@ String passageChipLabel(Passage p) {
   final where = number.isNotEmpty
       ? number
       : p.pageIndex > 0
-      ? 's. ${p.page}'
+      ? tr('s. ${p.page}', 'p. ${p.page}')
       : p.sectionTitle; // web sources have no pages
-  return 'Källa: ${sourceShortName(p.sourceId)} · $where';
+  return '${tr('Källa', 'Source')}: ${sourceShortName(p.sourceId)} · $where';
 }
 
 /// The citation line under an answer. Web sources have no page number.
@@ -24,17 +25,92 @@ String passageCitation(Passage p) => p.pageIndex > 0
     : '${p.sourceTitle}, ${p.sectionTitle}';
 
 abstract final class AskTexts {
-  static const aiLabel = 'AI-genererat svar';
-  static const sourcesHeading = 'Källor';
-  static const quotesHeading = 'Ordagrant ur källorna';
-  static const conflictHeading = 'Källorna säger olika';
-  static const nothingFoundHint =
-      'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.';
-  static const offTopicHint =
-      'Fråga om att iordningställa ert skyddsrum, till exempel utrustning, '
-      'ventilation eller vad som ska göras först.';
-  static const refusedHeading = 'Det här kan appen inte hjälpa till med';
-  static const refusedSources = 'Läs mer i källorna';
+  static String get aiLabel => tr('AI-genererat svar', 'AI-generated answer');
+  static String get sourcesHeading => tr('Källor', 'Sources');
+  static String get quotesHeading =>
+      tr('Ordagrant ur källorna', 'Word for word from the sources');
+  static String get conflictHeading =>
+      tr('Källorna säger olika', 'The sources disagree');
+  static String get nothingFoundHint => tr(
+    'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.',
+    'The app does not guess. Try rephrasing the question, or look in the '
+        'guide.',
+  );
+
+  /// With own thoughts under it, "Appen gissar inte" would contradict them.
+  static String get nothingFoundOwnHint => tr(
+    'Prova att formulera om frågan, eller leta i guiden.',
+    'Try rephrasing the question, or look in the guide.',
+  );
+  static String get offTopicHint => tr(
+    'Fråga om att iordningställa ert skyddsrum, till exempel utrustning, '
+        'ventilation eller vad som ska göras först.',
+    'Ask about preparing your shelter, for example equipment, ventilation '
+        'or what to do first.',
+  );
+  static String get refusedHeading => tr(
+    'Det här kan appen inte hjälpa till med',
+    'The app cannot help with this',
+  );
+  static String get refusedSources =>
+      tr('Läs mer i källorna', 'Read more in the sources');
+
+  // Headings and caveats the app shows around the answer. The Swedish
+  // [AnswerTexts] (in the answer's own text) stay as they are.
+  static String get fromSources => tr(AnswerTexts.fromSources, 'From the sources');
+  static String get ownThoughtsHeading =>
+      tr(AnswerTexts.ownThoughtsHeading, "The AI's own thoughts");
+  static String get ownThoughtsCaveat => tr(
+    AnswerTexts.ownThoughtsCaveat,
+    'Not from the official sources. Check with a shelter expert if needed.',
+  );
+  static String get ideasHeading =>
+      tr(AnswerTexts.ideasHeading, 'Ideas from the AI');
+  static String get ideasCaveat => tr(
+    AnswerTexts.ideasCaveat,
+    'Stopgaps and ideas from the AI – not from the official sources, and '
+        'they do not replace approved equipment.',
+  );
+  /// The app's fixed Swedish [AnswerTexts] in the answer (guardrails and
+  /// safety notices), shown in the app's language. Only the display
+  /// changes: the answer, its history and what the AI gets stay Swedish.
+  /// Any other text (from the AI or unknown) is returned as it is.
+  static String fixed(String text) => isEnglish ? (_fixedEn[text] ?? text) : text;
+
+  static const _fixedEn = {
+    AnswerTexts.nothingFound: 'Found nothing in the sources',
+    AnswerTexts.offTopic: 'I cannot answer that here',
+    AnswerTexts.noVerdict:
+        'The app cannot judge whether a shelter is approved or safe. Turn '
+        'to a certified shelter expert for an assessment.',
+    AnswerTexts.structuralReferral:
+        'The app gives no instructions for changes to the shelter\'s '
+        'structure. Turn to a certified shelter expert.',
+    AnswerTexts.plainLanguageLabel: 'Explanation in plain language:',
+    AnswerTexts.conflict:
+        'The sources disagree or are unclear here. Both sections are shown, '
+        'and the app does not choose between them.',
+    AnswerTexts.combustionWarning:
+        'Never use a barbecue, gas stove, paraffin, candles, a generator or '
+        'any other combustion in a closed shelter: it causes a risk of '
+        'carbon monoxide poisoning and fire.',
+    AnswerTexts.hazardRemoved:
+        'The app suggests no chemical mixtures, no work on electrical '
+        'installations and no own measures on the shelter\'s filters, '
+        'valves, air intakes, ventilation or gas-tight door beyond checking, '
+        'cleaning or replacing them according to the manual. Read the '
+        'sources or ask a shelter expert.',
+    AnswerTexts.doorSealStopgap:
+        'A temporary seal, for example with a damp piece of cloth, does not '
+        'restore the gas-tightness of the shelter door. A damaged gasket '
+        'must be replaced according to the manual and never removed. Ask a '
+        'shelter expert.',
+  };
+
+  static String versionStamp(String version) => tr(
+    AnswerTexts.versionStamp(version),
+    'Library version $version',
+  );
 }
 
 /// One answer from `Fråga källorna`, in a card under the question.
@@ -52,14 +128,22 @@ class AnswerView extends StatelessWidget {
       AnswerStatus.nothingFound => [
         _StatusHeader(
           icon: Icons.search_off,
-          title: answer.text,
-          message: AskTexts.nothingFoundHint,
+          title: AskTexts.fixed(AnswerTexts.nothingFound),
+          message: answer.ownThoughts.isEmpty && answer.ideas.isEmpty
+              ? AskTexts.nothingFoundHint
+              : AskTexts.nothingFoundOwnHint,
         ),
+        if (answer.ownThoughts.isNotEmpty || answer.ideas.isNotEmpty)
+          const SizedBox(height: 4),
+        if (answer.ownThoughts.isNotEmpty)
+          _AiSection.ownThoughts(answer.ownThoughts),
+        if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
+        for (final n in answer.notices) _Notice(text: n),
       ],
       AnswerStatus.offTopic => [
         _StatusHeader(
           icon: Icons.block,
-          title: answer.text,
+          title: AskTexts.fixed(answer.text),
           message: AskTexts.offTopicHint,
         ),
       ],
@@ -78,7 +162,7 @@ class AnswerView extends StatelessWidget {
             ...children,
             const SizedBox(height: 12),
             Text(
-              answer.versionStamp,
+              AskTexts.versionStamp(answer.libraryVersion),
               key: const ValueKey('version-stamp'),
               style: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -100,10 +184,13 @@ class AnswerView extends StatelessWidget {
           _Quote(text: q.text, passage: q.passage, onOpen: onOpen),
       ],
       if (answer.paragraphs.isNotEmpty) ...[
-        if (answer.explanationLabel != null) ...[
-          Text(answer.explanationLabel!, style: theme.textTheme.titleSmall),
-          const SizedBox(height: 8),
-        ],
+        Text(
+          answer.explanationLabel == null
+              ? AskTexts.fromSources
+              : AskTexts.fixed(answer.explanationLabel!),
+          style: theme.textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
         for (final p in answer.paragraphs) ...[
           Text(p.text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
           const SizedBox(height: 6),
@@ -113,6 +200,9 @@ class AnswerView extends StatelessWidget {
       ],
       if (answer.conflict != null)
         _Conflict(conflict: answer.conflict!, onOpen: onOpen),
+      if (answer.ownThoughts.isNotEmpty)
+        _AiSection.ownThoughts(answer.ownThoughts),
+      if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
       for (final n in answer.notices) _Notice(text: n),
       _SourcesList(passages: answer.sources, onOpen: onOpen),
     ];
@@ -123,7 +213,7 @@ class AnswerView extends StatelessWidget {
         ? const [AnswerTexts.structuralReferral]
         : answer.notices;
     return [
-      const _StatusHeader(
+      _StatusHeader(
         icon: Icons.engineering_outlined,
         title: AskTexts.refusedHeading,
       ),
@@ -327,7 +417,7 @@ class _Conflict extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(AnswerTexts.conflict, style: theme.textTheme.bodyMedium),
+          Text(AskTexts.fixed(AnswerTexts.conflict), style: theme.textTheme.bodyMedium),
           if (conflict.description != null) ...[
             const SizedBox(height: 4),
             Text(conflict.description!, style: theme.textTheme.bodyMedium),
@@ -342,6 +432,90 @@ class _Conflict extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The model's uncited words, in a separate box with its own heading and
+/// caveat, so they can't be mistaken for the sourced answer: "AI:ns egna
+/// tankar", or the Idéläge ideas "Idéer från AI:n".
+class _AiSection extends StatelessWidget {
+  const _AiSection.ownThoughts(this.items)
+    : ideaStyle = false,
+      super(key: const ValueKey('own-thoughts'));
+
+  const _AiSection.ideas(this.items)
+    : ideaStyle = true,
+      super(key: const ValueKey('ai-ideas'));
+
+  final List<String> items;
+  final bool ideaStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final on = ideaStyle ? scheme.onSurface : scheme.onTertiaryContainer;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: ideaStyle
+              ? scheme.surfaceContainerHighest
+              : scheme.tertiaryContainer,
+          border: ideaStyle
+              ? Border.all(color: scheme.tertiary, width: 1.5)
+              : null,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  ideaStyle
+                      ? Icons.lightbulb_outline
+                      : Icons.psychology_alt_outlined,
+                  size: 20,
+                  color: ideaStyle ? scheme.tertiary : on,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ideaStyle
+                        ? AskTexts.ideasHeading
+                        : AskTexts.ownThoughtsHeading,
+                    style: theme.textTheme.titleSmall?.copyWith(color: on),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              ideaStyle
+                  ? AskTexts.ideasCaveat
+                  : AskTexts.ownThoughtsCaveat,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: on,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+            for (final t in items) ...[
+              const SizedBox(height: 8),
+              Text(
+                ideaStyle ? '• $t' : t,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: on,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -374,7 +548,7 @@ class _Notice extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                text,
+                AskTexts.fixed(text),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSecondaryContainer,
                 ),

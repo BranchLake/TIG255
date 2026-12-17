@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../language.dart';
+
 /// How much text Gemma may hold at once, in tokens.
 enum GemmaMemory {
   normal(4096),
@@ -71,11 +73,14 @@ class GemmaSettings {
   }
 
   static String label(GemmaMemory m) => switch (m) {
-    GemmaMemory.normal => 'Normalt (4 096)',
-    GemmaMemory.large => 'Stort (8 192)',
+    GemmaMemory.normal => tr('Normalt (4 096)', 'Normal (4,096)'),
+    GemmaMemory.large => tr('Stort (8 192)', 'Large (8,192)'),
   };
 
-  static const largeDisabledReason = 'Kräver en telefon med minst 8 GB RAM.';
+  static String get largeDisabledReason => tr(
+    'Kräver en telefon med minst 8 GB RAM.',
+    'Needs a phone with at least 8 GB of RAM.',
+  );
 
   /// MemTotal from /proc/meminfo (Android, Linux).
   static Future<int?> readTotalRam() async {

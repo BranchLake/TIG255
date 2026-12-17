@@ -1,21 +1,34 @@
 import 'dart:typed_data';
 
 import '../ai/analyzer.dart';
+import '../language.dart';
 import 'figure_index.dart';
 
 /// The AI assessment of a Kamerakoll photo. It only builds the request and
 /// asks the analyzer; the answer goes through the same citation checks and
 /// guardrails as Fråga. It never ticks a step: it has no access to progress.
 abstract final class CameraAssessment {
-  static const button = 'Bedöm med AI';
-  static const loading = 'AI bedömer fotot mot källorna …';
-  static const failed = 'Bedömningen misslyckades. Försök igen.';
-  static const note =
-      'Bedömningen är AI-genererad och gäller bara fotot. Den bockar aldrig '
-      'av något steg. Det gör du själv.';
-  static const onlineNote =
-      'Med online-AI skickas fotot och texten till Gemini. Med AI på '
-      'telefonen stannar allt på telefonen.';
+  static String get button => tr('Bedöm med AI', 'Assess with AI');
+  static String get loading => tr(
+    'AI bedömer fotot mot källorna …',
+    'The AI is assessing the photo against the sources …',
+  );
+  static String get failed => tr(
+    'Bedömningen misslyckades. Försök igen.',
+    'The assessment failed. Try again.',
+  );
+  static String get note => tr(
+    'Bedömningen är AI-genererad och gäller bara fotot. Den bockar aldrig '
+        'av något steg. Det gör du själv.',
+    'The assessment is AI-generated and applies only to the photo. It never '
+        'ticks off a step. You do that yourself.',
+  );
+  static String get onlineNote => tr(
+    'Med online-AI skickas fotot och texten till Gemini. Med AI på '
+        'telefonen stannar allt på telefonen.',
+    'With online AI the photo and the text are sent to Gemini. With AI on '
+        'the phone everything stays on the phone.',
+  );
 
   /// The request: the photo, the best library figures with their sections,
   /// and a question the model answers from the sources. The match list is
@@ -31,7 +44,7 @@ abstract final class CameraAssessment {
     for (final m in matches) {
       b.writeln('- ${m.label}'
           '${(m.caption ?? '').trim().isEmpty ? '' : ' (${m.caption!.trim()})'}'
-          ', avsnitt ${m.sectionId}, ${m.level.label}');
+          ', avsnitt ${m.sectionId}, ${m.level.svLabel}');
     }
     final step = stepTitle == null ? 'steget' : 'steget "$stepTitle"';
     return AskRequest(

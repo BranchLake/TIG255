@@ -28,6 +28,45 @@ abstract final class AnswerTexts {
       'Källorna säger olika eller är otydliga här. Båda avsnitten visas, '
       'och appen väljer inte mellan dem.';
 
+  /// Heading over the verified, cited part of an answer.
+  static const fromSources = 'Ur källorna';
+
+  /// Heading and caveat over the model's own, uncited thoughts.
+  static const ownThoughtsHeading = 'AI:ns egna tankar';
+  static const ownThoughtsCaveat =
+      'Inte från de officiella källorna. Kontrollera med en '
+      'skyddsrumssakkunnig vid behov.';
+
+  /// [ownThoughtsHeading] and [ownThoughtsCaveat] as one line.
+  static const ownThoughtsLabel = '$ownThoughtsHeading – inte från de '
+      'officiella källorna. Kontrollera med en skyddsrumssakkunnig vid behov.';
+
+  /// Heading and caveat over Idéläge ideas (README §4).
+  static const ideasHeading = 'Idéer från AI:n';
+  static const ideasCaveat =
+      'Nödlösningar och idéer från AI:n – inte från de officiella källorna '
+      'och ersätter inte godkänd utrustning.';
+
+  /// Idéläge: after removing combustion ideas, or when asked about it.
+  static const combustionWarning =
+      'Använd aldrig grill, gasolkök, fotogen, levande ljus, elverk eller '
+      'annan förbränning i ett stängt skyddsrum: det ger risk för '
+      'kolmonoxidförgiftning och brand.';
+
+  /// Idéläge: after removing other dangerous ideas.
+  static const hazardRemoved =
+      'Appen föreslår inga kemikalieblandningar, inga ingrepp i '
+      'elinstallationer och inga egna åtgärder på skyddsrummets filter, '
+      'ventiler, luftintag, ventilation eller gastäta dörr utöver att '
+      'kontrollera, rengöra eller byta enligt manualen. Läs i källorna eller '
+      'fråga en skyddsrumssakkunnig.';
+
+  /// Idéläge: shown with a cloth stopgap on a leaking door seal.
+  static const doorSealStopgap =
+      'En provisorisk tätning, till exempel med en fuktad tygbit, återställer '
+      'inte skyddsrumsdörrens gastäthet. En skadad packning ska bytas enligt '
+      'manualen och aldrig tas bort. Fråga en skyddsrumssakkunnig.';
+
   static String versionStamp(String version) => 'Biblioteksversion $version';
 }
 
@@ -75,6 +114,8 @@ class AgentAnswer {
     this.conflict,
     this.notices = const [],
     this.explanationLabel,
+    this.ownThoughts = const [],
+    this.ideas = const [],
     required this.libraryVersion,
     this.searchesUsed = 0,
     this.searchCap = 0,
@@ -96,6 +137,32 @@ class AgentAnswer {
   /// [AnswerTexts.plainLanguageLabel] when [paragraphs] explain quoted
   /// requirements (guardrail 5); show it before the paragraphs.
   final String? explanationLabel;
+
+  /// The model's own thoughts, without citations (general knowledge or
+  /// reasoning). Safety-filtered like [paragraphs], and always shown apart
+  /// from them under [AnswerTexts.ownThoughtsLabel]. Also with
+  /// [AnswerStatus.nothingFound], after [AnswerTexts.nothingFound].
+  final List<String> ownThoughts;
+
+  /// Idéläge only: improvised solutions and ideas, safety-filtered and
+  /// shown apart under [AnswerTexts.ideasHeading].
+  final List<String> ideas;
+
+  /// A copy with [extra] notices added.
+  AgentAnswer withNotices(List<String> extra) => AgentAnswer(
+    status: status,
+    paragraphs: paragraphs,
+    quotes: quotes,
+    conflict: conflict,
+    notices: [...notices, ...extra],
+    explanationLabel: explanationLabel,
+    ownThoughts: ownThoughts,
+    ideas: ideas,
+    libraryVersion: libraryVersion,
+    searchesUsed: searchesUsed,
+    searchCap: searchCap,
+    droppedClaims: droppedClaims,
+  );
 
   /// Every answer is stamped with it (README §3).
   final String libraryVersion;
@@ -120,13 +187,105 @@ class AgentAnswer {
 
   String get versionStamp => AnswerTexts.versionStamp(libraryVersion);
 
+  /// The whole answer as JSON, for the local chat history. Read it back
+  /// with [AgentAnswer.fromJson].
+  Map<String, Object?> toJson() => {
+    'status': status.name,
+    'quotes': [
+      for (final q in quotes) {'text': q.text, 'passage': _passageToJson(q.passage)},
+    ],
+    'explanationLabel': explanationLabel,
+    'paragraphs': [
+      for (final p in paragraphs)
+        {
+          'text': p.text,
+          'citations': [for (final c in p.citations) _passageToJson(c)],
+        },
+    ],
+    'conflict': conflict == null
+        ? null
+        : {
+            'first': _passageToJson(conflict!.first),
+            'second': _passageToJson(conflict!.second),
+            'description': conflict!.description,
+          },
+    'notices': notices,
+    'ownThoughts': ownThoughts,
+    'ideas': ideas,
+    'libraryVersion': libraryVersion,
+    'searchesUsed': searchesUsed,
+    'searchCap': searchCap,
+    'droppedClaims': droppedClaims,
+  };
+
+  /// Reads an answer written by [toJson]. Throws [FormatException] when
+  /// [json] is not one.
+  factory AgentAnswer.fromJson(Map<String, Object?> json) {
+    try {
+      final conflict = json['conflict'] as Map<String, Object?>?;
+      List<Object?> list(String key) => (json[key] as List?) ?? const [];
+      return AgentAnswer(
+        status: AnswerStatus.values.byName(json['status']! as String),
+        quotes: [
+          for (final q in list('quotes').cast<Map<String, Object?>>())
+            AnswerQuote(
+              q['text']! as String,
+              _passageFromJson(q['passage']! as Map<String, Object?>),
+            ),
+        ],
+        explanationLabel: json['explanationLabel'] as String?,
+        paragraphs: [
+          for (final p in list('paragraphs').cast<Map<String, Object?>>())
+            AnswerParagraph(p['text']! as String, [
+              for (final c in (p['citations']! as List)
+                  .cast<Map<String, Object?>>())
+                _passageFromJson(c),
+            ]),
+        ],
+        conflict: conflict == null
+            ? null
+            : SourceConflict(
+                first: _passageFromJson(
+                  conflict['first']! as Map<String, Object?>,
+                ),
+                second: _passageFromJson(
+                  conflict['second']! as Map<String, Object?>,
+                ),
+                description: conflict['description'] as String?,
+              ),
+        notices: list('notices').cast<String>().toList(),
+        ownThoughts: list('ownThoughts').cast<String>().toList(),
+        ideas: list('ideas').cast<String>().toList(),
+        libraryVersion: json['libraryVersion']! as String,
+        searchesUsed: (json['searchesUsed'] as int?) ?? 0,
+        searchCap: (json['searchCap'] as int?) ?? 0,
+        droppedClaims: (json['droppedClaims'] as int?) ?? 0,
+      );
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      throw FormatException('Not a saved answer: $e');
+    }
+  }
+
   /// The whole answer as plain Swedish text (without sources and stamp).
-  /// Exactly [AnswerTexts.nothingFound] or [AnswerTexts.offTopic] for
-  /// those statuses.
+  /// Exactly [AnswerTexts.offTopic] for that status, and exactly
+  /// [AnswerTexts.nothingFound] when nothing was found and there are no
+  /// own thoughts or ideas.
   String get text {
+    final own = [
+      if (ownThoughts.isNotEmpty) ...[
+        AnswerTexts.ownThoughtsLabel,
+        ...ownThoughts,
+      ],
+      if (ideas.isNotEmpty) ...[
+        '${AnswerTexts.ideasHeading}. ${AnswerTexts.ideasCaveat}',
+        ...ideas,
+      ],
+    ];
     switch (status) {
       case AnswerStatus.nothingFound:
-        return AnswerTexts.nothingFound;
+        return [AnswerTexts.nothingFound, ...own].join('\n\n');
       case AnswerStatus.offTopic:
         return AnswerTexts.offTopic;
       case AnswerStatus.answered || AnswerStatus.refusedStructural:
@@ -140,8 +299,35 @@ class AgentAnswer {
             '”${conflict!.second.text.trim()}” (${conflict!.second.citation})',
             if (conflict!.description != null) conflict!.description!,
           ],
+          ...own,
           ...notices,
         ].join('\n\n');
     }
   }
 }
+
+Map<String, Object?> _passageToJson(Passage p) => {
+  'chunkId': p.chunkId,
+  'sectionId': p.sectionId,
+  'sectionTitle': p.sectionTitle,
+  'sectionNumber': p.sectionNumber,
+  'sourceId': p.sourceId,
+  'sourceTitle': p.sourceTitle,
+  'page': p.page,
+  'pageIndex': p.pageIndex,
+  'text': p.text,
+  'libraryVersion': p.libraryVersion,
+};
+
+Passage _passageFromJson(Map<String, Object?> j) => Passage(
+  chunkId: j['chunkId']! as String,
+  sectionId: j['sectionId']! as String,
+  sectionTitle: j['sectionTitle']! as String,
+  sectionNumber: j['sectionNumber'] as String?,
+  sourceId: j['sourceId']! as String,
+  sourceTitle: j['sourceTitle']! as String,
+  page: j['page']! as String,
+  pageIndex: j['pageIndex']! as int,
+  text: j['text']! as String,
+  libraryVersion: j['libraryVersion']! as String,
+);

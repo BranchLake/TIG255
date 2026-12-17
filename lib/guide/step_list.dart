@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../language.dart';
+
 import 'package:flutter/services.dart' show AssetBundle;
 
 /// The fixed, versioned step list for one edition (README §2 and §3).
@@ -213,6 +215,7 @@ class GuidePhase {
     required this.id,
     required this.order,
     required this.title,
+    this.titleEn,
   });
 
   factory GuidePhase._fromJson(Object? json) {
@@ -223,6 +226,7 @@ class GuidePhase {
       id: id,
       order: _int(m, 'order', where),
       title: _string(m, 'title', where),
+      titleEn: _optionalString(m, 'titleEn', where),
     );
   }
 
@@ -232,8 +236,14 @@ class GuidePhase {
   /// Position among the phases, 1 first.
   final int order;
 
-  /// Swedish title, without a "Fas N" prefix.
+  /// Swedish title, without a "Fas N" prefix. The AI always gets this one.
   final String title;
+
+  /// English title, or null.
+  final String? titleEn;
+
+  /// The title to show, in the app's language.
+  String get displayTitle => _pick(title, titleEn);
 }
 
 /// One library step. Only these steps count as progress.
@@ -243,6 +253,7 @@ class GuideStep {
     required this.phaseId,
     required this.order,
     required this.title,
+    this.titleEn,
     required List<String> sourceIds,
     List<String> dependsOn = const [],
     this.appliesTo,
@@ -258,6 +269,7 @@ class GuideStep {
       phaseId: _string(m, 'phaseId', where),
       order: _int(m, 'order', where),
       title: _string(m, 'title', where),
+      titleEn: _optionalString(m, 'titleEn', where),
       sourceIds: _sourceIds(m, where),
       dependsOn: m.containsKey('dependsOn')
           ? _strings(m, 'dependsOn', where)
@@ -276,8 +288,15 @@ class GuideStep {
   /// Position within the phase, 1 first.
   final int order;
 
-  /// Short Swedish imperative, e.g. "Fyll vattenkärlen".
+  /// Short Swedish imperative, e.g. "Fyll vattenkärlen". The AI always
+  /// gets this one.
   final String title;
+
+  /// English title, e.g. "Fill the water containers", or null.
+  final String? titleEn;
+
+  /// The title to show, in the app's language.
+  String get displayTitle => _pick(title, titleEn);
 
   /// Library section ids (at least one). The first is the primary source.
   final List<String> sourceIds;
@@ -294,20 +313,31 @@ class GuideStep {
 
 /// When a step applies, with the sources that say so.
 class StepCondition {
-  StepCondition({required this.text, required List<String> sourceIds})
-    : sourceIds = List.unmodifiable(sourceIds);
+  StepCondition({
+    required this.text,
+    this.textEn,
+    required List<String> sourceIds,
+  }) : sourceIds = List.unmodifiable(sourceIds);
 
   factory StepCondition._fromJson(Object? json, String owner) {
     final where = '"appliesTo" i $owner';
     final m = _map(json, where);
     return StepCondition(
       text: _string(m, 'text', where),
+      textEn: _optionalString(m, 'textEn', where),
       sourceIds: _sourceIds(m, where),
     );
   }
 
-  /// Swedish text, e.g. "Gäller när luftslussen är monterbar."
+  /// Swedish text, e.g. "Gäller när luftslussen är monterbar." The AI
+  /// always gets this one.
   final String text;
+
+  /// English text, or null.
+  final String? textEn;
+
+  /// The text to show, in the app's language.
+  String get displayText => _pick(text, textEn);
 
   /// Library section ids (at least one).
   final List<String> sourceIds;
@@ -319,6 +349,7 @@ class GuideNote {
   GuideNote({
     required this.id,
     required this.title,
+    this.titleEn,
     required List<String> sourceIds,
     this.phaseId,
   }) : sourceIds = List.unmodifiable(sourceIds);
@@ -334,6 +365,7 @@ class GuideNote {
     return GuideNote(
       id: id,
       title: _string(m, 'title', where),
+      titleEn: _optionalString(m, 'titleEn', where),
       sourceIds: _sourceIds(m, where),
       phaseId: phaseId as String?,
     );
@@ -347,11 +379,28 @@ class GuideNote {
   /// Swedish text.
   final String title;
 
+  /// English text, or null.
+  final String? titleEn;
+
+  /// The text to show, in the app's language.
+  String get displayTitle => _pick(title, titleEn);
+
   /// Library section ids (at least one). The first is the primary source.
   final List<String> sourceIds;
 }
 
+/// [en] when the app is in English and there is one, else [sv].
+String _pick(String sv, String? en) => isEnglish && en != null ? en : sv;
+
 // --- JSON helpers. Messages are Swedish in case they reach the UI. ---
+
+/// An optional text field: null when missing, an error when not text.
+String? _optionalString(Map<String, Object?> m, String key, String where) {
+  final v = m[key];
+  if (v == null) return null;
+  if (v is String && v.trim().isNotEmpty) return v;
+  throw FormatException('Fältet "$key" i $where måste vara text.');
+}
 
 Map<String, Object?> _map(Object? json, String what) {
   if (json is Map<String, Object?>) return json;

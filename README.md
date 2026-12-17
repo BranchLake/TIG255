@@ -4,7 +4,7 @@ A Swedish Android app that guides the people responsible for a shelter (BRFs, la
 
 > Self-check aid and public service. Not an official inspection, not a commercial product. The app never states that a shelter is approved, compliant or safe.
 
-Status: **proof of concept**. One shelter per phone, Swedish only, Android first.
+Status: **proof of concept**. One shelter per phone, Swedish and English (Swedish by default), Android first.
 
 ---
 
@@ -19,7 +19,7 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
 - Status handover between phones via QR code
 - Equipment page for the user's reference photos and own documents
 
-**Not in the PoC:** peacetime readiness check, backend and accounts, real-time sync, several shelters per phone, document ingestion pipeline, RAG evaluation targets, languages other than Swedish, iOS, a fixed equipment list, publisher and licence questions, a countdown clock.
+**Not in the PoC:** peacetime readiness check, backend and accounts, real-time sync, several shelters per phone, document ingestion pipeline, RAG evaluation targets, languages other than Swedish and English, English AI answers and English source texts, iOS, a fixed equipment list, publisher and licence questions, a countdown clock.
 
 ## 2. The guide
 
@@ -44,7 +44,11 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
   - Keyword search (SQLite FTS5), which finds technical terms and section numbers like "7:41".
   - Meaning-based search with EmbeddingGemma 2, over both text and images/figures.
 - **Fixed references.** Each library step is linked in advance to its source sections. Agentic search is used for free questions, fix advice and detail steps.
-- **Citation rule.** Every claim about requirements must cite a source, and the app verifies that each cited passage was actually retrieved. If nothing is found, the answer is *"Hittade inget i källorna"* ("nothing found in the sources").
+- **Citation rule.** An answer has up to two parts, always kept apart:
+  - *"Ur källorna"* ("from the sources"): every claim about requirements cites a source, and the app verifies that each cited passage was actually retrieved. A citation the AI invents is removed. Verified, cited content is shown even when the AI itself labels the answer "nothing found".
+  - *"AI:ns egna tankar"* ("the AI's own thoughts"): the AI's general knowledge and reasoning, without citations, in a separate box labelled *"Inte från de officiella källorna. Kontrollera med en skyddsrumssakkunnig vid behov."* Text the AI writes without a verified citation goes here instead of being dropped.
+
+  If nothing is found, the answer starts with *"Hittade inget i källorna"* ("nothing found in the sources"); own thoughts may follow, never replace it.
 - **Trust levels.**
   - The checked library always has priority.
   - The user's own documents are data only, and are always labelled when used.
@@ -67,6 +71,15 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
 5. Filters, gas sealing and protective function: quotes the source verbatim, plus a clearly marked plain-language explanation.
 6. When sources disagree or are unclear, shows both passages and says so, without choosing between them.
 
+Rules 1–6 apply to the AI's own thoughts too. Rule 5: own thoughts may add a marked explanation to the verbatim quote, never replace it; with no quote, own thoughts on these topics are not shown.
+
+**Idéläge** (*"Idéläge – nödlösningar och idéer"*, a switch in Fråga, off by default, saved on the phone). When on, a banner says so, and the AI may also suggest improvised and adjacent solutions for preparing, using or staying in a shelter: makeshift sealing (a damp cloth pressed into a leaking door gasket), substitutes for missing equipment, storage, hygiene, lighting, warmth and comfort. Questions about staying in a shelter count as shelter questions. The ideas appear in their own box, *"Idéer från AI:n"*, labelled *"Nödlösningar och idéer från AI:n – inte från de officiella källorna och ersätter inte godkänd utrustning."*, after the sourced part. Hard limits stay, in the prompt and in code:
+
+- Rules 1–6 still hold. Truly unrelated questions are refused; structural questions are refused with the referral, without ideas; on filters, gas sealing and protective function the verbatim source quote comes first.
+- No combustion in a closed shelter (grill, gasol, fotogen, candles, generators): such ideas are removed and the app warns about carbon monoxide and fire (*"Använd aldrig grill, gasolkök, fotogen, levande ljus, elverk eller annan förbränning i ett stängt skyddsrum …"*).
+- No mixing chemicals and no tampering with electrical installations: such ideas are removed with a notice.
+- Default deny on the protective parts (filters, valves, air intake, ventilation, the gas-tight door and its seal, the emergency exit). The AI's own thoughts and ideas may only say to check, clean, replace per the manual, or ask a *skyddsrumssakkunnig*. Anything else about these parts is removed with a notice. The one exception is a damp-cloth stopgap on a leaking door seal: it is shown with the caveat that it does not restore gas-tightness and that the seal must be replaced per the manual, never removed.
+
 ## 5. AI and modes
 
 | Mode | Engine | When |
@@ -75,7 +88,7 @@ Status: **proof of concept**. One shelter per phone, Swedish only, Android first
 | Offline | Gemma 4 E2B on the phone (flutter_gemma / LiteRT-LM) | No internet and the model is installed |
 | No AI | Guide, sources and keyword search | No internet and no working model |
 
-- Switching is automatic. A setting can force Auto / Online / Offline.
+- Switching is automatic. A setting can force Automatiskt / Online-AI / AI på telefonen / Ingen AI. It is set from Mer → AI-läge or by tapping the AI chip in the top bar, and saved on the phone.
 - When the app opens on Wi-Fi and the model is missing, it **prompts clearly to download it**.
 - After download the app **test-loads the model in the background**.
   - If loading fails, it falls back to No AI with a clear message. The app never crashes mid-setup.
@@ -94,7 +107,7 @@ Reference photos from the `Dokument` page are added as extra examples.
 
 - **Gör appen redo** (first launch, until done): model download, shelter profile and construction year.
 - **Guide**: phases → steps, with checkmark, source, "Gör först" hint, camera check and AI detail steps.
-- **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle.
+- **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle. Conversations are saved on the phone only (SQLite) and reopen where you left off; *Historik* lists them (pin, rename, delete).
 - **Dokument**: the bundled official sources in their original form (PDF reader, offline), plus the user's own photos and documents, visually separated from the library.
 - **Mer**: shelter profile, QR handover (show / scan), AI mode, model status, library version.
 

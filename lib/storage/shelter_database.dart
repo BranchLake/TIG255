@@ -6,8 +6,8 @@ import 'package:sqlite3/sqlite3.dart';
 import 'schema.dart';
 import 'stores.dart';
 
-/// The app's local SQLite database: profile, progress, media refs and
-/// user documents. One shelter per phone, nothing leaves the device.
+/// The app's local SQLite database: profile, progress, media refs,
+/// user documents and the Fråga chat history. One shelter per phone, nothing leaves the device.
 ///
 /// Uses `package:sqlite3`, which bundles its own SQLite (with FTS5) through
 /// build hooks, on Android as well as on the host in `flutter test`.
@@ -19,7 +19,8 @@ class ShelterDatabase {
       : profile = ProfileStore(_db, clock),
         progress = ProgressStore(_db, clock),
         media = MediaStore(_db, clock),
-        documents = UserDocumentStore(_db, clock);
+        documents = UserDocumentStore(_db, clock),
+        chats = ChatStore(_db, clock);
 
   /// File name inside the app support directory.
   static const fileName = 'shelter.db';
@@ -30,6 +31,9 @@ class ShelterDatabase {
   final ProgressStore progress;
   final MediaStore media;
   final UserDocumentStore documents;
+
+  /// The Fråga chat history.
+  final ChatStore chats;
 
   /// Opens (or creates) the database at [path] and migrates it.
   factory ShelterDatabase.openFile(String path, {Clock? clock}) =>

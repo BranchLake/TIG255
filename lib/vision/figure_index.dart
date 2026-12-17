@@ -185,8 +185,28 @@ class FigureIndex {
       var done = total - missing.length;
       progress.value = (done: done, total: total);
       try {
-        for (final r in missing) {
-          vectors[r.id] = await embedder.embedImage(await source.imageBytes(r));
+        for (var k = 0; k < missing.length; k++) {
+          final r = missing[k];
+          final v = await embedder.embedImage(await source.imageBytes(r));
+          if (v.isEmpty) {
+            // Not a vector: fail (Kamerakoll offers a retry) rather than let
+            // it decide which cached vectors are stale.
+            throw StateError('Empty vector for ${r.id}');
+          }
+          if (k == 0) {
+            // Cached vectors of another length (another model build under
+            // the same id) cannot be compared with this one: embed them anew.
+            final stale = [
+              for (final s in _records)
+                if (vectors[s.id] case final c? when c.length != v.length) s,
+            ];
+            for (final s in stale) {
+              vectors.remove(s.id);
+            }
+            missing.addAll(stale);
+            done -= stale.length;
+          }
+          vectors[r.id] = v;
           embeddedCount++;
           progress.value = (done: ++done, total: total);
           if (done % saveEvery == 0) _writeCache(vectors);
@@ -213,10 +233,20 @@ class FigureIndex {
         return null;
       }
       final raw = json['vectors'] as Map;
-      return {
+      final vectors = {
         for (final e in raw.entries)
           e.key as String: [for (final v in e.value as List) (v as num).toDouble()],
       };
+      // Keep only vectors of the most common length: one of another length
+      // would make every search throw. Dropped ones are embedded anew.
+      final counts = <int, int>{};
+      for (final v in vectors.values) {
+        if (v.isNotEmpty) counts[v.length] = (counts[v.length] ?? 0) + 1;
+      }
+      if (counts.isEmpty) return {};
+      final length =
+          counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+      return vectors..removeWhere((_, v) => v.length != length);
     } catch (_) {
       return null;
     }
@@ -241,7 +271,8 @@ class FigureIndex {
     String? stepId,
     int topK = 3,
   }) async =>
-      _rank(await embedder.embedImage(photoBytes), stepId, topK);
+      _rank(await embedder.embedImage(photoBytes), stepId, topK,
+          rebuildOnMismatch: true);
 
   /// As [findSimilar], for a short text description instead of a photo.
   Future<List<FigureMatch>> findSimilarToText(
@@ -251,18 +282,37 @@ class FigureIndex {
   }) async =>
       _rank(await embedder.embedText(text), stepId, topK);
 
+  /// Only an image [query] ([rebuildOnMismatch]) tells the length the
+  /// figure vectors must have. A text query of another length scores no
+  /// figure and leaves the cache alone.
   Future<List<FigureMatch>> _rank(
     List<double> query,
     String? stepId,
-    int topK,
-  ) async {
-    final vectors = await _vectors();
+    int topK, {
+    bool rebuildOnMismatch = false,
+  }) async {
+    if (query.isEmpty) throw StateError('Empty query vector');
+    final started = _vectors();
+    var vectors = await started;
+    if (rebuildOnMismatch &&
+        vectors.values.any((v) => v.length != query.length)) {
+      // The model gives vectors of another length than the cache holds:
+      // drop those and embed them anew. Searches at the same time share
+      // one rebuild: only the first one starts it.
+      if (identical(_building, started)) {
+        _writeCache(
+            {...vectors}..removeWhere((_, v) => v.length != query.length));
+        _building = null;
+        _ready = false;
+      }
+      vectors = await _vectors();
+    }
     final stepSections = stepId == null
         ? const <String>{}
         : (sectionsOfStep?.call(stepId) ?? const <String>{});
     final scored = [
       for (final r in _records)
-        if (vectors[r.id] case final v?)
+        if (vectors[r.id] case final v? when v.length == query.length)
           (r, cosineSimilarity(query, v)),
     ];
     double rank((FigureRecord, double) e) =>

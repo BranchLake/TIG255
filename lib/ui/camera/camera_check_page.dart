@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
+import '../../language.dart';
 import '../../library/library.dart';
 import '../state/model_status.dart';
 import '../../ai/analyzer.dart';
@@ -38,7 +39,8 @@ abstract interface class InstallableEmbedder {
 String formatDownloadSize(int bytes) {
   final mb = bytes / 1000000;
   if (mb >= 10) return '${mb.round()} MB';
-  return '${mb.toStringAsFixed(1).replaceAll('.', ',')} MB';
+  final n = mb.toStringAsFixed(1);
+  return '${isEnglish ? n : n.replaceAll('.', ',')} MB';
 }
 
 /// Figma 2.3 "Kamerakoll": compares a photo with the library figures.
@@ -48,13 +50,20 @@ class CameraCheckPage extends StatefulWidget {
 
   final String? stepId;
 
-  static const title = 'Kamerakoll';
-  static const noAiReason = 'Ingen AI är tillgänglig just nu. Anslut till '
-      'internet eller ladda ner AI-modellen i Mer.';
-  static const unsupportedText = 'Stöds inte på den här enheten';
-  static const disclaimer =
+  static String get title => tr('Kamerakoll', 'Camera check');
+  static String get noAiReason => tr(
+      'Ingen AI är tillgänglig just nu. Anslut till '
+          'internet eller ladda ner AI-modellen i Mer.',
+      'No AI is available right now. Connect to the internet or download '
+          'the AI model in More.');
+  static String get unsupportedText =>
+      tr('Stöds inte på den här enheten', 'Not supported on this device');
+  static String get disclaimer => tr(
       'Det här är en visuell jämförelse med bibliotekets bilder, inte ett '
-      'godkännande. Kamerakoll bockar aldrig av något steg. Det gör du själv.';
+          'godkännande. Kamerakoll bockar aldrig av något steg. Det gör du själv.',
+      'This is a visual comparison with the library\'s pictures, not an '
+          'approval. The camera check never ticks off a step. You do that '
+          'yourself.');
 
   @override
   State<CameraCheckPage> createState() => _CameraCheckPageState();
@@ -148,12 +157,17 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
 
   static String _failedText(ModelProblem? p) => switch (p) {
         ModelProblem.noInternet =>
-          'Ingen internetanslutning. Anslut till wifi och försök igen.',
-        ModelProblem.noSpace =>
-          'Det finns för lite ledigt utrymme på telefonen. Frigör lagring '
-              'och försök igen.',
-        ModelProblem.interrupted => 'Nedladdningen avbröts. Försök igen.',
-        _ => 'Nedladdningen misslyckades. Försök igen.',
+          tr('Ingen internetanslutning. Anslut till wifi och försök igen.',
+              'No internet connection. Connect to wifi and try again.'),
+        ModelProblem.noSpace => tr(
+            'Det finns för lite ledigt utrymme på telefonen. Frigör lagring '
+                'och försök igen.',
+            'There is too little free space on the phone. Free up storage '
+                'and try again.'),
+        ModelProblem.interrupted => tr('Nedladdningen avbröts. Försök igen.',
+            'The download was interrupted. Try again.'),
+        _ => tr('Nedladdningen misslyckades. Försök igen.',
+            'The download failed. Try again.'),
       };
 
   Future<void> _install() async {
@@ -218,7 +232,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(CameraCheckPage.title)),
+      appBar: AppBar(title: Text(CameraCheckPage.title)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -227,7 +241,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             margin: EdgeInsets.zero,
             elevation: 0,
             color: theme.colorScheme.surfaceContainerLow,
-            child: const Padding(
+            child: Padding(
               padding: EdgeInsets.all(12),
               child: Text(CameraCheckPage.disclaimer),
             ),
@@ -246,7 +260,9 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
         return const [Center(child: CircularProgressIndicator())];
       case _Phase.installing:
         return [
-          Text('Laddar ner modellen … $_percent %',
+          Text(
+              tr('Laddar ner modellen … $_percent %',
+                  'Downloading the model … $_percent %'),
               key: const ValueKey('camera-install-progress')),
           const SizedBox(height: 8),
           LinearProgressIndicator(value: _percent / 100),
@@ -254,7 +270,9 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       case _Phase.preparing:
         if (_prepareFailed) {
           return [
-            Text('Bibliotekets bilder kunde inte förberedas. Försök igen.',
+            Text(
+                tr('Bibliotekets bilder kunde inte förberedas. Försök igen.',
+                    'The library pictures could not be prepared. Try again.'),
                 key: const ValueKey('camera-prepare-failed'),
                 style: TextStyle(color: theme.colorScheme.error)),
             const SizedBox(height: 12),
@@ -262,7 +280,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
               key: const ValueKey('camera-prepare-retry'),
               onPressed: _prepareFigures,
               icon: const Icon(Icons.refresh),
-              label: const Text('Försök igen'),
+              label: Text(tr('Försök igen', 'Try again')),
             ),
           ];
         }
@@ -275,14 +293,20 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Förbereder bibliotekets bilder … $percent %',
+                  Text(
+                      tr('Förbereder bibliotekets bilder … $percent %',
+                          'Preparing the library pictures … $percent %'),
                       key: const ValueKey('camera-prepare-progress')),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(value: percent / 100),
                   const SizedBox(height: 8),
                   Text(
-                      'Appen går igenom bibliotekets bilder en gång. Sedan '
-                      'går jämförelsen snabbt och utan nätverk.',
+                      tr(
+                          'Appen går igenom bibliotekets bilder en gång. Sedan '
+                              'går jämförelsen snabbt och utan nätverk.',
+                          'The app goes through the library pictures once. '
+                              'After that, the comparison is fast and works '
+                              'without a network.'),
                       style: theme.textTheme.bodySmall),
                 ],
               );
@@ -294,9 +318,13 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             (_index!.embedder as InstallableEmbedder).downloadBytes);
         return [
           Text(
-              'Kamerakoll behöver en bildmodell på telefonen. '
-              'Den är $size och laddas ner en gång. Därefter fungerar '
-              'jämförelsen utan nätverk.',
+              tr(
+                  'Kamerakoll behöver en bildmodell på telefonen. '
+                      'Den är $size och laddas ner en gång. Därefter fungerar '
+                      'jämförelsen utan nätverk.',
+                  'The camera check needs an image model on the phone. '
+                      'It is $size and is downloaded once. After that the '
+                      'comparison works without a network.'),
               key: const ValueKey('camera-install-prompt')),
           if (_installFailed) ...[
             const SizedBox(height: 8),
@@ -309,7 +337,9 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
             key: const ValueKey('camera-install'),
             onPressed: _install,
             icon: const Icon(Icons.download_outlined),
-            label: Text(_installFailed ? 'Försök igen' : 'Ladda ner'),
+            label: Text(_installFailed
+                ? tr('Försök igen', 'Try again')
+                : tr('Ladda ner', 'Download')),
           ),
         ];
       case _Phase.unsupported:
@@ -326,7 +356,9 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
         ];
       case _Phase.failed:
         return [
-          const Text('Jämförelsen misslyckades. Försök med ett annat foto.',
+          Text(
+              tr('Jämförelsen misslyckades. Försök med ett annat foto.',
+                  'The comparison failed. Try another photo.'),
               key: ValueKey('camera-failed')),
           const SizedBox(height: 12),
           ..._buttons(),
@@ -349,14 +381,14 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           key: const ValueKey('camera-take'),
           onPressed: () => _pick(PhotoSource.camera),
           icon: const Icon(Icons.photo_camera_outlined),
-          label: const Text('Ta foto'),
+          label: Text(tr('Ta foto', 'Take photo')),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const ValueKey('camera-gallery'),
           onPressed: () => _pick(PhotoSource.gallery),
           icon: const Icon(Icons.photo_library_outlined),
-          label: const Text('Välj bild'),
+          label: Text(tr('Välj bild', 'Choose picture')),
         ),
       ];
 
@@ -391,7 +423,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       const SizedBox(height: 16),
       Row(children: [
         Expanded(
-            child: Text('Bedömning', style: theme.textTheme.titleMedium)),
+            child: Text(tr('Bedömning', 'Assessment'), style: theme.textTheme.titleMedium)),
         const AiStatusChip(),
       ]),
       const SizedBox(height: 8),
@@ -399,7 +431,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
       Text(CameraAssessment.onlineNote, style: theme.textTheme.bodySmall),
       const SizedBox(height: 8),
       if (_assessing)
-        const Row(children: [
+        Row(children: [
           SizedBox(
               width: 20,
               height: 20,
@@ -414,7 +446,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           key: const ValueKey('camera-assess'),
           onPressed: noAi ? null : _assess,
           icon: const Icon(Icons.auto_awesome_outlined),
-          label: const Text(CameraAssessment.button),
+          label: Text(CameraAssessment.button),
         ),
       if (noAi && !_assessing) ...[
         const SizedBox(height: 8),
@@ -449,10 +481,12 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     if (_own == null) return const [];
     return [
       const SizedBox(height: 16),
-      Text('Dina bilder', style: theme.textTheme.titleMedium),
+      Text(tr('Dina bilder', 'Your pictures'), style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
       if (_ownMatches.isEmpty)
-        const Text('Inga egna bilder att jämföra med.',
+        Text(
+            tr('Inga egna bilder att jämföra med.',
+                'No own pictures to compare with.'),
             key: ValueKey('own-none')),
       for (final m in _ownMatches)
         Padding(
@@ -480,7 +514,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
               title: Text(m.level.label),
               subtitle: Text([
                 if ((m.photo.label ?? '').isNotEmpty) m.photo.label!,
-                if (m.photo.stepTitle != null) 'Steg: ${m.photo.stepTitle}',
+                if (m.photo.stepTitle != null) tr('Steg: ', 'Step: ') + m.photo.stepTitle!,
               ].join('\n')),
               trailing: const Icon(Icons.open_in_full),
             ),
@@ -502,7 +536,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                       key: const ValueKey('own-photo-full')))),
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Stäng')),
+              child: Text(tr('Stäng', 'Close'))),
         ]),
       ),
     );
@@ -511,10 +545,13 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
   List<Widget> _results(ThemeData theme) {
     final library = _library;
     if (_matches.isEmpty) {
-      return [const Text('Hittade inget i källorna', key: ValueKey('camera-none'))];
+      return [
+        Text(tr('Hittade inget i källorna', 'Found nothing in the sources'),
+            key: const ValueKey('camera-none'))
+      ];
     }
     return [
-      Text('Bibliotekets bilder', style: theme.textTheme.titleMedium),
+      Text(tr('Bibliotekets bilder', 'The library\'s pictures'), style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
       for (final m in _matches)
         Padding(
@@ -536,7 +573,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                         child: Column(children: [
                           Expanded(
                               child: Image.memory(_photo!, fit: BoxFit.contain)),
-                          Text('Ditt foto', style: theme.textTheme.labelSmall),
+                          Text(tr('Ditt foto', 'Your photo'), style: theme.textTheme.labelSmall),
                         ]),
                       ),
                       const SizedBox(width: 8),
@@ -555,7 +592,8 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                     ]),
                   ),
                   const SizedBox(height: 8),
-                  Text('Liknar ${m.label}: ${m.level.label}',
+                  Text(tr('Liknar ${m.label}: ${m.level.label}',
+                          'Looks like ${m.label}: ${m.level.label}'),
                       style: theme.textTheme.titleSmall),
                   if (m.caption != null && m.caption!.trim().isNotEmpty)
                     Text(m.caption!, style: theme.textTheme.bodySmall),

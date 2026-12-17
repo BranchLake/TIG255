@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../language.dart';
 import '../../storage/storage.dart';
 import '../state/app_scope.dart';
 import '../widgets/shelter_app_bar.dart';
@@ -42,7 +43,9 @@ class _SetupFlowState extends State<SetupFlow> {
       ));
     } catch (_) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kunde inte spara profilen. Försök igen.')),
+        SnackBar(
+            content: Text(tr('Kunde inte spara profilen. Försök igen.',
+                'Could not save the profile. Try again.'))),
       );
     }
   }
@@ -69,7 +72,7 @@ class _SetupFlowState extends State<SetupFlow> {
         if (!didPop && _step > 0) _goTo(_step - 1);
       },
       child: Scaffold(
-        appBar: const ShelterAppBar(title: 'Gör appen redo'),
+        appBar: ShelterAppBar(title: tr('Gör appen redo', 'Get the app ready')),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -90,8 +93,8 @@ class _SetupFlowState extends State<SetupFlow> {
           // A new key per visit, so the fields start from the draft.
           key: ValueKey(draft),
           initial: draft,
-          stepLabel: 'Steg 2 av 3',
-          submitLabel: 'Fortsätt',
+          stepLabel: tr('Steg 2 av 3', 'Step 2 of 3'),
+          submitLabel: tr('Fortsätt', 'Continue'),
           onSubmit: _finish,
           onUnknownYear: _unknownYear,
         ),
