@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelter/agent/agent_analyzer.dart';
+import 'package:shelter/agent/detail_steps.dart';
 import 'package:shelter/agent/prompt_budget.dart';
+import 'package:shelter/agent/year_guess.dart';
 import 'package:shelter/ai/analyzer.dart';
+import 'package:shelter/guide/step_list.dart';
 import 'package:shelter/retrieval/retriever.dart';
 
 import 'fakes.dart';
@@ -331,6 +336,171 @@ void main() {
       );
       expect(e.refusedJson, hasLength(1));
       expect(e.jsonTurns, isEmpty);
+    });
+  });
+
+  group('detail steps', () {
+    // Three sections of about 4 000 tokens each, as on a long guide step.
+    final step = GuideStep(
+      id: 'sr15.test',
+      phaseId: 'fas',
+      order: 1,
+      title: 'Fyll vattenkärlen',
+      sourceIds: ['SR15:1:1', 'SR15:2:1', 'SR15:3:1'],
+    );
+    final sections = FakeSections({
+      for (var i = 1; i <= 3; i++) 'SR15:$i:1': [bigText(i)],
+    });
+    final limit = 4096 - 1024;
+
+    DetailStepGenerator generator(ChatEngine e, {int? ctx = 4096}) =>
+        DetailStepGenerator(
+          engine: e,
+          retriever: retriever,
+          sections: sections,
+          contextTokens: ctx == null ? null : () => ctx,
+        );
+
+    String stepsJson(List<String> cites) => jsonEncode({
+      'steps': [
+        for (final c in cites)
+          {
+            'text': 'Fyll kärlen med vatten.',
+            'citations': [c],
+          },
+      ],
+    });
+
+    test('long sections are fitted into the context', () async {
+      final e = ScriptedEngine(
+        jsonReplies: [
+          stepsJson(['SR15:1:1#1']),
+        ],
+      );
+      final steps = await generator(e).generate(step);
+      expect(steps, hasLength(1));
+      for (final c in [...e.toolTurns, ...e.jsonTurns]) {
+        expect(tokens(c), lessThan(limit));
+      }
+    });
+
+    test('without a limit the sections go in whole', () async {
+      final e = ScriptedEngine(
+        jsonReplies: [
+          stepsJson(['SR15:1:1#1']),
+        ],
+      );
+      await generator(e, ctx: null).generate(step);
+      expect(text(e.jsonTurns.single), contains(bigText(3).substring(0, 200)));
+      expect(tokens(e.jsonTurns.single), greaterThan(limit));
+    });
+
+    test('a full tool turn writes the steps from the step sources', () async {
+      final e = _OverflowEngine(
+        toolOverflows: 1,
+        jsonReplies: [
+          stepsJson(['SR15:1:1#1']),
+        ],
+      );
+      final steps = await generator(e).generate(step);
+      expect(steps, hasLength(1));
+      expect(e.toolTurns, isEmpty);
+    });
+
+    test('a full JSON turn is retried smaller; unseen passages are not '
+        'citable', () async {
+      final e = _OverflowEngine(
+        jsonOverflows: 2,
+        jsonReplies: [
+          stepsJson(['SR15:1:1#1', 'SR15:3:1#1']),
+        ],
+      );
+      final steps = await generator(e).generate(step);
+      expect(e.refusedJson, hasLength(2));
+      expect(tokens(e.jsonTurns.single), lessThan(tokens(e.refusedJson.first)));
+      final shown = text(e.jsonTurns.single);
+      final cited = steps.expand((s) => s.citations).map((p) => p.chunkId);
+      for (final c in cited) {
+        expect(shown, contains(c));
+      }
+      expect(cited, contains('SR15:1:1#1'));
+    });
+
+    test(
+      'still full at the smallest level: the error reaches the user',
+      () async {
+        final e = _OverflowEngine(jsonOverflows: 99);
+        await expectLater(
+          generator(e).generate(step),
+          throwsA(
+            isA<AiException>().having(
+              (x) => x.kind,
+              'kind',
+              AiErrorKind.contextFull,
+            ),
+          ),
+        );
+      },
+    );
+  });
+
+  group('year guess', () {
+    YearGuesser guesser(ChatEngine e) => YearGuesser(
+      engine: e,
+      retriever: retriever,
+      sections: FakeSections({}),
+      libraryVersion: testVersion,
+      currentYear: 2026,
+      contextTokens: () => 4096,
+    );
+
+    final rangesJson = jsonEncode({
+      'ranges': [
+        {
+          'from': 1980,
+          'to': 1990,
+          'level': 'hog',
+          'evidence': 'Dörrtyp som användes under perioden.',
+          'citations': ['SR15:1:1#1'],
+        },
+      ],
+    });
+
+    test('search results and passages fit in the context', () async {
+      final e = ScriptedEngine(
+        toolReplies: [
+          searches(['dörr']),
+          searches(['filter']),
+        ],
+        jsonReplies: [rangesJson],
+      );
+      final result = await guesser(e).guess('Tjock stålgasdörr');
+      expect(result.guesses, hasLength(1));
+      for (final c in [...e.toolTurns, ...e.jsonTurns]) {
+        expect(tokens(c), lessThan(4096 - 1024));
+      }
+    });
+
+    test('a full context is retried smaller and answered', () async {
+      final e = _OverflowEngine(
+        jsonOverflows: 1,
+        toolReplies: [
+          searches(['dörr']),
+        ],
+        jsonReplies: [rangesJson],
+      );
+      final result = await guesser(e).guess('Tjock stålgasdörr');
+      expect(result.guesses, hasLength(1));
+      expect(e.refusedJson, hasLength(1));
+    });
+
+    test('a full tool turn answers with what was found', () async {
+      var turn = 0;
+      final inner = ScriptedEngine(jsonReplies: [rangesJson]);
+      final result = await guesser(_AfterFirst(inner, () => turn++))
+          .guess('Tjock stålgasdörr');
+      expect(result.guesses, hasLength(1));
+      expect(retriever.queries, ['filter']);
     });
   });
 

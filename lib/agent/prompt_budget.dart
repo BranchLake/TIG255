@@ -141,26 +141,7 @@ class PromptBudget {
     var left = room - fixed;
 
     // Passages first, in rank order; history only gets what is left.
-    var shown = <Passage>[];
-    var texts = <String>[];
-    if (left > 0) {
-      for (final cap in const [100000, 1200, 800, 500, 300]) {
-        final cut = [for (final p in passages) shorten(p.text, cap)];
-        var used = 0;
-        final fit = <int>[];
-        for (var i = 0; i < passages.length; i++) {
-          final cost = _passageTokens(passages[i], cut[i]);
-          if (used + cost > left) break;
-          used += cost;
-          fit.add(i);
-        }
-        if (fit.length == passages.length || cap == 300) {
-          shown = [for (final i in fit) passages[i]];
-          texts = [for (final i in fit) cut[i]];
-          break;
-        }
-      }
-    }
+    final (shown, texts) = fitPassages(passages, left);
     for (var i = 0; i < shown.length; i++) {
       left -= _passageTokens(shown[i], texts[i]);
     }
@@ -192,6 +173,35 @@ class PromptBudget {
     final ledger = RetrievalLedger();
     shown.forEach(ledger.add);
     return AnswerFit(message, ledger);
+  }
+
+  /// The [passages] (in rank order) that fit in [tokens] as
+  /// `[chunkId] citation\ntext` blocks, with their texts: all of them if
+  /// they fit whole, else shortened step by step, and at the shortest the
+  /// lowest ranked dropped.
+  static (List<Passage>, List<String>) fitPassages(
+    List<Passage> passages,
+    int tokens,
+  ) {
+    if (tokens <= 0) return (const [], const []);
+    for (final cap in const [100000, 1200, 800, 500, 300]) {
+      final cut = [for (final p in passages) shorten(p.text, cap)];
+      var used = 0;
+      final fit = <int>[];
+      for (var i = 0; i < passages.length; i++) {
+        final cost = _passageTokens(passages[i], cut[i]);
+        if (used + cost > tokens) break;
+        used += cost;
+        fit.add(i);
+      }
+      if (fit.length == passages.length || cap == 300) {
+        return (
+          [for (final i in fit) passages[i]],
+          [for (final i in fit) cut[i]],
+        );
+      }
+    }
+    return (const [], const []);
   }
 
   static int _passageTokens(Passage p, String text) =>
