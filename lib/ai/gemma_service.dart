@@ -6,6 +6,7 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../platform_features.dart';
+import 'edge_ai_setup.dart';
 import 'gemma_settings.dart';
 import 'model_installer.dart';
 
@@ -20,7 +21,6 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
 
   static final _variant = LiteRtLmModels.gemma4E2bIt.generic;
 
-  Future<void>? _initialized;
   InferenceModel? _model;
 
   /// False on devices the engine has no native code for, such as
@@ -74,8 +74,7 @@ class GemmaService implements ModelInstaller, ModelFileInstaller {
     ).fromFile(target).install();
   }
 
-  Future<void> _ensureInitialized() => _initialized ??=
-      FlutterEdgeAi.initialize(inferenceEngines: [LiteRtLmEngine()]);
+  Future<void> _ensureInitialized() => ensureEdgeAiInitialized();
 
   @override
   Future<bool> isDownloaded() async {

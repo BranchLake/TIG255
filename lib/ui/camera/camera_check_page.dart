@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../diagnostics/diag_log.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../../language.dart';
@@ -153,8 +154,11 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
         if (mounted) setState(() => _phase = _Phase.ready);
         return;
       }
-    } catch (err) {
-      debugPrint('Kamerakoll: nedladdningen misslyckades: $err');
+      DiagLog.instance.warn(
+          'Kamerakoll', 'model downloaded, but it does not load');
+    } catch (err, stack) {
+      DiagLog.instance.error('Kamerakoll', 'model download failed',
+          error: err, stack: stack);
       _problem = classifyModelError(err);
     }
     if (mounted) {
