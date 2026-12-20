@@ -36,6 +36,9 @@ abstract interface class OwnPhotoSource {
 
 /// The photos under "Mina dokument och bilder". [controller] is read on
 /// every call, because the controller may arrive after the index is made.
+///
+/// Photos the live scan saved ([MediaRef.isScanPhoto]) are left out, so
+/// they never reach Kamerakoll, Fråga's image search or the scan itself.
 class EquipmentOwnPhotoSource implements OwnPhotoSource {
   EquipmentOwnPhotoSource(this.controller);
 
@@ -47,13 +50,14 @@ class EquipmentOwnPhotoSource implements OwnPhotoSource {
     if (c == null) return const [];
     return [
       for (final m in c.photos)
-        OwnPhoto(
-          id: '${m.id}',
-          stamp: _mtime(m.filePath),
-          label: m.label,
-          stepId: m.stepId,
-          stepTitle: c.stepTitle(m.stepId),
-        ),
+        if (!m.isScanPhoto)
+          OwnPhoto(
+            id: '${m.id}',
+            stamp: _mtime(m.filePath),
+            label: m.label,
+            stepId: m.stepId,
+            stepTitle: c.stepTitle(m.stepId),
+          ),
     ];
   }
 
@@ -116,6 +120,22 @@ class OwnPhotoIndex {
           OwnPhotoMatch(photo: p, score: cosineSimilarity(query, v)),
     ]..sort((a, b) => b.score.compareTo(a.score));
     return scored.take(topK).toList();
+  }
+
+  /// As [findSimilar], for an image vector the caller has already made
+  /// with [embedder] (so one embedding can rank several indexes). [topK]
+  /// null gives every photo.
+  Future<List<OwnPhotoMatch>> rankVector(
+    List<double> imageVector, {
+    int? topK = 3,
+  }) async {
+    final vectors = await _vectors();
+    final scored = [
+      for (final p in source.photos())
+        if (vectors[p.id] case final v?)
+          OwnPhotoMatch(photo: p, score: cosineSimilarity(imageVector, v)),
+    ]..sort((a, b) => b.score.compareTo(a.score));
+    return topK == null ? scored : scored.take(topK).toList();
   }
 
   Future<Map<String, List<double>>> _vectors() async {

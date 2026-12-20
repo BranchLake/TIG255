@@ -210,10 +210,13 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     setState(() => _phase = _Phase.working);
     try {
       final clean = await stripPhotoMetadata(raw);
-      final matches = await _index!.findSimilar(clean, stepId: widget.stepId);
+      // One embedding ranks both indexes (they share the embedder).
+      final vector = await _index!.embedder.embedImage(clean);
+      final matches =
+          await _index!.rankVector(vector, stepId: widget.stepId);
       var own = <OwnPhotoMatch>[];
       try {
-        own = await _own?.findSimilar(clean) ?? [];
+        own = await _own?.rankVector(vector) ?? [];
       } catch (e) {
         debugPrint('Kamerakoll: egna bilder hoppades över: $e');
       }

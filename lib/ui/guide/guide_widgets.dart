@@ -92,6 +92,39 @@ class _SourceChipsState extends State<SourceChips> {
   }
 }
 
+/// "Skanna skyddsrummet" at the top of the Guide tab: opens the guided
+/// live scan. The scan only compares with the library; it never ticks a
+/// step.
+class ScanShelterCard extends StatelessWidget {
+  const ScanShelterCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  static String get title => tr('Skanna skyddsrummet', 'Scan the shelter');
+  static String get subtitle => tr(
+      'Filma rummet så hittar appen utrustningen',
+      'Film the room and the app finds the equipment');
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const ValueKey('guide-scan'),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        leading: Icon(Icons.videocam_outlined,
+            size: 32, color: theme.colorScheme.primary),
+        title: Text(title, style: theme.textTheme.titleMedium),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
 /// A sourced note that is not a step: no checkbox, no progress.
 class NoteCard extends StatelessWidget {
   const NoteCard({super.key, required this.note, required this.library});

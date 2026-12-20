@@ -142,18 +142,20 @@ class MediaStore {
   final Database _db;
   final Clock _clock;
 
-  /// Adds a reference and returns it with its new id.
+  /// Adds a reference and returns it with its new id. [source] marks
+  /// where it came from (see [MediaRef.source]); null for the user's own.
   MediaRef add({
     required String filePath,
     required MediaKind kind,
     String? stepId,
     String? label,
+    String? source,
   }) {
     final createdAt = _clock().toUtc();
     _db.execute(
-      'INSERT INTO media_refs (file_path, kind, step_id, label, created_at) '
-      'VALUES (?, ?, ?, ?, ?)',
-      [filePath, kind.dbValue, stepId, label, toEpochMs(createdAt)],
+      'INSERT INTO media_refs (file_path, kind, step_id, label, created_at, '
+      'source) VALUES (?, ?, ?, ?, ?, ?)',
+      [filePath, kind.dbValue, stepId, label, toEpochMs(createdAt), source],
     );
     return MediaRef(
       id: _db.lastInsertRowId,
@@ -162,6 +164,7 @@ class MediaStore {
       stepId: stepId,
       label: label,
       createdAt: fromEpochMs(toEpochMs(createdAt)),
+      source: source,
     );
   }
 
@@ -189,12 +192,13 @@ class MediaStore {
               stepId: r['step_id'] as String?,
               label: r['label'] as String?,
               createdAt: fromEpochMs(r['created_at'] as int),
+              source: r['source'] as String?,
             ))
         .toList();
   }
 
   /// Changes the label and the linked step of reference [id] in place.
-  /// The id and `createdAt` stay. Null clears the value. Returns false if
+  /// The id, `createdAt` and `source` stay. Null clears the value. Returns false if
   /// it did not exist.
   bool update(int id, {String? label, String? stepId}) {
     _db.execute(

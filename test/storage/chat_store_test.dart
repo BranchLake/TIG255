@@ -48,8 +48,9 @@ void main() {
 
     final migrated = ShelterDatabase.openFile(path, clock: () => now);
     addTearDown(migrated.close);
-    expect(migrated.schemaVersionOnDisk, 2);
-    expect(schemaVersion, 2);
+    // Migrates all the way to the current version (2 added the chats).
+    expect(migrated.schemaVersionOnDisk, schemaVersion);
+    expect(schemaVersion, greaterThanOrEqualTo(2));
     expect(migrated.profile.read().name, 'Källaren');
     expect(migrated.profile.read().setupCompleted, isTrue);
     expect(migrated.progress.isDone('SR15:1'), isTrue);

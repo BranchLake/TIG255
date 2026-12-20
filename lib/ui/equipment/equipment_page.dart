@@ -6,6 +6,7 @@ import '../../equipment/equipment_controller.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../language.dart';
 import '../../storage/storage.dart';
+import '../scan/scan_session_controller.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_banner.dart';
 
@@ -69,6 +70,12 @@ class _Body extends StatelessWidget {
               onPressed: () => c!.addPhoto(PhotoSource.gallery),
               icon: const Icon(Icons.photo_library_outlined),
               label: Text(tr('Välj från galleriet', 'Choose from the gallery')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('add-scan'),
+              onPressed: () => openScanPage(context, equipment: c),
+              icon: const Icon(Icons.videocam_outlined),
+              label: Text(tr('Skanna', 'Scan')),
             ),
           ]),
         const SizedBox(height: 16),

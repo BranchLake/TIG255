@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelter/ai/ai_mode_settings.dart';
@@ -5,14 +8,20 @@ import 'package:shelter/ai/analyzer.dart';
 import 'package:shelter/ai/gemma_settings.dart';
 import 'package:shelter/ai/online_ai.dart';
 import 'package:shelter/ai/switching_analyzer.dart';
+import 'package:shelter/equipment/equipment_controller.dart';
+import 'package:shelter/equipment/equipment_pickers.dart';
+import 'package:shelter/equipment/scan_frame_saver.dart';
 import 'package:shelter/language.dart';
 import 'package:shelter/main.dart';
 import 'package:shelter/storage/storage.dart';
+import 'package:shelter/ui/scan/scan_session_controller.dart';
+import 'package:shelter/ui/scan/scan_view_state.dart';
 import 'package:shelter/ui/storage_error_app.dart';
 
 import '../test/ai/switching_analyzer_test.dart' show FakeAnalyzer, FakeProbe;
 import '../test/ui/fake_model_installer.dart';
 import '../test/ui/guide/guide_test_app.dart' show loadRealGuide;
+import 'scan_screens_helper.dart';
 import 'screenshot_helper.dart';
 
 class _NoLanguageStore implements LanguageStore {
@@ -564,6 +573,150 @@ void main() {
     await memoryApp(tester, 4000000000);
     await saveScreenshot(tester, 'ai_minne_03_stort_avstangt');
   });
+
+  // Skanna skyddsrummet (no Figma frame; based on Kamerakoll). The overlay
+  // must read over any camera image: a dark and a bright stand-in. Every
+  // fixture uses the real catalog names and the controller's own texts.
+  testWidgets('Skanna, skannar med topp 3', (tester) async {
+    await pumpPhone(tester, scanScreen(realScanning()));
+    await decodeImages(tester);
+    await saveScreenshot(tester, 'skanna_01_skannar');
+  });
+
+  testWidgets('Skanna, skannar över ljus bild', (tester) async {
+    await pumpPhone(
+        tester, scanScreen(realScanning(torchOn: true), bright: true));
+    await decodeImages(tester);
+    await saveScreenshot(tester, 'skanna_02_skannar_ljus_bild');
+  });
+
+  testWidgets('Skanna, behöver bildmodellen', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(const ScanViewState(
+            phase: ScanPhase.needsModel, downloadBytes: 388000000)));
+    await saveScreenshot(tester, 'skanna_03_behover_modell');
+  });
+
+  testWidgets('Skanna, sammanfattning', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(realScanning(checking: false).copyWith(
+            phase: ScanPhase.stopped,
+            // Three items found, up to two frames each.
+            summary: ScanSessionController.saveSummary(
+                const ScanSaveResult(saved: 5)))));
+    await saveScreenshot(tester, 'skanna_04_sammanfattning');
+  });
+
+  // With more items found the chips scroll sideways: still one line.
+  testWidgets('Skanna, hela katalogen med några hittade', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(realScanning(found: const {
+          'skyddsdorr',
+          'tatningslister',
+          'gastat-dorr',
+          'luftsluss',
+          'ventilationsaggregat',
+          'filter',
+        })));
+    await decodeImages(tester);
+    await saveScreenshot(tester, 'skanna_05_hela_katalogen');
+  });
+
+  testWidgets('Skanna, tillåt kameran', (tester) async {
+    await pumpPhone(tester, scanScreen(const ScanViewState()));
+    await saveScreenshot(tester, 'skanna_06_tillat_kameran');
+  });
+
+  testWidgets('Skanna, förbereder bibliotekets bilder', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(
+            const ScanViewState(phase: ScanPhase.preparing, progress: 40)));
+    await saveScreenshot(tester, 'skanna_07_forbereder');
+  });
+
+  testWidgets('Skanna, redo att starta', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(ScanViewState(
+            phase: ScanPhase.ready, coverage: catalogCoverage(const {}))));
+    await saveScreenshot(tester, 'skanna_08_redo');
+  });
+
+  testWidgets('Skanna, för mörkt med ficklampan tänd', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(realScanning(torchOn: true, checking: false).copyWith(
+            coaching: ScanSessionController.tooDarkWithTorchText)));
+    await decodeImages(tester);
+    await saveScreenshot(tester, 'skanna_09_for_morkt_ficklampa');
+  });
+
+  testWidgets('Skanna, stöds inte', (tester) async {
+    await pumpPhone(
+        tester,
+        scanScreen(ScanViewState(
+            phase: ScanPhase.unsupported,
+            message: ScanSessionController.unsupportedText)));
+    await saveScreenshot(tester, 'skanna_10_stods_inte');
+  });
+
+  // The scan's entry points (not in Figma; the owner's choice): a card at
+  // the top of the Guide tab, and "Skanna" next to adding a photo.
+  testWidgets('Skanna, kort överst i Guide', (tester) async {
+    await pumpPhone(tester,
+        app(db(saved: profile),
+            installer: FakeModelInstaller(installed: true),
+            withLibrary: true));
+    await saveScreenshot(tester, 'skanna_00_guide_kort');
+  });
+
+  testWidgets('Skanna, knapp i Mina dokument och bilder', (tester) async {
+    final database = db(saved: profile);
+    final dir = Directory.systemTemp.createTempSync('scan_shot');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // No picture files: real ones never finish loading in a widget test,
+    // so the tiles show their placeholder, as in 4_1_dokument_med_innehall.
+    database.media.add(
+        filePath: '${dir.path}/hand.jpg',
+        kind: MediaKind.photo,
+        label: 'Dörr mot trapphuset');
+    database.media.add(
+        filePath: '${dir.path}/scan.jpg',
+        kind: MediaKind.photo,
+        label: 'Skanning: Ventilationsaggregat',
+        // The saver links a scan photo to its item's first step.
+        stepId: 'sr15.ventilation.aggregat',
+        source: MediaRef.scanSource);
+    final guide = loadRealGuide();
+    final equipment = EquipmentController(
+      media: database.media,
+      documents: database.documents,
+      pickers: _ShotPickers(),
+      directory: dir,
+      steps: [
+        for (final s in guide.steps.steps)
+          StepOption(s.id, s.title, enTitle: s.titleEn),
+      ],
+    );
+    addTearDown(equipment.dispose);
+    await pumpPhone(
+        tester,
+        ShelterApp(
+          database: database,
+          installer: FakeModelInstaller(installed: true),
+          guide: guide,
+          libraryVersion: guide.library.libraryVersion,
+          equipment: equipment,
+        ));
+    await tapText(tester, 'Dokument');
+    await tester.tap(find.byKey(const ValueKey('folder-own')));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'skanna_00_dokument_knapp');
+  });
 }
 
 class _MemoryStore implements GemmaMemoryStore {
@@ -571,4 +724,11 @@ class _MemoryStore implements GemmaMemoryStore {
   Future<int?> read() async => null;
   @override
   Future<void> write(int tokens) async {}
+}
+
+class _ShotPickers implements EquipmentPickers {
+  @override
+  Future<Uint8List?> pickPhoto(PhotoSource source) async => null;
+  @override
+  Future<PickedFile?> pickDocument() async => null;
 }

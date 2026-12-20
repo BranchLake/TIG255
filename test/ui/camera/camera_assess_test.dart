@@ -37,9 +37,15 @@ class RecordingAnalyzer implements Analyzer {
 
 /// A real photo (PNG) is like axis 1; the other images are single bytes.
 class PngEmbedder extends FakeEmbedder {
+  /// How many times a real photo was embedded.
+  int photoCalls = 0;
+
   @override
-  Future<List<double>> embedImage(Uint8List b) =>
-      b.length > 8 ? Future.value([0, 1, 0, 0]) : super.embedImage(b);
+  Future<List<double>> embedImage(Uint8List b) {
+    if (b.length <= 8) return super.embedImage(b);
+    photoCalls++;
+    return Future.value([0, 1, 0, 0]);
+  }
 }
 
 void main() {
@@ -94,6 +100,8 @@ void main() {
     expect(find.byKey(const ValueKey('own-a')), findsOneWidget);
     expect(find.textContaining('Steg: Ventil'), findsOneWidget);
     expect(find.byKey(const ValueKey('match-F1')), findsOneWidget);
+    // One embedding of the photo ranks both the figures and own photos.
+    expect(embedder.photoCalls, 1);
 
     await tester.ensureVisible(find.byKey(const ValueKey('camera-assess')));
     await tester.tap(find.byKey(const ValueKey('camera-assess')));
