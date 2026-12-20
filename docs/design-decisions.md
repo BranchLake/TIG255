@@ -128,7 +128,8 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 | 2026-12-16 | Groq (Tage), own thoughts and Idéläge, chat history and log, Online-tjänst, Återställ guiden, Windows build, Swedish + English (Tage) | `6222b1f`, `328bd2f`, `9809150`, `18758bb`, `bdb658e`, `6687185`, `93d3521` |
 | 2026-12-16 | `wild-and-crazy` design rounds *(unmerged)* | `92fd963` … `92520f6` |
 | 2026-12-17 | Kamerakoll model fix, local AI on Windows, context compaction (all Tage), Snabb / Grundlig banner (a teammate) | `b2dbee4`, `19b467c`, `8b9482e`, `b0b42b6` |
-| 2026-12-20 | Quota auto-switch on `fix-ai-auto-switch` *(in progress)* | — |
+| 2026-12-20 | Quota auto-switch on `fix-ai-auto-switch`, merged to `main` by fast-forward, with this file and the spec fixes; commits now linked to Kalle's GitHub account | `924f510`, `6041c22` |
+| 2026-12-20 | Video and scan analysis (**Skanna skyddsrummet**) on branch `Analays`, three developers in parallel *(tested in unit, widget and screenshot tests; not yet verified on a phone; unmerged)* | — |
 
 ---
 
@@ -141,6 +142,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Machine setup in `CLAUDE.local.md`**, which is not committed. *Why:* the agent files hard-coded one machine. `27a1af6` *(unmerged)*, a teammate.
 - **Feature docs** in `docs/features/`, written in English and quoting the Swedish UI. `313e027`, Kalle.
 - **CI** runs analyze, tests and a debug APK on every PR and push. `8639e6e`, Kalle.
+- **Parallel developers with their own files and interfaces.** For the scan feature, three developers worked at once: one on the engine, one on the screen, one on the saver. Each owned its own files and coded against its own small interface, and one integration step joined the parts. *Why:* speed; at most 3 because the Mac has 8 GB of RAM. Branch `Analays` *(unmerged)*, Kalle, 2026-12-20.
 
 ### Branches and merging
 
@@ -148,6 +150,9 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Merge `main` into the feature branch first**, and translate any new texts during that merge (`0877faf`, `debc365`).
 - **A branch goes to `main` only after Kalle has tested the APK on his own phone.** *Why:* a real phone over the emulator.
 - **Colleagues' branches are left alone** by the AI team.
+- **Commits are linked to Kalle's GitHub account through his GitHub noreply address**, which keeps his email private. *Why:* GitHub's email-privacy setting blocked pushes made with his personal email. From `924f510`, 2026-12-20.
+- **The AI's commits keep a "Co-Authored-By: Claude" line**, so it stays visible which commits the AI team wrote.
+- **Branch names are kept as Kalle writes them**, for example `Analays` for the scan work.
 
 ### Scope and spec
 
@@ -199,6 +204,14 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Groq (`openai/gpt-oss-120b`) for text.** *Why:* Kalle asked for research on free APIs. No Groq model accepts images. `6222b1f`, Tage.
 - **Online-tjänst** (Online service): **Automatiskt / Gemini / Groq**. The saved choice is never changed silently, and a red warning shows if its key is missing. `18758bb`, a teammate.
 - **AI-läge picker** from the AI chip: unavailable choices are greyed out with a reason. Offline, Automatiskt never reports Online-AI. `4178598`, a teammate.
+- **Daily-limit switch to the phone (quota auto-switch).** Kalle: Groq "if only text prompts, gemini if picture is included and only on the auto setting, if the setting is set to local AI then only use local AI". `924f510`, merged to `main` in `6041c22`, Kalle, 2026-12-20.
+  - In **Automatiskt** (Automatic), text questions go to Groq and questions with a photo go to Gemini.
+  - When the service a question needs has used up its **daily limit**, the question goes to Gemma on the phone, never to the other online service. The answer then says *"Svar från AI på telefonen. Online-AI:s dagskvot är slut."* (Answer from the AI on the phone. The online AI's daily quota is used up.)
+  - The used-up state is remembered in memory and in `ai_quota.json` on the phone, so the service is skipped without a request until it resets: Gemini at 08:00 UTC; Groq after the wait Groq names in its reply, otherwise after 1 hour.
+  - With **Online-AI** forced, the app shows the quota message instead of switching. With **AI på telefonen** (AI on the phone) forced, it uses Gemma only. Offline, online is never tried.
+  - **Per-minute limits** still go Groq → Gemini → the phone. A Groq 413 "Request too large" (tokens per minute) now also goes on to Gemini.
+  - *Rejected:* "always switch to the next service", and "online services only".
+  - *Unverified:* the real 429 bodies from Groq and Gemini when a daily limit runs out have not been seen yet, so the detection is not checked against them.
 
 ### On-device Gemma budgets
 
@@ -213,6 +226,35 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Bedöm med AI** (Assess with AI): sends the photo plus the best library figures and the user's own photos. The answer is cited, and the button is disabled with a reason when no AI is available. `3e2db57`, `d4b4328`, Kalle.
 - **The image model downloads in the foreground, one at a time.** *Why:* Samsung killed the background download at 2–3 %. `87d2f5f`, Kalle.
 - **Figures are embedded right after the download**, and the work resumes if interrupted. `c8635a0`, `c2e4618`, a teammate. A model-loading bug was fixed in `b2dbee4` (Tage).
+
+### Video and scan analysis (Skanna skyddsrummet)
+
+**Tested (unit, widget and screenshot tests), not yet verified on a phone, not merged.** Branch `Analays`. Decided by Kalle on 2026-12-20. User guide: [Scan the shelter](features/scan.md). **Skanna skyddsrummet** (Scan the shelter) is a new feature next to Kamerakoll, not a change to it.
+
+- **No video to the local LLM.** Gemma's 4 096-token context leaves room for about 3–4 images per call, so a clip doesn't fit, and it would be very slow and drain the battery. Instead the video is broken into frames, and phase 1 uses **embeddings only** (EmbeddingGemma, the same matcher as Kamerakoll). Kalle chose "stage 3, match frames".
+  - *Rejected:* sending the whole video; the Gemma assessment of frames for now (a later phase). Gemini's native video understanding online is also a later phase.
+- **A guided live scan** with the camera open, using the `camera` package (BSD-3 licence) and its live frame stream. *Why:* `image_picker` can't stream frames. The video itself is never stored.
+- **Speed: one frame at a time.** One embedding takes about 2 s on a flagship phone (the package's own figure), and more on a mid-range phone. So the camera hands over at most 2 frames a second, and the scan matches one frame at a time and drops the frames that arrive meanwhile. A cheap pure-Dart filter first drops frames that are dark (and suggests the torch), blurry, or near-duplicates of the last one.
+  - *Rejected:* embedding 1–2 frames per second.
+- **Accuracy first** (Kalle). A speed toggle comes in the next round.
+- **The equipment list is the 22 items that have pictures in the library:** SK16 4:14, the MCF equipment pages and MCF0197. Each item links to its guide steps through the steps' source references; 6 items (the hatches, the sliding wall element, the overpressure valve, the air intake, the blast valve and the sign) have no step. *Why:* the 23 SR15 figures (construction, reinforcement and planning drawings) and a few general pictures are excluded, because they would give false matches. A test checks every figure section is either in the list or excluded.
+  - The user's own hand-added photos also count as evidence when their name is an item's name, or their step covers exactly one item.
+- **A see-through overlay at the bottom** (Kalle's request) shows the top 3 guesses, each with the library figure as a thumbnail and a percentage, both while filming and while a frame is being checked (**Jämför …**, Comparing). The percentage is the cosine score as `round(cos × 100)`, clamped to 0–100, labelled **Likhet 78 %** (Similarity). *Why:* it is not a calibrated probability, which keeps the grill-me rule against made-up percentages (round 6) until field data exists. The ranking uses a smoothed score over the last frames.
+- **"Found"**: an item is found when it is the frame's own top item at ≥ 75 % (**Stark likhet**) once, or at ≥ 55 % (**Viss likhet**) in two frames. Only a frame's top item counts, so one frame never finds two look-alikes (the shelter door and the gas-tight door).
+- **The coverage bar at the top is one line:** **Hittat N av 22** (Found N of 22), then the found items as ticked chips that scroll sideways. Items not yet seen are left out of the bar so it stays one line over the camera; the coaching hint names the next one or two to show (**Visa filtret och luftintaget**), those with a guide step first. The summary lists **Hittat** and **Inte sett**.
+- **Torch:** a torch button in the app bar. A frame that is too dark gives **För mörkt. Tänd ficklampan.**; with the torch already on it says **För mörkt. Gå närmare eller rikta mot ljuset.** instead.
+- **Auto-save** (Kalle): the 2 best frames per found item are saved to **Dokument → Mina dokument och bilder**, titled **Skanning:** (Scan:) followed by the item's Swedish name, and linked to the item's first guide step (none for the 6 items without a step). The summary says **N bilder sparade i Dokument.**
+  - They are saved however the scan ends, once per scan, in the background: **Stoppa skanningen**, going back mid-scan, the app going to the background (which stops the scan), and a scan that fails (what was found before the failure).
+  - No video is stored. Frames are re-encoded from pixels to PNG, so no EXIF, GPS or XMP stays, as for all photos.
+  - They carry their own tag: a nullable `media_refs.source` column, `'scan'` for scan frames and NULL for hand-added photos, added in schema v3 by a migration that keeps existing rows (all of them NULL).
+  - At most 2 scan photos per item over all scans: an older scan photo is replaced only by a better-scoring frame. Photos added by hand are never touched.
+- **Scan frames stay out of Kamerakoll, Fråga's image search and the scan's own matching**, through that tag: the own-photo source skips tagged photos (Kalle: keep them out, and mark them with their own tag so it can't happen). A test checks that scan photos never reach Kamerakoll.
+- **Kamerakoll is unchanged** (Kalle: "this video or guide thing is another feature"), except for one bug fix: each Kamerakoll photo was embedded twice, once for the library figures and once for the user's own photos. Now one embedding ranks both (`rankVector`). A regression test checks that a photo is embedded exactly once and that the figure and own-photo matches still show.
+- **Entry points** (Kalle): a card **Skanna skyddsrummet**, "Filma rummet så hittar appen utrustningen", at the top of the **Guide** tab, above the notes and the phases; plus a **Skanna** (Scan) button in **Dokument → Mina dokument och bilder**, after **Ta foto** and **Välj från galleriet**. Neither is in Figma.
+  - *Rejected:* Mer (hidden there); a fifth tab (not worth it for one feature); the Hem screen (it exists only on the unmerged `hemskarm` branch).
+- **Support is checked before the camera permission.** A phone that can't run the image model sees **Skanningen stöds inte på den här enheten.** as soon as the page opens, with an explanation and only **Tillbaka** (Back), no **Försök igen**. *Why:* asking for the camera or offering a retry that can never succeed would waste the user's time.
+- **No Figma frame exists** for the scan screen, so its design follows Kamerakoll. The scan never ticks a step and never uses approval words; a test checks every phase for that.
+- **Open:** how accurate photos are against line drawings (not yet measured; the 75 % and 55 % thresholds are uncalibrated); the real speed on a phone; RAM and heat with the camera and the embedder running together. It needs the phone's on-device image model, so it does not run on the x86 emulator.
 
 ### Handover, privacy and security
 
@@ -246,12 +288,12 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 
 ## 6. Open questions and in-progress work
 
-- **Quota auto-switch (branch `fix-ai-auto-switch`): in progress, not yet tested or merged.** The plan, from Kalle on 2026-12-20:
-  - In **Automatiskt**, text questions go to Groq and questions with a photo go to Gemini.
-  - When that service's **daily limit** is used up, the question goes to Gemma on the phone, not to the other online service.
-  - The used-up state is remembered until it resets (Gemini at 08:00 UTC; Groq after the wait it names, otherwise 1 hour).
-  - With **Online-AI** forced, the app shows a quota message instead of switching. With **AI på telefonen** forced, it uses Gemma only.
-  - *Rejected:* "always switch to the next service", and "online services only".
+- **Quota auto-switch: merged to `main` on 2026-12-20** (`924f510`, `6041c22`); see "AI engines and switching" in section 4. Still unverified: the real 429 replies when a daily limit runs out.
+- **Skanna skyddsrummet (branch `Analays`): tested (unit, widget and screenshot tests), not yet verified on a phone, not merged.** See "Video and scan analysis" in section 4. Open:
+  - how accurate photo frames are against the library's line drawings (the Likhet score is uncalibrated);
+  - the real speed on a phone, flagship and mid-range;
+  - RAM and heat with the camera and the embedder running together;
+  - next rounds: a speed toggle, the Gemma assessment of frames, and Gemini's native video online.
 - **Stale lines in README and ISSUES: fixed on 2026-12-20.**
   - README §1 now names Groq and Gemini, the Dokument tab and the two languages; §3 says text search is keyword only; §7 and §8 list the real screens, modules and `flutter_edge_ai`; §11 names both keys.
   - ISSUES #1, #5, #6 and #12 have a "Later changed" note; the original text is kept.
