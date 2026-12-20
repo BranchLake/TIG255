@@ -101,9 +101,12 @@ void main() {
 
     expect(db.progress.isDone('sr15.tomning'), isTrue);
     expect(find.text('1 av 3 klara'), findsOneWidget);
-    final title = tester.widget<Text>(find.text(
-        'Töm skyddsrummet på det som hör till fredsanvändningen'));
-    expect(title.style?.decoration, TextDecoration.lineThrough);
+    // The style is animated through DefaultTextStyle: check the style
+    // that is actually painted.
+    final title = tester.widget<RichText>(find.descendant(
+        of: find.text('Töm skyddsrummet på det som hör till fredsanvändningen'),
+        matching: find.byType(RichText)));
+    expect(title.text.style?.decoration, TextDecoration.lineThrough);
 
     // 2.2b shows it ticked.
     await openStep(tester, 'sr15.tomning');

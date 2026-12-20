@@ -4,6 +4,7 @@ import '../../handover/handover.dart';
 import '../../language.dart';
 import '../../platform_features.dart';
 import '../../storage/storage.dart';
+import '../theme.dart';
 import 'handover_scope.dart';
 import 'qr_scanner.dart';
 
@@ -299,7 +300,7 @@ class _PreviewView extends StatelessWidget {
                   onPressed: onConfirm,
                   child: Text(tr('Ersätt min status', 'Replace my status')),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: buttonSpacing),
                 OutlinedButton(
                   onPressed: onCancel,
                   child: Text(tr('Avbryt', 'Cancel')),

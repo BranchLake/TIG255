@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../guide/step_list.dart';
 import '../../language.dart';
+import '../motion/animated_progress.dart';
+import '../motion/motion.dart';
+import '../motion/pop.dart';
+import '../motion/reduced_motion.dart';
 import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
 import '../state/model_status.dart';
@@ -57,11 +61,31 @@ class PhasePage extends StatelessWidget {
                 InfoBanner(noAiBanner),
                 const SizedBox(height: 12),
               ],
-              Text(
-                doneLabel(guide.doneCount(steps), steps.length),
-                style: theme.textTheme.titleSmall,
+              Row(
+                children: [
+                  Expanded(
+                    child: AnimatedCountText(
+                      doneLabel(guide.doneCount(steps), steps.length),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                  PhaseCompleteBadge(
+                    key: const ValueKey('phase-complete-badge'),
+                    complete: isPhaseComplete(guide, phase.id),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              ExcludeSemantics(
+                child: AnimatedProgressBar(
+                  value: steps.isEmpty
+                      ? 0
+                      : guide.doneCount(steps) / steps.length,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+              const SizedBox(height: 16),
               for (final note in notes) ...[
                 NoteCard(note: note, library: content.library),
                 const SizedBox(height: 8),
@@ -102,6 +126,18 @@ class _StepCard extends StatelessWidget {
     ));
   }
 
+  /// The title: struck through and dimmed when the step is done. Both
+  /// colours are explicit so the change can animate.
+  static TextStyle _titleStyle(ThemeData theme, bool done) {
+    final base = theme.textTheme.bodyLarge ?? const TextStyle();
+    final scheme = theme.colorScheme;
+    return base.copyWith(
+      color: done ? scheme.onSurfaceVariant : base.color ?? scheme.onSurface,
+      decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
+      decorationColor: scheme.onSurfaceVariant,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -118,11 +154,15 @@ class _StepCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Checkbox(
-                key: ValueKey('check-${step.id}'),
-                value: done,
-                semanticLabel: step.displayTitle,
-                onChanged: (v) => toggleStep(context, guide, step, v ?? false),
+              PopOnActivate(
+                active: done,
+                child: Checkbox(
+                  key: ValueKey('check-${step.id}'),
+                  value: done,
+                  semanticLabel: step.displayTitle,
+                  onChanged: (v) =>
+                      toggleStep(context, guide, step, v ?? false),
+                ),
               ),
               Expanded(
                 child: Padding(
@@ -130,15 +170,12 @@ class _StepCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        step.displayTitle,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          decoration:
-                              done ? TextDecoration.lineThrough : null,
-                          color: done
-                              ? theme.colorScheme.onSurfaceVariant
-                              : null,
-                        ),
+                      AnimatedDefaultTextStyle(
+                        key: ValueKey('title-${step.id}'),
+                        duration: motionDuration(context, Motion.tick),
+                        curve: Motion.enter,
+                        style: _titleStyle(theme, done),
+                        child: Text(step.displayTitle),
                       ),
                       DependsOnHint(
                           step: step, steps: content.steps, guide: guide),
