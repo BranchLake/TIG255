@@ -99,7 +99,7 @@ Open **Dokument** → **Mina dokument och bilder**. The scan's pictures are list
 
 In this picture, **Skanning: Ventilationsaggregat** is linked to **Steg: Montera ventilationsaggregatet och skyddsfiltret** (Step: Install the ventilation unit and the protective filter). The row above it, **Dörr mot trapphuset** (Door to the stairwell), is a photo added by hand.
 
-You can open, rename, re-link or delete them like any other photo (see [Documents](equipment.md)).
+You can open, rename, re-link or delete them like any other photo (see [Documents](documents.md)).
 
 ## If something goes wrong
 - **Skanningen stöds inte på den här enheten.** (The scan is not supported on this device.) Under it: "Den behöver en bildmodell som inte kan köras på den här telefonen. Guiden fungerar som vanligt utan skanningen." (It needs an image model that cannot run on this phone. The guide works as usual without the scan.) This phone can't run the image model, for example the x86 emulator. The app checks this as soon as the scan page opens, before it asks for the camera, so you are never asked for the camera or a download for nothing. There is no **Försök igen** here, because trying again would not help. Tap **Tillbaka** (Back) to leave. The rest of the app works as usual. To scan, use an ARM64 phone.

@@ -7,7 +7,8 @@ One guide per feature. UI texts are quoted exactly as they appear in the app (Sw
 - [Camera check](features/camera-check.md): compare a photo with the library's figures from a step.
 - [Scan the shelter](features/scan.md): film the shelter, see which of 22 equipment items look like the library's pictures (**Likhet**, a similarity, not a verdict), and get the best pictures saved in Dokument.
 - [Ask the sources](features/ask.md): ask a question and get a cited answer; tap Snabb or Grundlig to see what each answer mode means.
-- [Documents (Dokument)](features/equipment.md): the Dokument tab, with the official sources (Officiella källor) and your own photos and documents (Mina dokument och bilder), kept on the phone.
+- [Documents (Dokument)](features/documents.md): the Dokument tab, with the official sources (Officiella källor) and your own photos and documents (Mina dokument och bilder), kept on the phone; link a photo to a guide step with Koppla till steg.
+- [Reading a PDF](features/pdf-reader.md): read the official PDFs offline, drag the fast-scroll handle on the right edge, or tap Sida N av M to go straight to a page.
 - [QR handover](features/qr-handover.md): move your ticked steps to another phone.
 - [Choosing the AI mode](features/ai-mode.md): tap the AI chip or Mer → AI-läge to pick Automatiskt, Online-AI, AI på telefonen or Ingen AI.
 - [Settings (More)](features/settings.md): profile, QR rows, AI mode, Online-tjänst (Gemini or Groq, with a warning when the chosen one has no key), AI-minne (offline) (how much text the phone's AI holds at once), model status and library version.

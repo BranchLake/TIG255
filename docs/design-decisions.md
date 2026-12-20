@@ -129,7 +129,9 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 | 2026-12-16 | `wild-and-crazy` design rounds *(unmerged)* | `92fd963` … `92520f6` |
 | 2026-12-17 | Kamerakoll model fix, local AI on Windows, context compaction (all Tage), Snabb / Grundlig banner (a teammate) | `b2dbee4`, `19b467c`, `8b9482e`, `b0b42b6` |
 | 2026-12-20 | Quota auto-switch on `fix-ai-auto-switch`, merged to `main` by fast-forward, with this file and the spec fixes; commits now linked to Kalle's GitHub account | `924f510`, `6041c22` |
-| 2026-12-20 | Video and scan analysis (**Skanna skyddsrummet**) on branch `Analays`, three developers in parallel *(tested in unit, widget and screenshot tests; not yet verified on a phone; unmerged)* | — |
+| 2026-12-20 | Video and scan analysis (**Skanna skyddsrummet**) on branch `Analays`, three developers in parallel; tested in unit, widget and screenshot tests, then **verified by Kalle on his phone** | `a54eefd`, `34063b4` *(on `Analays`)* |
+| 2026-12-20 | Clearer **Koppla till steg** picker in Dokument, and the PDF reader's fast-scroll handle and **Gå till sida**, both on `Analays` *(passed by the tester)* | — |
+| 2026-12-20 | `Analays` (the scan, the step picker and the PDF reader) is being merged to `main` | — |
 
 ---
 
@@ -142,7 +144,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Machine setup in `CLAUDE.local.md`**, which is not committed. *Why:* the agent files hard-coded one machine. `27a1af6` *(unmerged)*, a teammate.
 - **Feature docs** in `docs/features/`, written in English and quoting the Swedish UI. `313e027`, Kalle.
 - **CI** runs analyze, tests and a debug APK on every PR and push. `8639e6e`, Kalle.
-- **Parallel developers with their own files and interfaces.** For the scan feature, three developers worked at once: one on the engine, one on the screen, one on the saver. Each owned its own files and coded against its own small interface, and one integration step joined the parts. *Why:* speed; at most 3 because the Mac has 8 GB of RAM. Branch `Analays` *(unmerged)*, Kalle, 2026-12-20.
+- **Parallel developers with their own files and interfaces.** For the scan feature, three developers worked at once: one on the engine, one on the screen, one on the saver. Each owned its own files and coded against its own small interface, and one integration step joined the parts. *Why:* speed; at most 3 because the Mac has 8 GB of RAM. Branch `Analays`, being merged to `main` on 2026-12-20, Kalle.
 
 ### Branches and merging
 
@@ -153,6 +155,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Commits are linked to Kalle's GitHub account through his GitHub noreply address**, which keeps his email private. *Why:* GitHub's email-privacy setting blocked pushes made with his personal email. From `924f510`, 2026-12-20.
 - **The AI's commits keep a "Co-Authored-By: Claude" line**, so it stays visible which commits the AI team wrote.
 - **Branch names are kept as Kalle writes them**, for example `Analays` for the scan work.
+- **The step picker and the PDF reader went on `Analays` too**, on top of the scan, instead of their own branches. The whole branch is being merged to `main` on 2026-12-20, after Kalle verified the scan on his phone. Kalle, 2026-12-20.
 
 ### Scope and spec
 
@@ -175,6 +178,10 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **The model card in Mer became actionable** (download, or pick the model file). *Why:* Kalle found it had low affordance, and there is no server to host the model. `1957028`, Kalle.
 - **Återställ guiden** (Reset the guide): a red button with a confirmation, which keeps the profile, photos and documents. `bdb658e`, a teammate.
 - **Snabb / Grundlig banner** on the Fråga page, closable and not saved. `b0b42b6`, a teammate.
+- **A clearer "Koppla till steg" picker** in **Dokument → Mina dokument och bilder**. *Why:* Kalle found that the options weren't visually distinct and didn't feel clickable, and that a tap gave no feedback. Now: the photo's menu has an icon per entry, with **Ta bort** in red below a line; the picker puts **Ingen koppling** ("Fotot hör inte till något steg") first, then a heading **Steg i guiden** and one row per step, each with an icon, a line between the rows and a round selector; the current link is highlighted; a tap closes the dialog and a SnackBar confirms **Kopplad till: …** or **Kopplingen togs bort**. Branch `Analays`, Kalle, 2026-12-20. User guide: [Documents](features/documents.md).
+- **A fast-scroll handle and "Gå till sida" in the PDF reader.** *Why:* Kalle: long PDFs (SK 16 has 176 pages) needed quick scrolling and a way to jump straight to a page, "like one of those sidebar things that the user can grab". Now: a handle on the right edge (**Snabbläddring**, on PDFs with 4 or more pages) that moves through the whole document in one drag, turns blue while held and shows a bubble **Sida N av M**; and a bottom bar with first page, **Sida N av M** (opens **Gå till sida**, with a number keyboard and checked input) and last page. A jump resets the zoom to the page width. Branch `Analays`, Kalle, 2026-12-20. User guide: [Reading a PDF](features/pdf-reader.md).
+  - It works around two problems in pdfx 2.11.1 on Android: its pinch viewer's `jumpToPage` goes to the page *after* the one asked for, so the app jumps with a zero-length `animateToPage` instead; and its page counter lags one scroll event behind, so the app reads the page from the visible pages.
+- **Figma was not checked for the step picker and the PDF reader.** *Why:* the Figma plan's limit on MCP calls had been reached. Both follow the Material conventions and the app's theme instead; neither has a Figma frame yet. 2026-12-20.
 - ***(Unmerged)* own design system** with light and low-glare dark themes, and a **Utseende** (Appearance) setting. `7892c62`, dark mode by Tage `06b1fcc`; on branch `new-gui-design`.
 - ***(Unmerged)* `wild-and-crazy`**: Kalle asked for "a complete new design, same features, high affordance", saying the AI could "hallucinate only on this branch". Four rounds: **Skyddsrumsskylt**, **Stigen**, **Översikt**, **Fasljus**. *Why it stays unmerged:* not recorded; [I] it is an exploration. Two teammate branches build on it: **Hem** as the opening screen (`558af9d`, branch `hemskarm`) and `stepbystepguide`.
 
@@ -229,7 +236,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 
 ### Video and scan analysis (Skanna skyddsrummet)
 
-**Tested (unit, widget and screenshot tests), not yet verified on a phone, not merged.** Branch `Analays`. Decided by Kalle on 2026-12-20. User guide: [Scan the shelter](features/scan.md). **Skanna skyddsrummet** (Scan the shelter) is a new feature next to Kamerakoll, not a change to it.
+**Tested (unit, widget and screenshot tests) and verified by Kalle on his phone on 2026-12-20.** Branch `Analays`, being merged to `main` on 2026-12-20. Decided by Kalle on 2026-12-20. User guide: [Scan the shelter](features/scan.md). **Skanna skyddsrummet** (Scan the shelter) is a new feature next to Kamerakoll, not a change to it.
 
 - **No video to the local LLM.** Gemma's 4 096-token context leaves room for about 3–4 images per call, so a clip doesn't fit, and it would be very slow and drain the battery. Instead the video is broken into frames, and phase 1 uses **embeddings only** (EmbeddingGemma, the same matcher as Kamerakoll). Kalle chose "stage 3, match frames".
   - *Rejected:* sending the whole video; the Gemma assessment of frames for now (a later phase). Gemini's native video understanding online is also a later phase.
@@ -254,7 +261,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
   - *Rejected:* Mer (hidden there); a fifth tab (not worth it for one feature); the Hem screen (it exists only on the unmerged `hemskarm` branch).
 - **Support is checked before the camera permission.** A phone that can't run the image model sees **Skanningen stöds inte på den här enheten.** as soon as the page opens, with an explanation and only **Tillbaka** (Back), no **Försök igen**. *Why:* asking for the camera or offering a retry that can never succeed would waste the user's time.
 - **No Figma frame exists** for the scan screen, so its design follows Kamerakoll. The scan never ticks a step and never uses approval words; a test checks every phase for that.
-- **Open:** how accurate photos are against line drawings (not yet measured; the 75 % and 55 % thresholds are uncalibrated); the real speed on a phone; RAM and heat with the camera and the embedder running together. It needs the phone's on-device image model, so it does not run on the x86 emulator.
+- **Open:** how accurate photos are against line drawings (not yet measured; the 75 % and 55 % thresholds are uncalibrated); the measured speed on a phone, flagship and mid-range; RAM and heat with the camera and the embedder running together. It needs the phone's on-device image model, so it does not run on the x86 emulator.
 
 ### Handover, privacy and security
 
@@ -266,6 +273,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 ### Platforms
 
 - **A Windows desktop build for testing**, with a paged PDF viewer (`6687185`, `122ad97`), and **local AI on Windows** (`19b467c`). macOS and Linux are off. All Tage. *Why:* [I] faster testing without a phone.
+  - The PDF reader's handle and page bar work with the paged viewer too (branch `Analays`, 2026-12-20). That path is covered by tests and the screenshot tests, but nobody has tried it by hand on Windows yet.
 
 ---
 
@@ -289,11 +297,15 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 ## 6. Open questions and in-progress work
 
 - **Quota auto-switch: merged to `main` on 2026-12-20** (`924f510`, `6041c22`); see "AI engines and switching" in section 4. Still unverified: the real 429 replies when a daily limit runs out.
-- **Skanna skyddsrummet (branch `Analays`): tested (unit, widget and screenshot tests), not yet verified on a phone, not merged.** See "Video and scan analysis" in section 4. Open:
+- **Skanna skyddsrummet (branch `Analays`): verified by Kalle on his phone on 2026-12-20; being merged to `main` on 2026-12-20.** See "Video and scan analysis" in section 4. Open:
   - how accurate photo frames are against the library's line drawings (the Likhet score is uncalibrated);
-  - the real speed on a phone, flagship and mid-range;
+  - the measured speed on a phone, flagship and mid-range;
   - RAM and heat with the camera and the embedder running together;
   - next rounds: a speed toggle, the Gemma assessment of frames, and Gemini's native video online.
+- **Step picker and PDF reader (branch `Analays`): passed by the tester on 2026-12-20; being merged to `main` on 2026-12-20.** See "UI, Figma and design" in section 4. Open:
+  - how dragging the handle feels on a long PDF on a real phone (only tested in widget and screenshot tests, where the pages are blank);
+  - the Windows paged viewer with the handle and the page bar, not yet checked by hand;
+  - Figma frames for both, not checked because the Figma MCP call limit was reached.
 - **Stale lines in README and ISSUES: fixed on 2026-12-20.**
   - README §1 now names Groq and Gemini, the Dokument tab and the two languages; §3 says text search is keyword only; §7 and §8 list the real screens, modules and `flutter_edge_ai`; §11 names both keys.
   - ISSUES #1, #5, #6 and #12 have a "Later changed" note; the original text is kept.
