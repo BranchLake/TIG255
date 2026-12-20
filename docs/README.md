@@ -6,10 +6,13 @@ One guide per feature. UI texts are quoted exactly as they appear in the app (Sw
 - [Guide](features/guide.md): phases, steps, sources, ticking steps, the AI detail steps and resetting all ticks.
 - [Camera check](features/camera-check.md): compare a photo with the library's figures from a step.
 - [Ask the sources](features/ask.md): ask a question and get a cited answer; tap Snabb or Grundlig to see what each answer mode means.
-- [Equipment](features/equipment.md): your own photos and documents, kept on the phone.
+- [Documents (Dokument)](features/equipment.md): the Dokument tab, with the official sources (Officiella källor) and your own photos and documents (Mina dokument och bilder), kept on the phone.
 - [QR handover](features/qr-handover.md): move your ticked steps to another phone.
 - [Choosing the AI mode](features/ai-mode.md): tap the AI chip or Mer → AI-läge to pick Automatiskt, Online-AI, AI på telefonen or Ingen AI.
 - [Settings (More)](features/settings.md): profile, QR rows, AI mode, Online-tjänst (Gemini or Groq, with a warning when the chosen one has no key), AI-minne (offline) (how much text the phone's AI holds at once), model status and library version.
+
+Background (not a feature guide):
+- [Design decisions](design-decisions.md): why the app works the way it does, from the grill-me session at the start to today, with what was rejected and what changed.
 
 Limits that apply across the app:
 - The on-device AI (Gemma) and Kamerakoll need an ARM64 phone. On other devices (such as the x86 emulator) they show **Stöds inte på den här enheten** (Not supported on this device).

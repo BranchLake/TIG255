@@ -1,0 +1,260 @@
+# Design decisions (Shelter / Skyddsrum 48h)
+
+## 1. Purpose and how to read it
+
+`README.md` is the spec: it says **what** the app does. This file records **why**: the choices made from the start of the project (2026-12-14) to 2026-12-20, what was rejected, and who pushed for each choice.
+
+- Commit hashes point to the change where a choice first appears. They are all on `main` unless marked *(unmerged)*.
+- **Who drove it:** Kalle is the project owner. Most of his commits were written by "the AI team" (Claude agents: teamlead, developer, tester, documenter) from his instructions. Tage and the other teammates committed their own work.
+- **[I]** marks a reason that is inferred and not written down anywhere.
+
+---
+
+## 2. The grill-me session (project start, before 2026-12-14)
+
+At the start, Kalle ran a **"grill-me" interview** as a claude.ai chat: an AI asked him hard questions in **6 rounds**, and each question came with the AI's own recommendation, which he could accept with "yes" or override. Between rounds the AI checked facts (fine-tuning, the 2026 rules, the models). It ended with a summary of the plan, Kalle's "yes, it matches", and the `README.md` and `ISSUES.md` (13 issues in build order) that became commit `06958c2` "Issues and readme" (2026-12-14).
+
+### The questions, round by round
+
+Kalle's answers are condensed; quotes are his words.
+
+**Round 1: who and what**
+- Target group (AI: private households) → **BRFs and other owners, such as landlords**.
+- Market and language (AI: Sweden, Swedish only) → "First MVP swedish and english only" (narrowed to Swedish in round 2).
+- Core job (AI: peacetime check, 48-hour guide later) → he answered about fine-tuning instead: "I want to finetune the model from official sources". Re-asked in round 3.
+- Offline AI (AI: cloud only, Gemma later) → **No:** online and offline in the MVP, switching automatically, with a setting.
+- Who builds it → "Me and a small group of people via github working together with claudes".
+- Privacy, legal position → strip GPS from photos and videos; "It's a selfaid, nothing official."
+- Success (AI: 20 shelters, ≥ 85 % accuracy, 50 % return) → only the accuracy target.
+
+**Fact check before round 2:** Gemini can't be fine-tuned through the Gemini API; Gemma 4 can, and runs on the phone. Fine-tuning on text doesn't teach photo recognition. The rules changed in 2026 (MCF is now the authority).
+
+**Round 2: agentic RAG.** Kalle added a requirement: **agentic RAG** over the official documents bundled in the app. The AI pushed back that a fully agentic loop is slow and unreliable on a 2B model, and proposed fixed step-to-source links plus agentic search only where it helps.
+- RAG only, no fine-tuning → yes, from sources "provided by us, not from the internet"; used for references, free questions and fix advice.
+- Fixed links + agentic search → yes, "but with safety guardrails that are strict, the main focus is to easier digest the source material for the users".
+- Search caps (offline 2, online 5) → add a user setting for maximum thinking.
+- A pre-indexed, versioned, bundled library, and hybrid search FTS5 + EmbeddingGemma 2 → yes.
+- Verified citations, else *"Hittade inget i källorna"* → yes: "A made-up reference is worse than no answer."
+- English answers → skip: "the MVP will only be swedish this run".
+
+**Round 3: scope**
+- Peacetime check or 48-hour guide → **only the 48-hour setup guide with checkmarks.**
+- Flutter + flutter_gemma, pilot customers, a *skyddsrumssakkunnig* labelling photos → yes.
+- Backend, organisations and roles, offline queue, subscription → all no: "one view to rule them all"; "this is a public service not a commercial product".
+- Six guardrails → all yes, except rule 4: **official documents may be data and instructions; users' photos and videos are data only.**
+- Four thinking levels → **two, Snabb and Grundlig.**
+- Users' own documents → yes, to describe their own equipment. Ingestion pipeline, RAG target, language files → not now.
+
+**Round 4: the guide**
+- Fixed step list from the documents → yes, but "the model might need to figure out what year's instructions it should reference".
+- Optional camera check, only the person ticks → yes; the guide never waits for the AI.
+- Online key (AI: the developer's own key) → **built into the app**: "it's only a proof of concept in this stage".
+- Status shared by QR code at shift handover → yes.
+- 48-hour countdown → **no**: "adding a clock could be stressful, better that the work is correct instead of rushed".
+- Residents' section; publisher, licence, WCAG → no.
+- Trust levels → yes; the library always wins, and the user's documents are labelled.
+- Equipment list → **no fixed list**; photos taken in the app come first.
+
+**Round 5: details**
+- Construction year → the user enters it; if unknown, the AI guesses the likeliest years "with respective accuracy".
+- Detail steps may be generated; camera matches library figures; document order and *Gör först* hints, no locking; Android first → yes.
+- Model only on ≥ 8 GB phones → **no**: warn on low RAM; "a slow model is better then nothing".
+
+**Round 6: final**
+- Year guess as **Hög / Medel / Låg** ranges with evidence, no percentages; AI detail steps marked, cited, never counted; background test-load → yes.
+- Several shelters per phone → **no, one shelter, one phone.**
+- Tabs Guide / Fråga källorna / Utrustning / Mer, plus *Gör appen redo* → yes, with **the camera in both the checklist and the questions**.
+- Build order and the PoC done criteria → yes.
+
+### Where Kalle overrode the AI's recommendation
+
+| AI recommended | Kalle chose |
+|---|---|
+| Private households | BRFs and landlords |
+| Cloud-only MVP, Gemma later | Online and offline, switching automatically |
+| Peacetime readiness check | The 48-hour setup guide |
+| Fine-tuning *(his own first idea)* | Agentic RAG; the AI showed fine-tuning wouldn't work |
+| Supabase backend | No backend |
+| Organisations and roles | One view for everyone |
+| Offline queue | None |
+| Subscription | A public service |
+| Four thinking levels | Two: Snabb and Grundlig |
+| The developer's own key | Key built into the app |
+| 48-hour countdown | No clock |
+| Separate residents' section | One group |
+| Several shelters per phone | One shelter, one phone |
+| AI only on ≥ 8 GB RAM | AI for everyone, with a warning |
+| Fixed equipment list | No list; own photos and documents |
+| All documents are data only | Official documents may instruct; user photos and videos are data only |
+
+### Decisions by area
+
+Why and Rejected come from the transcript. **[I]** marks the few reasons that are inferred.
+
+| Area | Decision | Why | Rejected |
+|---|---|---|---|
+| Purpose | A 48-hour setup guide with checkmarks for BRFs, landlords and the people using the shelter. | Make the sources easy to digest. | Private households; a peacetime check. |
+| Role | A self-check aid and public service; never "approved, compliant or safe". | "a selfaid, nothing official"; not commercial. | Subscription; publisher and licence questions. |
+| Scope | PoC: one shelter per phone, one view for everyone. | "one view to rule them all". | Organisations and roles; a residents' section; several shelters. |
+| Language | Swedish only for the MVP. | "the MVP will only be swedish this run". | English answers; language files *(changed later, see section 5)*. |
+| Knowledge | Agentic RAG over a closed, bundled, versioned library. | Sources "provided by us, not from the internet", offline. | Fine-tuning; web search; a fully agentic loop on a 2B model. |
+| Search | Hybrid FTS5 + EmbeddingGemma 2; fixed step links, agentic search for free questions, fix advice and detail steps. | The AI's hybrid proposal, accepted with strict guardrails. | Fully agentic search. |
+| Citations | Verified citations, else *"Hittade inget i källorna"*. | "A made-up reference is worse than no answer." | Trusting the model's citations. |
+| Guardrails | Six rules (README §4); trust levels with the library first. | Strict guardrails; users must see what came from their documents. | Treating official documents as data only. |
+| Thinking | Snabb and Grundlig. | Users pick how hard the AI thinks. | Four levels; fixed caps. |
+| Guide | Fixed steps in document order, *Gör först* hints, never locked; AI detail steps marked, cited, never counted; no clock. | The guide never waits for the AI; a clock "could be stressful". | A countdown. |
+| Year | User enters it; else Hög / Medel / Låg ranges with evidence. | No test data to calibrate percentages. | Percentages. |
+| AI | Online Gemini, offline Gemma 4 E2B, automatic switching, manual override. | Online and offline in the MVP. | Cloud only; an offline queue. |
+| Key | Built into the app. | "only a proof of concept". | Offline only; the developer's key; a backend. |
+| Model setup | Prompt the download on Wi-Fi, test-load in the background, warn on low RAM. | "a slow model is better then nothing". | A ≥ 8 GB RAM gate. |
+| Camera | Match library figures, the AI assesses, show the image, only the person ticks; in the guide and the questions. | Photos from the app are the top priority. | — |
+| Equipment | Optional page for own photos and documents. | Helps the AI recognise the user's equipment. | A fixed equipment list. |
+| Handover | QR code with status only. | Shift handover without a server. | A backend and sync. |
+| Privacy | Strip GPS from photos and videos. | Accepted as recommended. [I] Shelter locations are sensitive. | — |
+| Success | PoC done criteria; ≥ 85 % / ≥ 75 % accuracy as targets. | No test data yet. | 20 shelters, return rates, a RAG target. |
+
+---
+
+## 3. Timeline
+
+| Date | Milestone | Commits |
+|---|---|---|
+| 2026-12-04 | Repository created | `ef6b78e` |
+| 2026-12-10 | Tage's first prototype: app skeleton, AI chat, camera, model download | `d0e0551`, `5bbcdaa`, `6f96856`, `d443aa2` |
+| 2026-12-14 | Grill-me outcome: README and ISSUES | `06958c2` |
+| 2026-12-14 | Agent team, Figma, screenshot tests; SQLite and CI; official source PDFs added (Tage) | `14ab623`, `8639e6e`, `c009b5c` |
+| 2026-12-15 | Library and step list v2, Guide, agent core, Gemma, detail steps, year guess, QR, camera check, chat | `9cf82d9`, `25a9d50`, `d2b63eb`, `72f56a2`, `3524873`, `7597c86`, `c172d79` |
+| 2026-12-15 | Dokument tab, Gemma prompt budget, AI-minne, Gemini fallback (Tage), AI-mode picker (a teammate) | `c2b8867`, `000c3fa`, `956070e`, `4178598` |
+| 2026-12-16 | Groq (Tage), own thoughts and Idéläge, chat history and log, Online-tjänst, Återställ guiden, Windows build, Swedish + English (Tage) | `6222b1f`, `328bd2f`, `9809150`, `18758bb`, `bdb658e`, `6687185`, `93d3521` |
+| 2026-12-16 | `wild-and-crazy` design rounds *(unmerged)* | `92fd963` … `92520f6` |
+| 2026-12-17 | Kamerakoll model fix, local AI on Windows, context compaction (all Tage), Snabb / Grundlig banner (a teammate) | `b2dbee4`, `19b467c`, `8b9482e`, `b0b42b6` |
+| 2026-12-20 | Quota auto-switch on `fix-ai-auto-switch` *(in progress)* | — |
+
+---
+
+## 4. Decisions by area
+
+### Process and the agent team
+
+- **Four agents: teamlead, developer, tester, documenter.** The teamlead plans and runs at most 3 developers at once. The tester returns PASS or FAIL, with at most 3 rounds per slice. The documenter runs after a PASS. *Why:* Kalle asked for subagents and parallel developers; the cap of 3 is because the Mac has 8 GB of RAM. `14ab623`, Kalle.
+- **Screenshot tests instead of the emulator.** Every screen renders as a phone PNG in `flutter test screenshot_test`. A device is used only for native code. *Why:* the emulator takes 10+ minutes to boot on the 8 GB Intel Mac. *Rejected:* emulator-driven UI checks. `14ab623`, Kalle.
+- **Machine setup in `CLAUDE.local.md`**, which is not committed. *Why:* the agent files hard-coded one machine. `27a1af6` *(unmerged)*, a teammate.
+- **Feature docs** in `docs/features/`, written in English and quoting the Swedish UI. `313e027`, Kalle.
+- **CI** runs analyze, tests and a debug APK on every PR and push. `8639e6e`, Kalle.
+
+### Branches and merging
+
+- **One topic per branch, from `main`.** Some went through pull requests (#2–#4), others were merged directly.
+- **Merge `main` into the feature branch first**, and translate any new texts during that merge (`0877faf`, `debc365`).
+- **A branch goes to `main` only after Kalle has tested the APK on his own phone.** *Why:* a real phone over the emulator.
+- **Colleagues' branches are left alone** by the AI team.
+
+### Scope and spec
+
+- **The checklist comes from SR 15 and SK16** (step list v2), with a review document and a checksum test. `9cf82d9`, Kalle.
+- **The MCF web page "Utrustning för skyddsrum" is in the library** (version 2026.12.1). Web sources are cited without page numbers. `000c3fa`, Kalle.
+- **Unchanged since the grill-me session:** the six guardrails, the closed library, no backend, no clock, Android first, the 48-hour idea, and the PoC done criteria.
+
+### Language
+
+- **Swedish only** at first (`8d16139`), then **Swedish and English** (`93d3521`, `a8ffd76`, Tage).
+  - Every UI text goes through `tr('svenska', 'English')`. The language is chosen under **Mer → Språk** (More → Language), never from the phone's locale. Swedish is the default.
+  - **AI answers, prompts and source quotes stay Swedish** in both languages. *Why:* the sources are Swedish, and the citation check compares Swedish text.
+  - Guide steps carry `titleEn` / `textEn`. Numbers follow the language (`2,6 GB` / `2.6 GB`).
+  - Safety notices are translated only when shown (`debc365`), so the guardrail code still matches Swedish text.
+
+### UI, Figma and design
+
+- **Figma is the source of truth for screens; the README wins on product rules.** `14ab623`, Kalle. Kalle: "replace all the current code if needed, it was only a quick mockup."
+- **Utrustning became Dokument**, with two folders: **Officiella källor** (Official sources) and **Mina dokument och bilder** (My documents and pictures), plus an offline PDF reader. *Why:* users need the original documents next to their own files. `c2b8867`, `3e2db57`, Kalle.
+- **The model card in Mer became actionable** (download, or pick the model file). *Why:* Kalle found it had low affordance, and there is no server to host the model. `1957028`, Kalle.
+- **Återställ guiden** (Reset the guide): a red button with a confirmation, which keeps the profile, photos and documents. `bdb658e`, a teammate.
+- **Snabb / Grundlig banner** on the Fråga page, closable and not saved. `b0b42b6`, a teammate.
+- ***(Unmerged)* own design system** with light and low-glare dark themes, and a **Utseende** (Appearance) setting. `7892c62`, dark mode by Tage `06b1fcc`; on branch `new-gui-design`.
+- ***(Unmerged)* `wild-and-crazy`**: Kalle asked for "a complete new design, same features, high affordance", saying the AI could "hallucinate only on this branch". Four rounds: **Skyddsrumsskylt**, **Stigen**, **Översikt**, **Fasljus**. *Why it stays unmerged:* not recorded; [I] it is an exploration. Two teammate branches build on it: **Hem** as the opening screen (`558af9d`, branch `hemskarm`) and `stepbystepguide`.
+
+### Storage and the library
+
+- **SQLite with FTS5** for everything local. `8639e6e`, Kalle.
+- **A bundled, versioned library**, copied to app storage and read-only. Its version is stamped on answers and handovers. `25a9d50`, Kalle.
+- **Chat history** (schema v2): **Historik** with **Fäst/Lossa** (Pin/Unpin), rename and delete. Photos are deleted with their conversation. `9809150`, Kalle.
+
+### Knowledge, RAG and citations
+
+- **Agentic RAG over keyword search** (FTS5/BM25, section numbers like "7:41", Swedish suffix trimming). EmbeddingGemma is used for the figures, not for text search. `25a9d50`, `333093a`, `7597c86`, Kalle.
+- **Citation verifier:** only retrieved passages can be cited. `72f56a2`, Kalle.
+- **Verified, cited content beats the model's own "nothing found" label.** *Why:* trusting that label caused the 2026-12-16 bug where almost every question was refused. `328bd2f`, Kalle.
+- ***(Unmerged)* plain step-by-step answers**: the app asks back about the filter or valve type first. `9c5944a`, a teammate, branch `fraga-svar`.
+
+### Guardrails, own thoughts and Idéläge
+
+- **Two answer parts:** *"Ur källorna"* (From the sources) and *"AI:ns egna tankar"* (The AI's own thoughts), the latter in a separate box with a caveat. *Why:* uncited text used to be dropped silently. *Rejected:* dropping everything uncited. `328bd2f`, Kalle.
+- **Idéläge** (Idea mode): a switch, off by default and saved on the phone, that allows improvised solutions such as the damp-cloth door seal. Hard limits are in code: default deny on filters, valves, air intake, ventilation, the gas-tight door and the emergency exit; no combustion (with a carbon monoxide warning); no chemicals or electrical work. The tester failed it twice before it passed. `328bd2f`, Kalle.
+- **Structural questions are refused.** Drilling into a shelter wall is refused; drilling outside it is allowed. `333093a`, Kalle.
+
+### AI engines and switching
+
+- **Gemini over REST with a JSON schema.** `72f56a2`, Kalle.
+- **Gemini fallback:** on HTTP 5xx, retry once and then switch to `gemini-3.5-flash`; on a timeout, switch straight away; keep the fallback for 5 minutes. *Why:* `gemini-3.8-flash` often answered 503. `956070e`, Tage.
+- **Groq (`openai/gpt-oss-120b`) for text.** *Why:* Kalle asked for research on free APIs. No Groq model accepts images. `6222b1f`, Tage.
+- **Online-tjänst** (Online service): **Automatiskt / Gemini / Groq**. The saved choice is never changed silently, and a red warning shows if its key is missing. `18758bb`, a teammate.
+- **AI-läge picker** from the AI chip: unavailable choices are greyed out with a reason. Offline, Automatiskt never reports Online-AI. `4178598`, a teammate.
+
+### On-device Gemma budgets
+
+- **Gemma 4 E2B through `flutter_edge_ai` (LiteRT-LM).** The model is downloaded in the app or picked as a file. `3524873`, `1957028`, Kalle.
+- **AI-minne (offline)** (AI memory): Normalt 4 096 / Stort 8 192 tokens. Stort only on phones with 8 GB of RAM or more. `000c3fa`, Kalle.
+- **Size bounds:** the on-device answer schema stays within 85 % of the 1 024-token output cap. A prompt budget counts 2.5 characters per token. Errors have precise codes such as GEMMA-LÄNGD. *Why:* the answer JSON was being cut off, which showed only as a vague error. `9809150`, Kalle.
+- **Context compaction** at 100 / 70 / 45 %. The app learns from overflows and relaxes after 3 calm questions. `8b9482e`, `e59abe2`, Tage.
+
+### The camera check
+
+- **Visual comparison against library figures** (EmbeddingGemma, top-3 matches). The check never ticks a step. `7597c86`, Kalle.
+- **Bedöm med AI** (Assess with AI): sends the photo plus the best library figures and the user's own photos. The answer is cited, and the button is disabled with a reason when no AI is available. `3e2db57`, `d4b4328`, Kalle.
+- **The image model downloads in the foreground, one at a time.** *Why:* Samsung killed the background download at 2–3 %. `87d2f5f`, Kalle.
+- **Figures are embedded right after the download**, and the work resumes if interrupted. `c8635a0`, `c2e4618`, a teammate. A model-loading bug was fixed in `b2dbee4` (Tage).
+
+### Handover, privacy and security
+
+- **QR handover:** an `SR48H1` prefix, compressed with zlib and base64url. It holds library steps only, warns when versions differ, and applies atomically. `3a2c598`, `3524873`, Kalle.
+- **Photos are re-encoded from pixels**, which removes EXIF, GPS and XMP (longest side 2048 px). Documents are copied into app-private storage. `6b87a94`, Kalle.
+- **Felsökningslogg** (Troubleshooting log): a rotating, sanitized log, with no questions, answers or keys, that can be copied, shared or cleared. *Why:* *"AI-tjänsten svarade inte"* gave no clue about what had failed. `9809150`, Kalle.
+- **API keys** live in a git-ignored file that is passed in at build time. Keys in the PoC APK are an accepted risk (README §11), so the APK must not be shared. The log redacts anything that looks like a key.
+
+### Platforms
+
+- **A Windows desktop build for testing**, with a paged PDF viewer (`6687185`, `122ad97`), and **local AI on Windows** (`19b467c`). macOS and Linux are off. All Tage. *Why:* [I] faster testing without a phone.
+
+---
+
+## 5. What changed from the original spec
+
+| Original choice (2026-12-14) | Current choice | When | Why |
+|---|---|---|---|
+| Swedish only (in round 1 Kalle said "swedish and english", then narrowed the MVP to Swedish) | Swedish + English UI through `tr()`; AI answers and quotes stay Swedish | 2026-12-16, `93d3521` | Driven by Tage; English was in Kalle's first answer; [I] users who don't read Swedish |
+| Fine-tuning on the official sources (Kalle's first idea, round 1) | Agentic RAG, no fine-tuning | Grill-me round 2, before `06958c2` | Gemini can't be fine-tuned through its API, and text fine-tuning doesn't teach photo recognition |
+| Online AI = Gemini | Gemini + Groq, with an Online-tjänst setting | 2026-12-16, `6222b1f`, `18758bb` | Kalle asked for a free API; [I] Gemini was often overloaded |
+| Citation rule: uncited → nothing | *Ur källorna* + *AI:ns egna tankar* | 2026-12-16, `328bd2f` | Answers were refused or silently cut |
+| Guardrails only | Guardrails + opt-in Idéläge | 2026-12-16, `328bd2f` | [I] Practical stopgaps help in a crisis |
+| Utrustning page | Dokument tab (official PDFs + own files) | 2026-12-15/16, `c2b8867`, `3e2db57` | Users need the original documents offline |
+| Hybrid text search FTS5 + EmbeddingGemma 2 (accepted in grill-me round 2) | Keyword search only (FTS5/BM25) for text; EmbeddingGemma 2 only for matching figures | 2026-12-15 | Not recorded; [I] speed and model size on the phone |
+| `flutter_gemma` | `flutter_edge_ai` (LiteRT-LM) | 2026-12-15, `3524873` | Not recorded |
+| Android only | Android + Windows test build | 2026-12-16, `6687185` | Testing (Tage) |
+| One Gemini model | Gemini fallback model with a cooldown | 2026-12-15, `956070e` | Frequent 503 errors |
+
+---
+
+## 6. Open questions and in-progress work
+
+- **Quota auto-switch (branch `fix-ai-auto-switch`): in progress, not yet tested or merged.** The plan, from Kalle on 2026-12-20:
+  - In **Automatiskt**, text questions go to Groq and questions with a photo go to Gemini.
+  - When that service's **daily limit** is used up, the question goes to Gemma on the phone, not to the other online service.
+  - The used-up state is remembered until it resets (Gemini at 08:00 UTC; Groq after the wait it names, otherwise 1 hour).
+  - With **Online-AI** forced, the app shows a quota message instead of switching. With **AI på telefonen** forced, it uses Gemma only.
+  - *Rejected:* "always switch to the next service", and "online services only".
+- **Stale lines in README and ISSUES: fixed on 2026-12-20.**
+  - README §1 now names Groq and Gemini, the Dokument tab and the two languages; §3 says text search is keyword only; §7 and §8 list the real screens, modules and `flutter_edge_ai`; §11 names both keys.
+  - ISSUES #1, #5, #6 and #12 have a "Later changed" note; the original text is kept.
+  - `docs/README.md` now calls the tab Dokument.
+- **Unmerged design work:** `new-gui-design` (design system, dark mode, Utseende), `wild-and-crazy` and the teammate branches built on it (`hemskarm`, `stepbystepguide`), plus `fraga-svar` and `update-agent-machine-notes`. Nobody has decided whether they will be merged.
+- **Still open from the start:** the field test (issue 13), the ≥ 85 % / ≥ 75 % accuracy targets, and the pilot BRFs and *skyddsrumssakkunnig*.
