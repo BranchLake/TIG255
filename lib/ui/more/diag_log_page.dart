@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../diagnostics/diag_log.dart';
 import '../../language.dart';
+import '../theme.dart';
 
 /// Opens the Android share sheet with [text] as a .txt file.
 typedef LogSharer = Future<void> Function(String text, String fileName);
@@ -111,6 +112,8 @@ class _DiagLogPageState extends State<DiagLogPage> {
             'Everything in the troubleshooting log is removed.',
           ),
         ),
+        // The theme makes the buttons full width, so they stack.
+        actionsOverflowButtonSpacing: buttonSpacing,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -145,8 +148,8 @@ class _DiagLogPageState extends State<DiagLogPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: buttonSpacing,
+              runSpacing: buttonSpacing,
               children: [
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: _buttonSize),
@@ -169,7 +172,7 @@ class _DiagLogPageState extends State<DiagLogPage> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: buttonSpacing),
           const Divider(height: 1),
           Expanded(
             child: lines == null

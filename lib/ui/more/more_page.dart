@@ -10,7 +10,9 @@ import '../handover/scan_qr_page.dart';
 import '../handover/show_qr_page.dart';
 import '../state/app_scope.dart';
 import '../format.dart';
+import '../motion/animated_progress.dart';
 import '../state/model_status.dart';
+import '../theme.dart';
 import '../widgets/ai_mode_picker.dart';
 import '../widgets/storage_warning_banner.dart';
 import 'diag_log_page.dart';
@@ -433,7 +435,7 @@ class _ModelCard extends StatelessWidget {
               ),
               if (phase == ModelPhase.downloading) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: status.progress / 100),
+                AnimatedProgressBar(value: status.progress / 100),
                 const SizedBox(height: 4),
                 Text(
                   formatPercent(status.progress),
@@ -463,7 +465,7 @@ class _ModelCard extends StatelessWidget {
                     ),
                   ),
                 if (wrongFile) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: buttonSpacing),
                   OutlinedButton(
                     onPressed: model.download,
                     child: Text(
@@ -474,7 +476,7 @@ class _ModelCard extends StatelessWidget {
                     ),
                   ),
                 ] else if (model.canInstallFromFile) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: buttonSpacing),
                   OutlinedButton(
                     onPressed: model.installFromFile,
                     child: Text(

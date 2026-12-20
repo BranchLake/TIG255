@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../language.dart';
 import '../format.dart';
+import '../motion/animated_progress.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
 import '../widgets/info_banner.dart';
@@ -184,7 +185,7 @@ class _DownloadPanel extends StatelessWidget {
               ),
               if (progress != null) ...[
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: progress),
+                AnimatedProgressBar(value: progress),
               ],
             ],
           ),

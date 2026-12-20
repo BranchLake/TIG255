@@ -132,6 +132,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 | 2026-12-20 | Video and scan analysis (**Skanna skyddsrummet**) on branch `Analays`, three developers in parallel; tested in unit, widget and screenshot tests, then **verified by Kalle on his phone** | `a54eefd`, `34063b4` *(on `Analays`)* |
 | 2026-12-20 | Clearer **Koppla till steg** picker in Dokument, and the PDF reader's fast-scroll handle and **Gå till sida**, both on `Analays` *(passed by the tester)* | — |
 | 2026-12-20 | `Analays` (the scan, the step picker and the PDF reader) is being merged to `main` | — |
+| 2026-12-20 | GUI polish on `gui-polish`: motion and haptics when ticking steps, a phase-complete moment, gliding progress bars, 12 dp between buttons, the AI chip's ripple *(passed by the tester)* | — |
 
 ---
 
@@ -184,6 +185,36 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 - **Figma was not checked for the step picker and the PDF reader.** *Why:* the Figma plan's limit on MCP calls had been reached. Both follow the Material conventions and the app's theme instead; neither has a Figma frame yet. 2026-12-20.
 - ***(Unmerged)* own design system** with light and low-glare dark themes, and a **Utseende** (Appearance) setting. `7892c62`, dark mode by Tage `06b1fcc`; on branch `new-gui-design`.
 - ***(Unmerged)* `wild-and-crazy`**: Kalle asked for "a complete new design, same features, high affordance", saying the AI could "hallucinate only on this branch". Four rounds: **Skyddsrumsskylt**, **Stigen**, **Översikt**, **Fasljus**. *Why it stays unmerged:* not recorded; [I] it is an exploration. Two teammate branches build on it: **Hem** as the opening screen (`558af9d`, branch `hemskarm`) and `stepbystepguide`.
+
+### GUI polish: motion, button spacing and the AI chip
+
+Branch `gui-polish`, from `main`, 2026-12-20, Kalle. Passed by the tester; not yet tried on a phone.
+
+- **The complaint.** Kalle: the GUI "feels static and unresponsive, not so satisfying". An audit found exactly **one animation and one haptic in the whole app**, both in the PDF reader's fast-scroll handle. Real jank was minor: the sqlite reads run synchronously on the UI isolate. That is noted, not fixed.
+- **Two skills, installed and used:**
+  - `wondelai/skills@microinteractions`: design guidance on triggers, feedback and "signature moments".
+  - `MADTeacher/mad-agents-skills@flutter-animations`: implementation patterns, the controller lifecycle, and reduced motion.
+  - They live in `.agents/skills/`, are linked from `.claude/skills/`, and are recorded in `skills-lock.json`. Both were read before use. They give guidance only; no scripts from them run.
+  - The official Flutter skill (`flutter/agent-plugins@flutter-animation`) was listed in the registry but no longer exists in Flutter's repo, so the MADTeacher one replaced it.
+- **A shared motion toolkit** in `lib/ui/motion/`: one set of durations and curves (`motion.dart`), reduced motion (`reduced_motion.dart`), haptics (`haptics.dart`), a gliding progress bar and count (`animated_progress.dart`), and a scale pop (`pop.dart`). *Why:* one rhythm for the whole app, instead of a new duration per screen.
+- **Ticking a guide step** gives a light selection haptic. The checkbox pops to 1.2× (200 ms), the title fades to grey and gets its strikethrough halfway through, and the **N av M klara** count and the phase's progress bar glide to the new value (the bar takes 350 ms, easeOutCubic).
+- **Unticking is quiet:** no haptic, no message.
+- **Ticking the last step of a phase** is the one bigger moment: a medium haptic instead, a SnackBar **Fasen är klar. Alla steg är bockade.** ("Phase complete. All steps are ticked.", 3 s) and a check badge that pops in (400 ms, with a small overshoot). It fires only when the phase *becomes* complete, never when a complete phase is reopened. The message says only that the steps are ticked, never that the shelter is ready or approved (the guardrails).
+- **Feedback stays proportionate.** *Why:* the microinteractions guidance: a small tick for a small action, a bigger moment only for a finished phase, and nothing for undoing.
+- **All progress bars glide:** the guide, the phase page, the model download (in set-up and in Mer), Skanna and Kamerakoll.
+- **The phone's "remove animations" setting** (Android: *Ta bort animationer*) makes every change instant. The haptics stay; they follow the phone's own vibration setting.
+- **Button spacing.** Kalle saw buttons touching: in **Dokument → Mina dokument och bilder**, **Ta foto**, **Välj från galleriet** and **Skanna** had their outlines on the same pixel line. *Cause:* the theme makes buttons full width, so they stack, and the `Wrap`s and dialogs had no run spacing. *Fix:* one shared `buttonSpacing = 12` dp in `lib/ui/theme.dart`, used in Mina dokument (the buttons and its dialogs), the Historik dialogs, Felsökningslogg, the **Skanna QR-kod** preview, **Gissa byggåret**, Kamerakoll (**Ta foto** / **Välj bild**), the AI model card in Mer, and Skanna (**Skanna igen** / **Klar**). A screenshot test checks the gaps, also at 360 dp with text scale 1.5.
+- **The AI chip's ripple.** An outer `GestureDetector` swallowed the tap, so the chip showed no ripple. Now one `InkWell` covers the whole 48 dp strip, the ripple is clipped to the chip's outline, and a tap gives a selection haptic. Taps from a screen reader don't vibrate.
+- **Kamerakoll's GUI may change again.** The earlier freeze on Kamerakoll only applied while the Skanna feature was being built (Kalle: he didn't want the two to clash). Now its GUI may change; its logic stays the same.
+- **Tage's `new-gui-design` was deliberately not merged** into this work. Kalle expects it not to reach `main`, so the polish was built on `main`.
+- **Not in Figma:** the progress bar and the check badge on the phase page. The Figma MCP call limit had been reached, so they follow Material and the app's theme.
+- **Only a phone can judge** the strength of the haptics and how smooth the motion feels.
+- **Not yet done** (the next rounds from the audit):
+  - page and tab transitions;
+  - motion in the chat: answers sliding in, typing dots, a busy state on the send button;
+  - skeleton loading;
+  - success feedback after a QR handover;
+  - the synchronous sqlite reads (jank).
 
 ### Storage and the library
 
@@ -310,5 +341,8 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
   - README §1 now names Groq and Gemini, the Dokument tab and the two languages; §3 says text search is keyword only; §7 and §8 list the real screens, modules and `flutter_edge_ai`; §11 names both keys.
   - ISSUES #1, #5, #6 and #12 have a "Later changed" note; the original text is kept.
   - `docs/README.md` now calls the tab Dokument.
+- **GUI polish (branch `gui-polish`): passed by the tester on 2026-12-20.** See "GUI polish" in section 4. Open:
+  - the haptic strength and the smoothness of the motion, which only a phone can judge;
+  - the next rounds: page and tab transitions, chat motion, skeleton loading, QR handover success feedback, the synchronous sqlite reads.
 - **Unmerged design work:** `new-gui-design` (design system, dark mode, Utseende), `wild-and-crazy` and the teammate branches built on it (`hemskarm`, `stepbystepguide`), plus `fraga-svar` and `update-agent-machine-notes`. Nobody has decided whether they will be merged.
 - **Still open from the start:** the field test (issue 13), the ≥ 85 % / ≥ 75 % accuracy targets, and the pilot BRFs and *skyddsrumssakkunnig*.

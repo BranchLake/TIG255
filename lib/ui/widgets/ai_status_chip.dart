@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../ai/ai_mode_settings.dart';
 import '../../language.dart';
+import '../motion/haptics.dart';
 import '../state/app_scope.dart';
 import '../state/model_status.dart';
 import 'ai_mode_picker.dart';
@@ -90,26 +91,30 @@ class AiStatusChip extends StatelessWidget {
 
     void open() => AiModePicker.show(context);
 
+    // A tap anywhere in the touch target: a light tick, then the picker.
+    void tap() {
+      Haptics.selection();
+      open();
+    }
+
     final Widget chip = compact
         ? Tooltip(
             message: text,
             child: SizedBox.square(
               dimension: tapTarget,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: open,
-                child: Center(
-                  child: Container(
-                    width: compactWidth,
-                    height: compactWidth,
-                    decoration: ShapeDecoration(
-                      shape: CircleBorder(
-                        side: BorderSide(color: scheme.outline),
-                      ),
+              child: _TapStrip(
+                shape: const CircleBorder(),
+                onTap: tap,
+                chip: Container(
+                  width: compactWidth,
+                  height: compactWidth,
+                  decoration: ShapeDecoration(
+                    shape: CircleBorder(
+                      side: BorderSide(color: scheme.outline),
                     ),
-                    alignment: Alignment.center,
-                    child: dotBox,
                   ),
+                  alignment: Alignment.center,
+                  child: dotBox,
                 ),
               ),
             ),
@@ -118,31 +123,22 @@ class AiStatusChip extends StatelessWidget {
             maxScaleFactor: maxLabelScale,
             // The whole 48 dp high strip around the chip takes the tap;
             // the ripple stays inside the chip.
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: open,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: tapTarget),
-                child: Center(
-                  widthFactor: 1,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      customBorder: const StadiumBorder(),
-                      onTap: open,
-                      child: Chip(
-                        avatar: dotBox,
-                        label: Text(text),
-                        labelStyle: Theme.of(context).textTheme.labelMedium,
-                        shape: const StadiumBorder(),
-                        side: BorderSide(color: scheme.outline),
-                        // See-through, so the InkWell's ripple shows.
-                        backgroundColor: Colors.transparent,
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                  ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: tapTarget),
+              child: _TapStrip(
+                shape: const StadiumBorder(),
+                widthFactor: 1,
+                onTap: tap,
+                chip: Chip(
+                  avatar: dotBox,
+                  label: Text(text),
+                  labelStyle: Theme.of(context).textTheme.labelMedium,
+                  shape: const StadiumBorder(),
+                  side: BorderSide(color: scheme.outline),
+                  // See-through, so the ripple shows.
+                  backgroundColor: Colors.transparent,
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
             ),
@@ -156,4 +152,69 @@ class AiStatusChip extends StatelessWidget {
       child: chip,
     );
   }
+}
+
+/// The chip's touch target: one [InkWell] fills it, so a tap anywhere in
+/// it gives a ripple and opens the picker once. The ripple and the press
+/// highlight are clipped to [shape] around [chip], not to the whole
+/// target.
+class _TapStrip extends StatefulWidget {
+  const _TapStrip({
+    required this.shape,
+    required this.onTap,
+    required this.chip,
+    this.widthFactor,
+  });
+
+  final ShapeBorder shape;
+  final VoidCallback onTap;
+  final Widget chip;
+
+  /// Passed to the [Center] around [chip].
+  final double? widthFactor;
+
+  @override
+  State<_TapStrip> createState() => _TapStripState();
+}
+
+class _TapStripState extends State<_TapStrip> {
+  final _chipKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: _ChipInkWell(
+          chipKey: _chipKey,
+          customBorder: widget.shape,
+          onTap: widget.onTap,
+          child: Center(
+            widthFactor: widget.widthFactor,
+            child: KeyedSubtree(key: _chipKey, child: widget.chip),
+          ),
+        ),
+      );
+}
+
+/// An [InkWell] whose ink is drawn over the chip only, as
+/// [NavigationBar] does for its indicator.
+class _ChipInkWell extends InkWell {
+  const _ChipInkWell({
+    required this.chipKey,
+    super.customBorder,
+    super.onTap,
+    super.child,
+  });
+
+  final GlobalKey chipKey;
+
+  @override
+  RectCallback? getRectCallback(RenderBox referenceBox) => () {
+        final chipBox = chipKey.currentContext?.findRenderObject();
+        if (chipBox is! RenderBox || !chipBox.hasSize) {
+          return Offset.zero & referenceBox.size;
+        }
+        final topLeft =
+            referenceBox.globalToLocal(chipBox.localToGlobal(Offset.zero));
+        return topLeft & chipBox.size;
+      };
 }

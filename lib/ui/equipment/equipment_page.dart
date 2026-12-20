@@ -7,6 +7,7 @@ import '../../equipment/equipment_pickers.dart';
 import '../../language.dart';
 import '../../storage/storage.dart';
 import '../scan/scan_session_controller.dart';
+import '../theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_banner.dart';
 import 'step_link_picker.dart';
@@ -59,7 +60,7 @@ class _Body extends StatelessWidget {
         else
           for (final p in photos) _PhotoTile(c!, p),
         if (c != null)
-          Wrap(spacing: 8, children: [
+          Wrap(spacing: buttonSpacing, runSpacing: buttonSpacing, children: [
             OutlinedButton.icon(
               key: const ValueKey('add-camera'),
               onPressed: () => c!.addPhoto(PhotoSource.camera),
@@ -307,6 +308,8 @@ Future<bool> _confirmDelete(BuildContext context, String name) async {
       title: Text(tr('Ta bort?', 'Delete?')),
       content: Text(tr('Vill du ta bort "$name"? Det går inte att ångra.',
           'Do you want to delete "$name"? This cannot be undone.')),
+      // The theme makes the buttons full width, so they stack.
+      actionsOverflowButtonSpacing: buttonSpacing,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -333,6 +336,8 @@ Future<String?> _askText(BuildContext context, String title, String initial) {
         autofocus: true,
         decoration: InputDecoration(labelText: tr('Namn', 'Name')),
       ),
+      // The theme makes the buttons full width, so they stack.
+      actionsOverflowButtonSpacing: buttonSpacing,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),

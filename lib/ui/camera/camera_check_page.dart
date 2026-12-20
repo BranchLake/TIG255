@@ -19,7 +19,9 @@ import '../widgets/ai_status_chip.dart';
 import '../guide/guide_widgets.dart';
 import '../guide/library_lookup.dart';
 import '../guide/source_format.dart';
+import '../motion/animated_progress.dart';
 import '../widgets/source_chip.dart';
+import '../theme.dart';
 import 'camera_scope.dart';
 
 /// An embedder whose model can be downloaded from inside the app. The
@@ -272,7 +274,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                   'Downloading the model … $_percent %'),
               key: const ValueKey('camera-install-progress')),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: _percent / 100),
+          AnimatedProgressBar(value: _percent / 100),
         ];
       case _Phase.preparing:
         if (_prepareFailed) {
@@ -305,7 +307,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
                           'Preparing the library pictures … $percent %'),
                       key: const ValueKey('camera-prepare-progress')),
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(value: percent / 100),
+                  AnimatedProgressBar(value: percent / 100),
                   const SizedBox(height: 8),
                   Text(
                       tr(
@@ -390,7 +392,7 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
           icon: const Icon(Icons.photo_camera_outlined),
           label: Text(tr('Ta foto', 'Take photo')),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: buttonSpacing),
         OutlinedButton.icon(
           key: const ValueKey('camera-gallery'),
           onPressed: () => _pick(PhotoSource.gallery),

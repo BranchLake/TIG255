@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../language.dart';
 import '../format.dart';
+import '../motion/animated_progress.dart';
+import '../theme.dart';
 import 'scan_overlay.dart';
 import 'scan_view_state.dart';
 
@@ -218,7 +220,7 @@ class _ScanPageState extends State<ScanPage> {
           Text(tr('Laddar ner modellen … $p', 'Downloading the model … $p'),
               key: const ValueKey('scan-install-progress')),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: state.progress.clamp(0, 100) / 100),
+          AnimatedProgressBar(value: state.progress.clamp(0, 100) / 100),
         ];
       case ScanPhase.preparing:
         final p = formatPercent(state.progress.clamp(0, 100));
@@ -228,7 +230,7 @@ class _ScanPageState extends State<ScanPage> {
                   'Preparing the library pictures … $p'),
               key: const ValueKey('scan-prepare-progress')),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: state.progress.clamp(0, 100) / 100),
+          AnimatedProgressBar(value: state.progress.clamp(0, 100) / 100),
           const SizedBox(height: 8),
           Text(
               tr(
@@ -354,7 +356,7 @@ class _ScanPageState extends State<ScanPage> {
         icon: const Icon(Icons.videocam_outlined),
         label: Text(tr('Skanna igen', 'Scan again')),
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: buttonSpacing),
       OutlinedButton(
         key: const ValueKey('scan-done'),
         onPressed: () => Navigator.of(context).maybePop(),
