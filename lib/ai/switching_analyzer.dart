@@ -91,6 +91,10 @@ class ConnectivityNetworkProbe implements NetworkProbe {
 /// [Analyzer] that picks the online AI when online and Gemma when offline, and
 /// falls back to the other engine once when the chosen one fails with a
 /// network error. Each answer carries a notice saying who answered.
+///
+/// In AI-läge Automatiskt, a question whose online service has used up its
+/// daily limit goes to Gemma, and so does a question that hits the limit
+/// (see [RoutingEngine]); the answer says so ([quotaToDeviceNotice]).
 class SwitchingAnalyzer implements Analyzer {
   SwitchingAnalyzer({
     required this.online,
@@ -127,6 +131,12 @@ class SwitchingAnalyzer implements Analyzer {
   static String get fellBackToDeviceNotice => tr(
     'Svar från AI på telefonen (offline). Online-AI kunde inte nås.',
     'Answer from AI on the phone (offline). Online AI could not be reached.',
+  );
+
+  /// Gemma answered because the online service's daily limit is used up.
+  static String get quotaToDeviceNotice => tr(
+    'Svar från AI på telefonen. Online-AI:s dagskvot är slut.',
+    "Answer from AI on the phone. The online AI's daily quota is used up.",
   );
   static String get fellBackToOnlineNotice => tr(
     'Svar från online-AI. AI på telefonen kunde inte svara.',
@@ -227,10 +237,26 @@ class SwitchingAnalyzer implements Analyzer {
     }
   }
 
+  /// Whether the online service a question with or without [photos] needs
+  /// has used up its daily limit. Never throws.
+  Future<bool> _onlineUsedUp({required bool photos}) async {
+    try {
+      final a = online;
+      final engine = a is AgentAnalyzer ? a.engine : null;
+      return engine is RoutingEngine && await engine.usedUp(photos: photos);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// The engines that can answer now, in order, with the Swedish reason
   /// to show when there is none. Online-AI needs the internet: the online
   /// engines' own check only looks at the key, so the probe decides (README §5).
-  Future<_Check> _check() async {
+  ///
+  /// In Automatiskt, when the online service a question with or without
+  /// [photos] needs has used up its daily limit, only the phone is offered
+  /// ([_Check.quota]); without it, the quota message is the reason.
+  Future<_Check> _check({bool photos = false}) async {
     final pref = preference.value;
     if (pref == AiModePreference.none) {
       return _Check([], aiOffText, AiErrorKind.notConfigured);
@@ -254,6 +280,18 @@ class SwitchingAnalyzer implements Analyzer {
       } else {
         firstReason ??= reason;
       }
+    }
+    if (pref == AiModePreference.auto &&
+        usable.isNotEmpty &&
+        usable.first.mode == AiMode.online &&
+        await _onlineUsedUp(photos: photos)) {
+      final rest = usable.skip(1).toList();
+      return _Check(
+        rest,
+        const AiException(AiErrorKind.quotaExhausted).message,
+        AiErrorKind.quotaExhausted,
+        quota: true,
+      );
     }
     return switch (pref) {
       AiModePreference.onlineOnly when !isOnline => _Check(
@@ -320,8 +358,19 @@ class SwitchingAnalyzer implements Analyzer {
 
   @override
   Future<AgentAnswer> ask(AskRequest request) async {
-    final check = await _check();
+    final photos = request.photos.isNotEmpty;
+    final check = await _check(photos: photos);
     final usable = check.usable;
+    if (check.quota) {
+      DiagLog.instance.warn(
+        'AI',
+        usable.isEmpty
+            ? 'Online-AI:s dagskvot är slut och AI på telefonen kan inte '
+                  'svara (bild: ${photos ? 'ja' : 'nej'})'
+            : 'Online-AI:s dagskvot är slut: AI på telefonen svarar '
+                  '(bild: ${photos ? 'ja' : 'nej'})',
+      );
+    }
     if (usable.isEmpty) {
       _mode.value = AiMode.none;
       throw AiUnavailableException(check.kind, check.reason);
@@ -334,7 +383,10 @@ class SwitchingAnalyzer implements Analyzer {
           'möjliga ${usable.map((c) => c.mode.name).join(', ')})',
     );
     try {
-      return _stamp(await _run(first, request), first.mode, fellBack: false);
+      final answer = await _run(first, request);
+      return check.quota
+          ? answer.withNotices([quotaToDeviceNotice])
+          : _stamp(answer, first.mode, fellBack: false);
     } on AiException catch (e) {
       // One fallback, only for network-like failures, only in auto mode.
       // Auto offers the phone after online, never the other way round, so
@@ -346,13 +398,20 @@ class SwitchingAnalyzer implements Analyzer {
       }
       final second = usable[1];
       _mode.value = second.mode;
+      final quota = e.kind == AiErrorKind.quotaExhausted;
       DiagLog.instance.warn(
         'AI',
-        'Byter från ${first.mode.name} till ${second.mode.name} efter '
-            '${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}',
+        quota
+            ? 'Online-AI:s dagskvot är slut: AI på telefonen svarar '
+                  '(bild: ${photos ? 'ja' : 'nej'})'
+            : 'Byter från ${first.mode.name} till ${second.mode.name} efter '
+                  '${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}',
       );
       try {
-        return _stamp(await _run(second, request), second.mode, fellBack: true);
+        final answer = await _run(second, request);
+        return quota
+            ? answer.withNotices([quotaToDeviceNotice])
+            : _stamp(answer, second.mode, fellBack: true);
       } on AiException catch (f) {
         // A fallback that could not even start says less than the first
         // engine's own failure.
@@ -398,13 +457,17 @@ class AiUnavailableException extends AiException {
 }
 
 class _Check {
-  const _Check(this.usable, this.reason, this.kind);
+  const _Check(this.usable, this.reason, this.kind, {this.quota = false});
 
   final List<_Candidate> usable;
 
   /// Why [usable] is empty, in Swedish.
   final String reason;
   final AiErrorKind kind;
+
+  /// The online service the question needs has used up its daily limit,
+  /// so [usable] holds the phone only (or nothing).
+  final bool quota;
 }
 
 class _Candidate {

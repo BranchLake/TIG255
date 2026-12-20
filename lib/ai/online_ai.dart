@@ -10,6 +10,9 @@ import 'gemini/gemini_config.dart';
 import 'gemini/gemini_engine.dart';
 import 'groq/groq_config.dart';
 import 'groq/groq_engine.dart';
+import 'quota_tracker.dart';
+
+export 'quota_tracker.dart' show OnlineService, QuotaTracker, QuotaStore;
 
 /// Which service answers online. The user's choice in Mer → Online-tjänst.
 enum OnlineAiChoice {
@@ -166,8 +169,13 @@ class _FileStore implements OnlineAiStore {
 /// - In [OnlineAiChoice.auto], a text turn goes to Groq, and to Gemini
 ///   when Groq is rate limited, down or too slow. Gemini then gets Groq's
 ///   earlier tool calls rebuilt (see `GeminiEngine`).
+/// - A service that hits its daily limit ([AiErrorKind.quotaExhausted]) is
+///   marked in [quota] and skipped until it resets: a turn that needs it
+///   fails at once with [AiErrorKind.quotaExhausted], without a request,
+///   and never goes to the other service. `SwitchingAnalyzer` then lets
+///   the phone answer (AI-läge Automatiskt only).
 class RoutingEngine implements ChatEngine {
-  RoutingEngine({this.gemini, this.groq, this.settingsOverride});
+  RoutingEngine({this.gemini, this.groq, this.settingsOverride, this._quota});
 
   /// Null when this build has no key for it.
   final ChatEngine? gemini;
@@ -176,27 +184,68 @@ class RoutingEngine implements ChatEngine {
   /// Replaces [OnlineAiSettings.instance]. For tests.
   final OnlineAiSettings? settingsOverride;
 
+  final QuotaTracker? _quota;
+
+  /// Which service has used up its daily limit. [QuotaTracker.instance]
+  /// unless one was given (tests).
+  QuotaTracker get quota => _quota ?? QuotaTracker.instance;
+
   OnlineAiSettings get settings =>
       settingsOverride ?? OnlineAiSettings.instance;
+
+  static bool _hasPhotos(EngineConversation conversation) =>
+      conversation.messages.any((m) => m is UserMessage && m.photos.isNotEmpty);
+
+  /// The engine a question with or without [photos] needs: the first one
+  /// [route] tries.
+  ChatEngine? _primary({required bool photos}) =>
+      switch (settings.choice.value) {
+        OnlineAiChoice.gemini => gemini,
+        OnlineAiChoice.groq => groq,
+        // Groq can't read the photo, so it is only a last resort to say so.
+        OnlineAiChoice.auto when photos => gemini ?? groq,
+        OnlineAiChoice.auto => groq ?? gemini,
+      };
+
+  OnlineService? _service(ChatEngine e) => identical(e, gemini)
+      ? OnlineService.gemini
+      : identical(e, groq)
+      ? OnlineService.groq
+      : null;
+
+  bool _usedUp(ChatEngine e) {
+    final s = _service(e);
+    return s != null && quota.isUsedUp(s);
+  }
+
+  /// Whether the service a question with or without [photos] needs has
+  /// used up its daily limit. Never throws. The saved state is read once at
+  /// app start (`main`, [QuotaTracker.load]); this never waits for files.
+  Future<bool> usedUp({required bool photos}) async {
+    try {
+      final p = _primary(photos: photos);
+      return p != null && _usedUp(p);
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// The engines to try for [conversation], in order.
   @visibleForTesting
   List<ChatEngine> route(EngineConversation conversation) {
-    final photos = conversation.messages.any(
-      (m) => m is UserMessage && m.photos.isNotEmpty,
-    );
-    return switch (settings.choice.value) {
-      OnlineAiChoice.gemini => [?gemini],
-      OnlineAiChoice.groq => [?groq],
-      // Groq can't read the photo, so it is only a last resort to say so.
-      OnlineAiChoice.auto when photos => [gemini ?? groq].nonNulls.toList(),
-      OnlineAiChoice.auto => [?groq, ?gemini],
-    };
+    final photos = _hasPhotos(conversation);
+    final primary = _primary(photos: photos);
+    return [
+      ?primary,
+      if (settings.choice.value == OnlineAiChoice.auto &&
+          !photos &&
+          identical(primary, groq))
+        ?gemini,
+    ];
   }
 
   static bool _tryNext(AiException e) => switch (e.kind) {
     AiErrorKind.rateLimited ||
-    AiErrorKind.quotaExhausted ||
     AiErrorKind.modelUnavailable ||
     AiErrorKind.serviceError ||
     AiErrorKind.timeout => true,
@@ -213,18 +262,41 @@ class RoutingEngine implements ChatEngine {
     EngineConversation conversation,
     Future<T> Function(ChatEngine engine) call,
   ) async {
-    final engines = route(conversation);
-    if (engines.isEmpty) {
+    final route = this.route(conversation);
+    if (route.isEmpty) {
       throw const AiException(
         AiErrorKind.notConfigured,
         cause: 'no key for the chosen online AI',
       );
     }
+    // The service the question needs is used up: no request, and not the
+    // other service either.
+    final needed = _service(route.first);
+    final until = needed == null ? null : quota.usedUpUntil(needed);
+    if (until != null) {
+      DiagLog.instance.warn(
+        'Online-AI',
+        '${_name(route.first)}: dagskvoten är slut till '
+            '${until.toUtc().toIso8601String()}, ingen förfrågan skickas',
+      );
+      throw AiException(
+        AiErrorKind.quotaExhausted,
+        cause: '${_name(route.first)} used up',
+      );
+    }
+    final engines = [route.first, ...route.skip(1).where((e) => !_usedUp(e))];
     for (var i = 0; ; i++) {
       try {
         return await call(engines[i]);
       } on AiException catch (e) {
         final error = '${e.kind.name}${e.code == null ? '' : ' kod ${e.code}'}';
+        final service = _service(engines[i]);
+        if (e.kind == AiErrorKind.quotaExhausted && service != null) {
+          quota.markUsedUp(
+            service,
+            wait: e.cause is Duration ? e.cause as Duration : null,
+          );
+        }
         if (i == engines.length - 1 || !_tryNext(e)) {
           DiagLog.instance.warn(
             'Online-AI',

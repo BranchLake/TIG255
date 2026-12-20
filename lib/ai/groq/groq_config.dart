@@ -22,4 +22,8 @@ abstract final class GroqConfig {
 
   /// The longest `retry-after` (HTTP 429) worth waiting for once.
   static const maxRetryDelay = Duration(seconds: 30);
+
+  /// A 429 that says to wait this long or longer is a used-up quota, not a
+  /// per-minute limit: far over [maxRetryDelay].
+  static const quotaWaitThreshold = Duration(minutes: 5);
 }
