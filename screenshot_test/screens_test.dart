@@ -674,7 +674,9 @@ void main() {
     await saveScreenshot(tester, 'skanna_00_guide_kort');
   });
 
-  testWidgets('Skanna, knapp i Mina dokument och bilder', (tester) async {
+  /// Dokument → "Mina dokument och bilder" with a hand-taken photo and a
+  /// scan photo linked to its step. Returns the scan photo.
+  Future<MediaRef> ownFolder(WidgetTester tester) async {
     final database = db(saved: profile);
     final dir = Directory.systemTemp.createTempSync('scan_shot');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -684,7 +686,7 @@ void main() {
         filePath: '${dir.path}/hand.jpg',
         kind: MediaKind.photo,
         label: 'Dörr mot trapphuset');
-    database.media.add(
+    final scan = database.media.add(
         filePath: '${dir.path}/scan.jpg',
         kind: MediaKind.photo,
         label: 'Skanning: Ventilationsaggregat',
@@ -715,7 +717,48 @@ void main() {
     await tapText(tester, 'Dokument');
     await tester.tap(find.byKey(const ValueKey('folder-own')));
     await tester.pumpAndSettle();
+    return scan;
+  }
+
+  testWidgets('Skanna, knapp i Mina dokument och bilder', (tester) async {
+    await ownFolder(tester);
     await saveScreenshot(tester, 'skanna_00_dokument_knapp');
+  });
+
+  // The item menu and "Koppla till steg" (no Figma frame; Material lists):
+  // icons, a line before "Ta bort", and the current step marked.
+  Future<void> openScanPhotoMenu(WidgetTester tester) async {
+    final scan = await ownFolder(tester);
+    await tester.tap(find.descendant(
+        of: find.byKey(ValueKey('photo-${scan.id}')),
+        matching: find.byIcon(Icons.more_vert)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Dokument, menyn för ett foto', (tester) async {
+    await openScanPhotoMenu(tester);
+    await saveScreenshot(tester, 'dokument_01_meny');
+  });
+
+  testWidgets('Dokument, koppla till steg', (tester) async {
+    await openScanPhotoMenu(tester);
+    await tapText(tester, 'Koppla till steg');
+    await saveScreenshot(tester, 'dokument_02_koppla_till_steg');
+    // Scroll to the linked step, so the picture shows it selected.
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('step-option-sr15.ventilation.aggregat')),
+        200,
+        scrollable: find.descendant(
+            of: find.byType(AlertDialog), matching: find.byType(Scrollable)));
+    await tester.pumpAndSettle();
+    await saveScreenshot(tester, 'dokument_03_koppla_till_steg_vald');
+  });
+
+  testWidgets('Dokument, bekräftelse efter koppling', (tester) async {
+    await openScanPhotoMenu(tester);
+    await tapText(tester, 'Koppla till steg');
+    await tapText(tester, 'Ingen koppling');
+    await saveScreenshot(tester, 'dokument_04_kopplingen_togs_bort');
   });
 }
 
