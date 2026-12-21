@@ -42,13 +42,16 @@ const Map<String, Object?> answerJsonSchema = {
     'conflict': {
       'type': 'object',
       'description':
-          'Bara när två hämtade avsnitt säger olika eller är otydliga.',
+          'Bara när två hämtade avsnitt ger olika besked om samma sak.',
       'properties': {
         'firstChunkId': {'type': 'string'},
         'secondChunkId': {'type': 'string'},
-        'description': {'type': 'string'},
+        'description': {
+          'type': 'string',
+          'description': 'Vad som skiljer avsnitten.',
+        },
       },
-      'required': ['firstChunkId', 'secondChunkId'],
+      'required': ['firstChunkId', 'secondChunkId', 'description'],
     },
     'own_thoughts': {
       'type': 'array',

@@ -353,13 +353,37 @@ void main() {
       expect(answer.text, contains('Källorna säger olika'));
     });
 
+    test('a conflict without a description is dropped', () async {
+      for (final description in [null, '  ']) {
+        final (answer, _) = await ask(
+          answerJson(
+            paragraphs: [
+              ('Fyll kärlen.', [vatten]),
+            ],
+            conflict: {
+              'firstChunkId': vatten,
+              'secondChunkId': tathet,
+              'description': ?description,
+            },
+          ),
+        );
+        expect(answer.conflict, isNull);
+        expect(answer.notices, isNot(contains(AnswerTexts.conflict)));
+        expect(answer.paragraphs.single.text, 'Fyll kärlen.');
+      }
+    });
+
     test('a conflict citing an unretrieved passage is dropped', () async {
       final (answer, _) = await ask(
         answerJson(
           paragraphs: [
             ('Fyll kärlen.', [vatten]),
           ],
-          conflict: {'firstChunkId': vatten, 'secondChunkId': 'SR15:6:15#1'},
+          conflict: {
+            'firstChunkId': vatten,
+            'secondChunkId': 'SR15:6:15#1',
+            'description': 'De anger olika mängder.',
+          },
         ),
       );
       expect(answer.conflict, isNull);

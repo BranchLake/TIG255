@@ -518,7 +518,11 @@ class AgentAnalyzer implements Analyzer {
     if (c != null) {
       final a = verifier.single(c.firstChunkId);
       final b = verifier.single(c.secondChunkId);
-      if (a != null && b != null && a.chunkId != b.chunkId) {
+      // A model that can't say what differs has most likely seen a
+      // conflict that isn't there (small models flag overlapping or
+      // complementary passages), so a conflict needs a description.
+      final described = c.description?.trim().isNotEmpty ?? false;
+      if (a != null && b != null && a.chunkId != b.chunkId && described) {
         final description = c.description == null
             ? ''
             : Guardrails.removeSentences(
