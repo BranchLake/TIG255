@@ -28,6 +28,7 @@ void main() {
     Analyzer analyzer, {
     String question = 'Vad ska finnas i skyddsrummet?',
     Future<void> Function()? before,
+    Future<void> Function()? after,
   }) async {
     await pumpPhone(
       tester,
@@ -41,6 +42,7 @@ void main() {
     );
     await before?.call();
     await ask(tester, question);
+    await after?.call();
     await saveScreenshot(tester, name);
   }
 
@@ -135,6 +137,62 @@ void main() {
     );
     await shoot(tester, 'ask-refused', FakeAnalyzer((_) async => a),
         question: 'Kan jag ta bort en vägg?');
+  });
+
+  /// A short core answer and a conflict (guardrail 6): the summary and the
+  /// source chips, with the passages behind "Visa avsnitten".
+  AgentAnswer conflictAnswer() {
+    final a = passage(
+      text: 'Vattenkärlen ska rymma minst 10 liter per person som '
+          'skyddsrummet är dimensionerat för.',
+    );
+    final b = passage(
+      id: 'SR15:7:42',
+      number: '7:42',
+      text: 'Vatten bör finnas för minst två dygn. Räkna med några liter '
+          'per person och dygn för dryck och enklare hygien.',
+    );
+    return AgentAnswer(
+      status: AnswerStatus.answered,
+      paragraphs: [
+        AnswerParagraph(
+          'Räkna med vatten för minst två dygn, i vattenkärl som skyddsrummet '
+          'ska ha.',
+          [a, b],
+        ),
+      ],
+      conflict: SourceConflict(
+        first: a,
+        second: b,
+        description: 'Avsnitt 7:41 anger 10 liter per person totalt, medan '
+            '7:42 anger några liter per person och dygn.',
+      ),
+      notices: const [AnswerTexts.conflict],
+      libraryVersion: version,
+    );
+  }
+
+  Future<void> scrollToConflict(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Källorna säger olika'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('ask: conflict, summary and links', (tester) async {
+    await shoot(tester, 'ask-conflict',
+        FakeAnalyzer((_) async => conflictAnswer()),
+        question: 'Hur mycket vatten behöver vi?',
+        after: () => scrollToConflict(tester));
+  });
+
+  testWidgets('ask: conflict, passages shown', (tester) async {
+    await shoot(tester, 'ask-conflict-expanded',
+        FakeAnalyzer((_) async => conflictAnswer()),
+        question: 'Hur mycket vatten behöver vi?', after: () async {
+      await tester.ensureVisible(find.text('Visa avsnitten'));
+      await tester.tap(find.text('Visa avsnitten'));
+      await tester.pumpAndSettle();
+      await scrollToConflict(tester);
+    });
   });
 
   testWidgets('ask: error', (tester) async {
