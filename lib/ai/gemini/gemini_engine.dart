@@ -439,17 +439,37 @@ class GeminiEngine implements ChatEngine {
     }
   }
 
-  /// The error kind of a non-200 reply. A 429 whose quota is per day
-  /// (`GenerateRequestsPerDay…` in the body) is [AiErrorKind.quotaExhausted]:
-  /// waiting a minute does not help.
+  /// The error kind of a non-200 reply. A 429 is
+  /// [AiErrorKind.quotaExhausted] when waiting a minute does not help:
+  ///
+  /// 1. its quota is per day (`GenerateRequestsPerDay…` in the body);
+  /// 2. or it names no per-minute quota and no `retryDelay`, and says the
+  ///    credits, the billing or the quota are used up ([_usedUpText]).
+  ///
+  /// Every other 429 is [AiErrorKind.rateLimited]. (Gemini's per-minute
+  /// 429 also says "check your plan and billing details", hence step 2's
+  /// conditions.)
   static AiErrorKind kindFor(int status, [String body = '']) =>
       switch (status) {
         401 || 403 => AiErrorKind.accessDenied,
         404 => AiErrorKind.modelUnavailable,
         429 when RegExp(r'"quotaId"\s*:\s*"[^"]*PerDay').hasMatch(body) =>
           AiErrorKind.quotaExhausted,
+        429
+            when !RegExp(r'"quotaId"\s*:\s*"[^"]*PerMinute|"retryDelay"')
+                    .hasMatch(body) &&
+                _usedUpText.hasMatch(body) =>
+          AiErrorKind.quotaExhausted,
         429 => AiErrorKind.rateLimited,
         400 => AiErrorKind.badResponse,
         _ => AiErrorKind.serviceError,
       };
+
+  /// Words of a 429 for used-up credits, billing or quota.
+  static final _usedUpText = RegExp(
+    r'credits?\b|billing|prepa(?:y|id)|spend(?:ing)? (?:cap|limit)|'
+    r'quota (?:is |has been )?(?:exhausted|used up|depleted)|'
+    r'exceeded your current quota',
+    caseSensitive: false,
+  );
 }

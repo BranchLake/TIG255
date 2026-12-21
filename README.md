@@ -14,10 +14,11 @@ Status: **proof of concept**. One shelter per phone, Swedish and English (Swedis
 - 48-hour setup guide with checkmarks (`Guide`)
 - Agentic RAG over a closed, bundled library of official sources (`Fråga källorna`)
 - Camera checks against library images, in both the guide and the free questions
-- Online AI (Gemini) and offline AI on the phone (Gemma 4 E2B), switching automatically, with a manual override
+- Online AI (Groq for text questions, Gemini for questions with a photo; Mer → *Online-tjänst*: Automatiskt / Gemini / Groq) and offline AI on the phone (Gemma 4 E2B), switching automatically, with a manual override
 - Construction-year selection, with an AI guess when the year is unknown
 - Status handover between phones via QR code
-- Equipment page for the user's reference photos and own documents
+- `Dokument` tab: the bundled official sources (offline PDF reader), plus the user's reference photos and own documents
+- Swedish and English UI (Mer → *Språk*); AI answers, prompts and source quotes stay Swedish
 
 **Not in the PoC:** peacetime readiness check, backend and accounts, real-time sync, several shelters per phone, document ingestion pipeline, RAG evaluation targets, languages other than Swedish and English, English AI answers and English source texts, iOS, a fixed equipment list, publisher and licence questions, a countdown clock.
 
@@ -40,9 +41,9 @@ Status: **proof of concept**. One shelter per phone, Swedish and English (Swedis
 
 - **Closed library.** Official sources and manufacturer manuals (permission obtained). Never the internet.
 - **Bundled.** The library is pre-indexed, versioned and shipped inside the app, so it works offline from the first launch. Every answer and every handover is stamped with the library version.
-- **Hybrid search.**
-  - Keyword search (SQLite FTS5), which finds technical terms and section numbers like "7:41".
-  - Meaning-based search with EmbeddingGemma 2, over both text and images/figures.
+- **Search.**
+  - Text search is keyword search only (SQLite FTS5, ranked by BM25), which finds technical terms and section numbers like "7:41".
+  - EmbeddingGemma 2 is used only for pictures: it matches a photo (or a short description) against the library's figures and the user's reference photos (camera check, `find_similar_images`). There is no meaning-based text search.
 - **Fixed references.** Each library step is linked in advance to its source sections. Agentic search is used for free questions, fix advice and detail steps.
 - **Citation rule.** An answer has up to two parts, always kept apart:
   - *"Ur källorna"* ("from the sources"): every claim about requirements cites a source, and the app verifies that each cited passage was actually retrieved. A citation the AI invents is removed. Verified, cited content is shown even when the AI itself labels the answer "nothing found".
@@ -85,11 +86,15 @@ Rules 1–6 apply to the AI's own thoughts too. Rule 5: own thoughts may add a m
 
 | Mode | Engine | When |
 |---|---|---|
-| Online | Gemini API (key built into the PoC build) | Internet available |
-| Offline | Gemma 4 E2B on the phone (flutter_gemma / LiteRT-LM) | No internet and the model is installed |
+| Online | Groq API for text questions, Gemini API for questions with a photo (keys built into the PoC build; Mer → Online-tjänst can pick one service) | Internet available, and the service the question needs has quota left |
+| Offline | Gemma 4 E2B on the phone (flutter_edge_ai with flutter_edge_ai_litertlm, LiteRT-LM) | No internet and the model is installed, or (Automatiskt only) the online service's daily limit is used up |
 | No AI | Guide, sources and keyword search | No internet and no working model |
 
 - Switching is automatic. A setting can force Automatiskt / Online-AI / AI på telefonen / Ingen AI. It is set from Mer → AI-läge or by tapping the AI chip in the top bar, and saved on the phone.
+- **Daily limit (Automatiskt only).** When the service a question needs (Groq for text, Gemini for a photo) has used up its daily limit (credits or quota), the question goes to Gemma on the phone, never to the other online service. Gemini first tries its own fallback model. The answer says "Svar från AI på telefonen. Online-AI:s dagskvot är slut." and the AI chip shows AI på telefonen.
+  - The used-up state is remembered (in memory and a small file on the phone), so the service is skipped without a request until it resets: Gemini at 08:00 UTC (midnight Pacific Time), Groq after the wait its reply names, else after one hour.
+  - Online-AI forced: no switch, the quota message is shown. AI på telefonen forced: only Gemma. Without Gemma installed, the quota message is shown.
+  - Short limits (per minute, overload, timeouts, Groq's too-large request) still try Gemini for a text question, then the phone once.
 - When the app opens on Wi-Fi and the model is missing, it **prompts clearly to download it**.
 - After download the app **test-loads the model in the background**.
   - If loading fails, it falls back to No AI with a clear message. The app never crashes mid-setup.
@@ -107,28 +112,33 @@ Reference photos from the `Dokument` page are added as extra examples.
 ## 7. Screens
 
 - **Gör appen redo** (first launch, until done): model download, shelter profile and construction year.
-- **Guide**: phases → steps, with checkmark, source, "Gör först" hint, camera check and AI detail steps.
+- **Guide**: phases → steps, with checkmark, source, "Gör först" hint, camera check and AI detail steps; *Återställ guiden* unticks everything.
 - **Fråga källorna**: chat with sources and camera input, plus the Snabb / Grundlig toggle. Conversations are saved on the phone only (SQLite) and reopen where you left off; *Historik* lists them (pin, rename, delete).
 - **Dokument**: the bundled official sources in their original form (PDF reader, offline), plus the user's own photos and documents, visually separated from the library.
-- **Mer**: shelter profile, QR handover (show / scan), AI mode, model status, library version.
+- **Mer**: shelter profile, QR handover (show / scan), *Språk*, *AI-läge*, *Online-tjänst*, *Tankenivå*, *AI-minne (offline)*, model status, library version, *Felsökningslogg*.
 
 ## 8. Architecture
 
 ```
-Flutter app (Android first)
-├─ ui/              Gör appen redo · Guide · Fråga källorna · Dokument · Mer
-├─ guide/           step model, edition selection, progress, AI detail steps
-├─ library/         bundled package: sections, chunks, figures, FTS5, vectors, manifest+version
-├─ retrieval/       hybrid search (FTS5 + EmbeddingGemma 2 text+image)
-├─ agent/           tool loop (search_library, get_section, find_similar_images),
-│                   loop caps per thinking level, citation verifier, guardrails
+Flutter app (Android first; a Windows build for testing)
+├─ ui/              Gör appen redo · Guide · Fråga källorna (+ Historik) · Dokument · Mer
+├─ guide/           step list, edition rule
+├─ library/         bundled package: sections, chunks, figures, FTS5, manifest+version
+├─ retrieval/       keyword search (FTS5 / BM25) behind a Retriever interface
+├─ agent/           AgentAnalyzer: tool loop (search_library, get_section, find_similar_images),
+│                   loop caps per thinking level, prompt budget, citation verifier,
+│                   guardrails, AI detail steps, year guess
 ├─ ai/
-│   ├─ Analyzer     interface: same prompt contract + JSON schema for both engines
-│   ├─ GeminiAnalyzer
-│   └─ GemmaAnalyzer  flutter_gemma, model download + background test-load
-├─ camera/          capture, frame sampling, EXIF/GPS stripping
+│   ├─ Analyzer, ChatEngine  interfaces: one prompt contract + JSON schema for every engine
+│   ├─ GeminiEngine, GroqEngine  online, over REST
+│   ├─ RoutingEngine    picks Groq or Gemini per question (Mer → Online-tjänst)
+│   ├─ GemmaEngine      on the phone: flutter_edge_ai (LiteRT-LM), model download + test-load
+│   └─ SwitchingAnalyzer  online, on the phone or no AI, by AI-läge and the network
+├─ vision/          EmbeddingGemma 2 matching against figures and own photos, camera assessment
+├─ equipment/       own photos and documents; EXIF/GPS stripping (re-encode from pixels)
 ├─ handover/        QR encode/decode
-└─ storage/         SQLite: profile, progress, media refs, user docs
+├─ diagnostics/     Felsökningslogg: sanitized rotating log, device report
+└─ storage/         SQLite: profile, progress, media refs, user docs, chat history
 ```
 
 **Principles**
@@ -162,7 +172,7 @@ The photos from the visit start the test set for the later targets: **≥ 85 % (
 
 ## 11. Accepted risks (PoC only)
 
-- The Gemini API key is built into the app.
+- The Gemini and Groq API keys are built into the app at build time (`--dart-define-from-file`). So the APK must not be shared.
 - AI detail steps may differ between phones. Progress never does.
 - The on-device model may be slow on weak phones.
 

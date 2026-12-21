@@ -26,12 +26,26 @@ While a Grundlig answer is on its way, the app shows **Söker i källorna. Grund
 Tap the **✕** at the right of the banner (its tooltip is **Stäng**, Close). The banner goes away; the mode you chose stays. To read it again, tap **Snabb** or **Grundlig** again.
 
 ### 4. Ask
-Type in **Skriv din fråga** (Write your question) and tap **Skicka** (Send). You can attach a photo with **Lägg till foto** (**Ta foto** or **Välj från galleriet**).
+Type in **Skriv din fråga** (Write your question) and tap **Skicka** (Send, the round button with the arrow). You can attach a photo with **Lägg till foto** (Add photo: **Ta foto** or **Välj från galleriet**); the chosen photos show in a row above the text field, which slides open.
 
-### 5. Read the answer
-The answer is marked **AI-genererat svar** (AI-generated answer). It starts with a short, direct answer to the question, followed by at most a couple of short paragraphs with details. It has **Ordagrant ur källorna** (Verbatim from the sources: quotes), **Förklaring i klarspråk:** (Explanation in plain language), source chips, the list **Källor** and the **Biblioteksversion**.
+The phone gives a short, light vibration when the question is sent. With an empty text field, tapping **Skicka** does nothing and does not vibrate.
 
-![An answer with quote, explanation and sources](../images/ask/ask-answer.png)
+### 5. Wait while the app searches
+Your question appears in a blue bubble on the right, fading in and sliding up a little. Under it, three small dots pulse in turn next to **Söker i källorna …** (Searching the sources …). With Grundlig the text is **Söker i källorna. Grundlig kan ta flera minuter.**
+
+![The question, the pulsing dots with "Söker i källorna …", and the greyed-out send button with a progress ring](../images/ask/chat-thinking.png)
+
+While the answer is on its way:
+- the **Skicka** button is greyed out and shows a small spinning ring instead of the arrow, so you can't send the same question twice. You can type your next question, but you can send it only when the answer has come;
+- the **Ny konversation** (New conversation) button at the top right is greyed out too;
+- there is no way to cancel a question that is on its way.
+
+### 6. Read the answer
+The answer fades in where the dots were, and the **Skicka** button turns blue again with its arrow. The answer is marked **AI-genererat svar** (AI-generated answer). It starts with a short, direct answer to the question, followed by at most a couple of short paragraphs with details. It has **Ordagrant ur källorna** (Verbatim from the sources: quotes), **Förklaring i klarspråk:** (Explanation in plain language), source chips, the list **Källor** and the **Biblioteksversion**. The bar at the top now shows the question as the conversation's name.
+
+![An answer with quote, explanation and sources](../images/ask/chat-answer.png)
+
+If an error comes instead of an answer, it fades in the same way.
 
 ## If something goes wrong
 - **Hittade inget i källorna** (Found nothing in the sources): the app does not guess. Rephrase, or look in the guide.
@@ -46,6 +60,10 @@ The answer is marked **AI-genererat svar** (AI-generated answer). It starts with
 - **Kunde inte läsa bilden.** The photo could not be read.
 
 ## Good to know
+- **Scrolling.** When the answer comes, the conversation glides down to show it, but only if you were at (or near) the bottom, or had just sent the question. If you have scrolled up to read an earlier answer, the app leaves you where you are. A saved conversation you open from **Historik** (History) opens at its end at once, and its old questions and answers don't fade in again.
+- **Banners slide.** The Snabb/Grundlig banner, the Idéläge banner, the "no AI available" banner and the photo row slide open and closed instead of appearing at once.
+- **Fewer animations.** If the phone's **Ta bort animationer** (Remove animations) setting is on, all of this happens at once: no gliding, no fading, the dots stand still and the send button shows an hourglass instead of the spinning ring. The vibration on send stays; it follows the phone's own vibration setting.
+- **Screen readers** read a new question and answer once it has faded in (about a quarter of a second).
 - The Snabb/Grundlig banner is not remembered. When you come back to the page it is closed, and opening or closing it never changes the mode you chose.
 - If **Idéläge – nödlösningar och idéer** (Idea mode – stopgaps and ideas) is on, its pink banner **Idéläge är på: AI:n kan även föreslå nödlösningar och idéer utanför källorna. De visas märkta som idéer från AI:n.** (Idea mode is on: the AI may also suggest stopgaps and ideas beyond the sources. They are shown marked as ideas from the AI.) stays at the top too. The Snabb/Grundlig banner then sits above it. The Idéläge banner has no ✕; it goes away when you turn Idéläge off.
 

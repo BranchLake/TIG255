@@ -268,10 +268,40 @@ class GroqEngine implements ChatEngine {
   /// A `retry-after` header in seconds, if at most
   /// [GroqConfig.maxRetryDelay].
   static Duration? retryAfter(String? header) {
+    final d = _headerWait(header);
+    return d != null && d <= GroqConfig.maxRetryDelay ? d : null;
+  }
+
+  static Duration? _headerWait(String? header) {
     final seconds = double.tryParse(header?.trim() ?? '');
     if (seconds == null || seconds < 0) return null;
-    final d = Duration(milliseconds: (seconds * 1000).round());
-    return d <= GroqConfig.maxRetryDelay ? d : null;
+    return Duration(milliseconds: (seconds * 1000).round());
+  }
+
+  /// How long a 429 says to wait, however long: the `retry-after` header
+  /// in seconds, else "Please try again in 1h2m3.5s" (or `452ms`) in the
+  /// body. Null when neither says.
+  static Duration? waitFor(String body, [String? header]) {
+    final fromHeader = _headerWait(header);
+    if (fromHeader != null) return fromHeader;
+    final m = RegExp(
+      r'try again in\s+((?:\d+(?:\.\d+)?(?:ms|h|m|s))+)',
+      caseSensitive: false,
+    ).firstMatch(body);
+    if (m == null) return null;
+    var ms = 0.0;
+    for (final p in RegExp(
+      r'(\d+(?:\.\d+)?)(ms|h|m|s)',
+    ).allMatches(m.group(1)!)) {
+      final n = double.parse(p.group(1)!);
+      ms += switch (p.group(2)) {
+        'h' => n * 3600000,
+        'm' => n * 60000,
+        's' => n * 1000,
+        _ => n,
+      };
+    }
+    return Duration(milliseconds: ms.round());
   }
 
   Future<Map<String, Object?>> _postOnce(
@@ -299,14 +329,20 @@ class GroqEngine implements ChatEngine {
         );
       }().timeout(timeout);
       if (status != 200) {
-        final kind = kindFor(status, text);
+        final kind = kindFor(status, text, retry);
         // Status and kind only: never the key or the user's text.
         DiagLog.instance.warn(_tag, '$model HTTP $status ${kind.name}');
         throw AiException(
           kind,
-          cause: kind == AiErrorKind.rateLimited
-              ? retryAfter(retry) ?? 'HTTP 429'
-              : 'HTTP $status',
+          // A short wait is retried once; a used-up quota's wait tells
+          // QuotaTracker when to try Groq again. A 413 is never retried:
+          // the same request is too large again.
+          cause: switch (kind) {
+            AiErrorKind.rateLimited when status == 429 =>
+              retryAfter(retry) ?? 'HTTP 429',
+            AiErrorKind.quotaExhausted => waitFor(text, retry) ?? 'HTTP 429',
+            _ => 'HTTP $status',
+          },
           code: '$status',
         );
       }
@@ -332,21 +368,34 @@ class GroqEngine implements ChatEngine {
 
   static const _tag = 'Groq';
 
-  /// The error kind of a non-200 reply. A 429 for a per-day limit (`… per
-  /// day (TPD)` / `(RPD)` in the body) is [AiErrorKind.quotaExhausted]:
-  /// waiting a minute does not help. 404 means the model is gone.
-  static AiErrorKind kindFor(int status, [String body = '']) =>
-      switch (status) {
-        401 || 403 => AiErrorKind.accessDenied,
-        404 => AiErrorKind.modelUnavailable,
-        429
-            when RegExp(
-              r'per day|\((?:TPD|RPD)\)',
-              caseSensitive: false,
-            ).hasMatch(body) =>
-          AiErrorKind.quotaExhausted,
-        429 => AiErrorKind.rateLimited,
-        400 || 413 || 422 => AiErrorKind.badResponse,
-        _ => AiErrorKind.serviceError,
-      };
+  /// The error kind of a non-200 reply. 404 means the model is gone.
+  ///
+  /// - A 429 is [AiErrorKind.quotaExhausted] when waiting a minute does not
+  ///   help: a per-day limit (`… per day (TPD)` / `(RPD)` in the body), or
+  ///   a wait ([waitFor]) of [GroqConfig.quotaWaitThreshold] or more.
+  ///   Otherwise [AiErrorKind.rateLimited].
+  /// - A 413 ("Request too large … tokens per minute (TPM)") is
+  ///   [AiErrorKind.rateLimited] too, so the next engine takes the step:
+  ///   the request is over Groq's per-minute token limit.
+  static AiErrorKind kindFor(
+    int status, [
+    String body = '',
+    String? retryAfterHeader,
+  ]) => switch (status) {
+    401 || 403 => AiErrorKind.accessDenied,
+    404 => AiErrorKind.modelUnavailable,
+    429
+        when RegExp(
+          r'per day|\((?:TPD|RPD)\)',
+          caseSensitive: false,
+        ).hasMatch(body) =>
+      AiErrorKind.quotaExhausted,
+    429
+        when (waitFor(body, retryAfterHeader) ?? Duration.zero) >=
+            GroqConfig.quotaWaitThreshold =>
+      AiErrorKind.quotaExhausted,
+    429 || 413 => AiErrorKind.rateLimited,
+    400 || 422 => AiErrorKind.badResponse,
+    _ => AiErrorKind.serviceError,
+  };
 }

@@ -12,6 +12,9 @@ Ordered by the build order in the README. Each issue is a demonstrable slice.
 - CI: build and run tests on every PR
 
 **Done when:** the app builds in CI, installs on a test phone and shows the empty tabs.
+
+**Later changed:** the app is now Swedish and English: every UI text goes through `tr()`, chosen under Mer → Språk, Swedish by default. AI answers, prompts and source quotes stay Swedish. The Utrustning tab became **Dokument** (see #12).
+
 ---
 
 ## 2. Library package format + first edition
@@ -52,6 +55,8 @@ Ordered by the build order in the README. Each issue is a demonstrable slice.
 
 **Done when:** 10 hand-written queries return the expected section in the top 5.
 
+**Later changed:** text search stayed keyword only (FTS5 / BM25, `KeywordSearch`). EmbeddingGemma 2 is used only to match photos and figures (#9), not for text.
+
 ---
 
 ## 6. Agent loop + citations + guardrails (Gemini online)
@@ -64,6 +69,8 @@ Ordered by the build order in the README. Each issue is a demonstrable slice.
 - *Fråga källorna* chat UI, with sources shown under each answer
 
 **Done when:** 10 test questions get correct references, and guardrail tests pass.
+
+**Later changed:** the agent loop is `AgentAnalyzer` over a `ChatEngine`. Online, `RoutingEngine` sends text questions to Groq (`GroqEngine`) and questions with a photo to Gemini (`GeminiEngine`); Mer → Online-tjänst can pick one service. Both keys are built in (PoC only).
 
 ---
 
@@ -126,6 +133,8 @@ Ordered by the build order in the README. Each issue is a demonstrable slice.
 - User's own documents (optional), labelled as user content, used as data only, always below the library in priority
 
 **Done when:** an answer that uses a user document is visibly labelled as such.
+
+**Later changed:** the Utrustning page became the **Dokument** tab, with two folders: *Officiella källor* (the bundled sources in an offline PDF reader) and *Mina dokument och bilder* (the user's photos and documents).
 
 ---
 

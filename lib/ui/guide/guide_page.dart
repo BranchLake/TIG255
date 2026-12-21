@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../guide/step_list.dart';
 import '../../language.dart';
 import '../../storage/storage.dart';
+import '../motion/animated_progress.dart';
+import '../scan/scan_session_controller.dart';
 import '../state/app_scope.dart';
 import '../state/guide_controller.dart';
 import '../widgets/empty_state.dart';
 import 'guide_widgets.dart';
 import 'phase_page.dart';
 
-/// The Guide tab (Figma 2.1 "Guide – Faser"): the profile line, the notes
+/// The Guide tab (Figma 2.1 "Guide – Faser"): the profile line, the
+/// "Skanna skyddsrummet" card (not in Figma; the owner's choice), the notes
 /// for the whole guide, then one card per phase with its progress.
 ///
 /// Works fully offline and without AI.
@@ -98,6 +101,8 @@ class GuidePage extends StatelessWidget {
                         'reinstall it.'),
               )
             else ...[
+              ScanShelterCard(onTap: () => openScanPage(context)),
+              const SizedBox(height: 16),
               for (final note in content.steps.notesFor(null)) ...[
                 NoteCard(note: note, library: content.library),
                 const SizedBox(height: 8),
@@ -238,8 +243,15 @@ class _PhaseCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text(
+                  // No space kept for a hidden badge: the title keeps its
+                  // full width. The pop itself plays on 2.2.
+                  if (total > 0 && done == total) ...[
+                    const PhaseCompleteBadge(complete: true, size: 20),
+                    const SizedBox(width: 4),
+                  ],
+                  AnimatedCountText(
                     GuidePage.countLabel(done, total),
+                    alignment: AlignmentDirectional.centerEnd,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -248,7 +260,7 @@ class _PhaseCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               ExcludeSemantics(
-                child: LinearProgressIndicator(
+                child: AnimatedProgressBar(
                   value: total == 0 ? 0 : done / total,
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),

@@ -65,7 +65,6 @@ void main() {
   });
 
   for (final kind in [
-    AiErrorKind.quotaExhausted,
     AiErrorKind.modelUnavailable,
     AiErrorKind.accessDenied,
     AiErrorKind.serviceError,
@@ -77,6 +76,18 @@ void main() {
       expect(a.notices.last, SwitchingAnalyzer.fellBackToDeviceNotice);
     });
   }
+
+  test(
+    'a used-up daily quota falls back to Gemma with the quota notice',
+    () async {
+      gemini.error = const AiException(AiErrorKind.quotaExhausted, code: '429');
+      final s = make();
+      final a = await s.ask(_req);
+      expect(gemma.requests.single.mode, AnalyzerMode.offline);
+      expect(a.notices.last, SwitchingAnalyzer.quotaToDeviceNotice);
+      expect(s.mode.value, AiMode.onDevice);
+    },
+  );
 
   test('when Gemma fails after Gemini, its own error is shown', () async {
     gemini.error = const AiException(AiErrorKind.quotaExhausted, code: '429');

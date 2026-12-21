@@ -9,6 +9,7 @@ import '../../language.dart';
 import '../ask/answer_view.dart';
 import '../guide/source_passage_page.dart';
 import '../state/app_scope.dart';
+import '../theme.dart';
 import '../widgets/info_banner.dart';
 import '../widgets/shelter_app_bar.dart';
 import '../widgets/source_chip.dart';
@@ -288,7 +289,7 @@ class _YearGuessPageState extends State<YearGuessPage> {
       onPressed: _useManual,
       child: Text(YearGuessTexts.manualUse),
     ),
-    const SizedBox(height: 8),
+    const SizedBox(height: buttonSpacing),
     TextButton(
       onPressed: () => Navigator.of(context).pop(),
       child: Text(YearGuessTexts.skip),
@@ -438,7 +439,7 @@ class _PhotoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       spacing: 8,
-      runSpacing: 8,
+      runSpacing: buttonSpacing,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final (i, p) in photos.indexed)

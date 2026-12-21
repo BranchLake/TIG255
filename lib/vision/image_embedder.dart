@@ -27,6 +27,26 @@ abstract interface class ImageEmbedder {
   Future<List<double>> embedText(String text);
 }
 
+/// An [ImageEmbedder] that can embed a camera frame as it is: already
+/// upright, small (`scanFrameMaxSide`) and holding pixels only, so the
+/// decode and PNG re-encode of [ImageEmbedder.embedImage] can be skipped.
+abstract interface class FrameEmbedder {
+  /// The vector of an encoded frame (a BMP from `encodeFrame`), in the same
+  /// space as [ImageEmbedder.embedImage]'s vectors.
+  Future<List<double>> embedFrame(Uint8List encodedFrame);
+}
+
+extension EmbedCameraFrame on ImageEmbedder {
+  /// [FrameEmbedder.embedFrame] when the embedder has it, otherwise
+  /// [embedImage] (which re-encodes the frame first).
+  Future<List<double>> embedCameraFrame(Uint8List encodedFrame) {
+    final self = this;
+    return self is FrameEmbedder
+        ? (self as FrameEmbedder).embedFrame(encodedFrame)
+        : embedImage(encodedFrame);
+  }
+}
+
 /// EmbeddingGemma 2 Text + Vision 440M (768 dimensions) through
 /// `flutter_edge_ai` / `flutter_edge_ai_litertlm`.
 ///
@@ -34,7 +54,7 @@ abstract interface class ImageEmbedder {
 /// `FlutterEdgeAi.installEmbedder().fromCatalog(
 /// LiteRtEmbedders.embeddinggemma2TextVision440m.generic).install()`.
 /// Until it is, [isAvailable] is false.
-class EdgeAiImageEmbedder implements ImageEmbedder {
+class EdgeAiImageEmbedder implements ImageEmbedder, FrameEmbedder {
   EdgeAiImageEmbedder();
 
   /// The model id of the catalog entry, plus the longest image side we send.
@@ -83,6 +103,30 @@ class EdgeAiImageEmbedder implements ImageEmbedder {
       edge.EmbeddingInput.image(upright),
       taskType: edge.TaskType.retrievalDocument,
     );
+  }
+
+  /// A frame of at most [maxImageSide] is lossless BMP: [embedImage] would
+  /// decode it, not resize it, and re-encode the same pixels as PNG, so the
+  /// engine sees the same pixels and gives the same vector. Same model,
+  /// task type and [modelId], so the vectors compare with the cached
+  /// figure vectors. A larger input takes the [embedImage] path.
+  @override
+  Future<List<double>> embedFrame(Uint8List encodedFrame) async {
+    if (!_isSmallBmp(encodedFrame)) return embedImage(encodedFrame);
+    final model = await _open();
+    return model.embed(
+      edge.EmbeddingInput.image(encodedFrame),
+      taskType: edge.TaskType.retrievalDocument,
+    );
+  }
+
+  /// A BMP with both sides at most [maxImageSide].
+  static bool _isSmallBmp(Uint8List b) {
+    if (b.length < 26 || b[0] != 0x42 || b[1] != 0x4D) return false;
+    final d = ByteData.sublistView(b);
+    final w = d.getInt32(18, Endian.little);
+    final h = d.getInt32(22, Endian.little).abs();
+    return w > 0 && w <= maxImageSide && h > 0 && h <= maxImageSide;
   }
 
   @override

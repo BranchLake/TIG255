@@ -6,8 +6,11 @@ import '../../equipment/equipment_controller.dart';
 import '../../equipment/equipment_pickers.dart';
 import '../../language.dart';
 import '../../storage/storage.dart';
+import '../scan/scan_session_controller.dart';
+import '../theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/info_banner.dart';
+import 'step_link_picker.dart';
 
 /// `2048` bytes → `2,0 kB` (English: `2.0 kB`). Decimal comma in Swedish, no-break space before the unit.
 String formatFileSize(int bytes) {
@@ -57,7 +60,7 @@ class _Body extends StatelessWidget {
         else
           for (final p in photos) _PhotoTile(c!, p),
         if (c != null)
-          Wrap(spacing: 8, children: [
+          Wrap(spacing: buttonSpacing, runSpacing: buttonSpacing, children: [
             OutlinedButton.icon(
               key: const ValueKey('add-camera'),
               onPressed: () => c!.addPhoto(PhotoSource.camera),
@@ -69,6 +72,12 @@ class _Body extends StatelessWidget {
               onPressed: () => c!.addPhoto(PhotoSource.gallery),
               icon: const Icon(Icons.photo_library_outlined),
               label: Text(tr('Välj från galleriet', 'Choose from the gallery')),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('add-scan'),
+              onPressed: () => openScanPage(context, equipment: c),
+              icon: const Icon(Icons.videocam_outlined),
+              label: Text(tr('Skanna', 'Scan')),
             ),
           ]),
         const SizedBox(height: 16),
@@ -119,13 +128,33 @@ class _Body extends StatelessWidget {
 
 enum _Action { open, rename, link, delete }
 
-List<PopupMenuEntry<_Action>> _menu(bool canLink) => [
-      PopupMenuItem(value: _Action.open, child: Text(tr('Öppna', 'Open'))),
-      PopupMenuItem(value: _Action.rename, child: Text(tr('Byt namn', 'Rename'))),
-      if (canLink)
-        PopupMenuItem(value: _Action.link, child: Text(tr('Koppla till steg', 'Link to step'))),
-      PopupMenuItem(value: _Action.delete, child: Text(tr('Ta bort', 'Delete'))),
-    ];
+/// The item menu: an icon per entry, and "Ta bort" in the error colour
+/// below a line, apart from the harmless actions.
+List<PopupMenuEntry<_Action>> _menu(BuildContext context, bool canLink) {
+  final error = Theme.of(context).colorScheme.error;
+  PopupMenuItem<_Action> item(_Action value, IconData icon, String label,
+          {Color? color}) =>
+      PopupMenuItem(
+        key: ValueKey('menu-${value.name}'),
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, color: color),
+            const SizedBox(width: 16),
+            Flexible(child: Text(label, style: TextStyle(color: color))),
+          ],
+        ),
+      );
+  return [
+    item(_Action.open, Icons.open_in_new, tr('Öppna', 'Open')),
+    item(_Action.rename, Icons.edit_outlined, tr('Byt namn', 'Rename')),
+    if (canLink)
+      item(_Action.link, Icons.link, tr('Koppla till steg', 'Link to step')),
+    const PopupMenuDivider(),
+    item(_Action.delete, Icons.delete_outline, tr('Ta bort', 'Delete'),
+        color: error),
+  ];
+}
 
 class _PhotoTile extends StatelessWidget {
   const _PhotoTile(this.c, this.photo);
@@ -157,7 +186,7 @@ class _PhotoTile extends StatelessWidget {
       onTap: () => _open(context),
       trailing: PopupMenuButton<_Action>(
         tooltip: tr('Fler val', 'More options'),
-        itemBuilder: (_) => _menu(c.steps.isNotEmpty),
+        itemBuilder: (ctx) => _menu(ctx, c.steps.isNotEmpty),
         onSelected: (a) async {
           switch (a) {
             case _Action.open:
@@ -167,14 +196,30 @@ class _PhotoTile extends StatelessWidget {
                   context, tr('Byt namn', 'Rename'), photo.label ?? '');
               if (v != null) c.renamePhoto(photo, v);
             case _Action.link:
-              final r = await _pickStep(context, c.steps);
-              if (r != null) c.linkPhoto(photo, r.id.isEmpty ? null : r.id);
+              await _link(context);
             case _Action.delete:
               if (await _confirmDelete(context, name)) c.deletePhoto(photo);
           }
         },
       ),
     );
+  }
+
+  /// Opens the step picker, links the photo and confirms with a SnackBar.
+  Future<void> _link(BuildContext context) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final r = await showStepLinkPicker(context,
+        steps: c.steps, currentStepId: photo.stepId);
+    if (r == null) return;
+    final stepId = r.id.isEmpty ? null : r.id;
+    c.linkPhoto(photo, stepId);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(stepId == null
+            ? tr('Kopplingen togs bort', 'Link removed')
+            : tr('Kopplad till: ${r.title}', 'Linked to: ${r.title}')),
+      ));
   }
 
   void _open(BuildContext context) => Navigator.of(context).push(
@@ -217,7 +262,7 @@ class _DocumentTile extends StatelessWidget {
       onTap: () => _open(context),
       trailing: PopupMenuButton<_Action>(
         tooltip: tr('Fler val', 'More options'),
-        itemBuilder: (_) => _menu(false),
+        itemBuilder: (ctx) => _menu(ctx, false),
         onSelected: (a) async {
           switch (a) {
             case _Action.open:
@@ -263,6 +308,8 @@ Future<bool> _confirmDelete(BuildContext context, String name) async {
       title: Text(tr('Ta bort?', 'Delete?')),
       content: Text(tr('Vill du ta bort "$name"? Det går inte att ångra.',
           'Do you want to delete "$name"? This cannot be undone.')),
+      // The theme makes the buttons full width, so they stack.
+      actionsOverflowButtonSpacing: buttonSpacing,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -289,6 +336,8 @@ Future<String?> _askText(BuildContext context, String title, String initial) {
         autofocus: true,
         decoration: InputDecoration(labelText: tr('Namn', 'Name')),
       ),
+      // The theme makes the buttons full width, so they stack.
+      actionsOverflowButtonSpacing: buttonSpacing,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
@@ -298,27 +347,6 @@ Future<String?> _askText(BuildContext context, String title, String initial) {
           onPressed: () => Navigator.of(ctx).pop(controller.text),
           child: Text(tr('Spara', 'Save')),
         ),
-      ],
-    ),
-  );
-}
-
-/// Returns a step, or a [StepOption] with an empty id for "no link".
-Future<StepOption?> _pickStep(BuildContext context, List<StepOption> steps) {
-  return showDialog<StepOption>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      title: Text(tr('Koppla till steg', 'Link to step')),
-      children: [
-        SimpleDialogOption(
-          onPressed: () => Navigator.of(ctx).pop(const StepOption('', '')),
-          child: Text(tr('Ingen koppling', 'No link')),
-        ),
-        for (final s in steps)
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop(s),
-            child: Text(s.title),
-          ),
       ],
     ),
   );

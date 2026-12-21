@@ -21,6 +21,37 @@ The screens are designed in Figma: [TIG255 Skyddsrumsguide – wireframes](https
 - Where Figma and the README disagree on product rules (guardrails, Swedish only, citations), the README wins. Report the conflict.
 - Build with Material widgets and the app's theme. Don't hard-code pixel values copied from wireframes unless they matter.
 
+## Motion and feedback
+
+Every new screen or tab (e.g. a home screen, Hem) must move and respond like the rest of the app. The reasons are in `docs/design-decisions.md` (GUI polish, rounds 1 and 2). Use the `flutter-animations` and `microinteractions` skills in `.claude/skills/`.
+
+- **Use the toolkit in `lib/ui/motion/`.** Don't hand-roll durations, curves or haptics.
+  - `Motion`: `tick`, `count` (200 ms), `progress` (350 ms), `celebrate` (400 ms); curves `enter` (easeOutCubic), `exit` (easeInCubic), `pop` (easeOutBack).
+  - `reduceMotion(context)` and `motionDuration(context, d)`.
+  - `Haptics.selection()`, `.light()`, `.medium()`. Never call `HapticFeedback` directly.
+  - `AnimatedProgressBar` and `AnimatedCountText` for values that change. Never a bare `LinearProgressIndicator` for changing progress.
+  - `PopOnActivate` for a tick or badge that pops; `Reveal` for a section that appears or disappears; `RevealSwitcher` for a content swap; `EntranceReveal` for a new list item; `TypingDots` while the AI is working.
+- **Navigation.** Push pages with a plain `MaterialPageRoute`; the theme's `ShelterPageTransitionsBuilder` gives the fade-forwards transition. No custom `PageRouteBuilder` transitions. A new tab goes into `MainShell` (`lib/ui/shell/main_shell.dart`): its `FadeThroughIndexedStack` and `TabAppBar` give the fade through, the title cross-fade and the selection haptic, and keep the tab's state.
+- **Feedback is proportionate.**
+  - Every tap shows a ripple (`InkWell` or a Material button). Never a `GestureDetector` that swallows it.
+  - `selection` for toggles, ticks and tab changes; `light` for sending or confirming; `medium` only for a real milestone, such as a finished phase.
+  - Undo is quiet: no haptic on untick.
+  - A celebration fires once, when the state changes, never on a rebuild or when the screen is reopened.
+  - An async button shows a busy state and is disabled, so nothing is sent twice.
+- **Motion is calm and short.**
+  - 150–400 ms: fades and small slides or scales (about 12 dp, 0.96 → 1).
+  - No bounce except `Motion.pop`, and no long or looping decoration.
+  - Don't animate the first value when a screen opens.
+  - Auto-scroll only when the user is near the bottom, so a reader is never pulled away.
+- **Reduced motion is required.** With `MediaQuery.disableAnimations` every change is instant, loops (the dots) stand still, and the haptics still fire.
+- **Spacing.** Use `buttonSpacing` (12 dp, `lib/ui/theme.dart`) between stacked or wrapped buttons and in dialog actions (`actionsOverflowButtonSpacing`). Keep 48 dp touch targets.
+- **Tests.**
+  - Check the settled state with `pumpAndSettle` or `pump(duration)`.
+  - Record haptics through `Haptics.debugOnHaptic`, and reset it in a tear-down.
+  - Add a reduced-motion test for new motion.
+  - Dispose every controller, and stop tickers when hidden (`TickerMode`) or disposed, so `pumpAndSettle` doesn't hang.
+- **Example: a new home screen** reveals its cards with `EntranceReveal`, shows progress with `AnimatedProgressBar`, gives its cards a ripple, and is a tab in `MainShell`. Its texts go through `tr()` as usual.
+
 ## Imports
 
 `package:material_ui/material_ui.dart` re-exports Flutter's Material library and `GlobalMaterialLocalizations`. Do not also import `flutter_localizations`, or the two imports clash.

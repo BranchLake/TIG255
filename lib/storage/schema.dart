@@ -1,7 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 /// Current schema version, stored in SQLite's `PRAGMA user_version`.
-const int schemaVersion = 2;
+const int schemaVersion = 3;
 
 /// Migration steps. `migrations[i]` upgrades a database from version `i`
 /// to version `i + 1`. To change the schema, append a step and bump
@@ -9,6 +9,7 @@ const int schemaVersion = 2;
 final List<void Function(Database db)> migrations = [
   _createV1,
   _addChatHistoryV2,
+  _addMediaSourceV3,
 ];
 
 /// Brings [db] up to [schemaVersion] inside one transaction.
@@ -105,4 +106,10 @@ void _addChatHistoryV2(Database db) {
   ''');
   db.execute(
       'CREATE INDEX chat_turns_conversation ON chat_turns (conversation_id, id);');
+}
+
+/// v3: where a photo came from. NULL for photos the user added by hand
+/// (all rows from before v3), `scan` for frames saved by the live scan.
+void _addMediaSourceV3(Database db) {
+  db.execute('ALTER TABLE media_refs ADD COLUMN source TEXT;');
 }

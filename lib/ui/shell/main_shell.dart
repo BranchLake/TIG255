@@ -5,11 +5,14 @@ import '../ask/ask_page.dart';
 import '../documents/documents_page.dart';
 import '../guide/guide_page.dart';
 import '../more/more_page.dart';
-import '../widgets/shelter_app_bar.dart';
+import '../motion/fade_through.dart';
+import '../motion/haptics.dart';
+import 'tab_app_bar.dart';
 
 /// The main screens after "Gör appen redo": a top bar and the tab bar
 /// "Flikmeny" (Guide · Fråga · Dokument · Mer). The tabs keep their
-/// state when the user switches between them.
+/// state when the user switches between them. A switch fades the new tab
+/// and its title in, with a light haptic tick.
 class MainShell extends StatefulWidget {
   const MainShell({super.key, this.initialTab = 0});
 
@@ -56,11 +59,17 @@ const _tabs = [
 class _MainShellState extends State<MainShell> {
   late int _index = widget.initialTab;
 
+  void _select(int index) {
+    if (index == _index) return;
+    Haptics.selection();
+    setState(() => _index = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: ShelterAppBar(title: _tabs[_index].title),
-      body: IndexedStack(
+      appBar: TabAppBar(tabIndex: _index, title: _tabs[_index].title),
+      body: FadeThroughIndexedStack(
         index: _index,
         children: [
           for (final tab in _tabs)
@@ -69,7 +78,7 @@ class _MainShellState extends State<MainShell> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _select,
         destinations: [
           for (final tab in _tabs)
             NavigationDestination(
