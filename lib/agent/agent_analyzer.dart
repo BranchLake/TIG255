@@ -458,7 +458,7 @@ class AgentAnalyzer implements Analyzer {
     var sealStopgap = false;
     String filterUncited(String text) {
       final (kept, fire) = Guardrails.removeSentences(
-        filter(text),
+        filter(Guardrails.stripAiLabel(text)),
         Guardrails.combustion.hasMatch,
       );
       if (fire > 0) combustionRemoved = true;
