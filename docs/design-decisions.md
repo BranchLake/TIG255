@@ -2,7 +2,7 @@
 
 ## 1. Purpose and how to read it
 
-`README.md` is the spec: it says **what** the app does. This file records **why**: the choices made from the start of the project (2026-12-14) to 2026-12-20, what was rejected, and who pushed for each choice.
+`README.md` is the spec: it says **what** the app does. This file records **why**: the choices made from the start of the project (2026-12-14) to 2026-12-21, what was rejected, and who pushed for each choice.
 
 - Commit hashes point to the change where a choice first appears. They are all on `main` unless marked *(unmerged)*.
 - **Who drove it:** Kalle is the project owner. Most of his commits were written by "the AI team" (Claude agents: teamlead, developer, tester, documenter) from his instructions. Tage and the other teammates committed their own work.
@@ -132,7 +132,8 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 | 2026-12-20 | Video and scan analysis (**Skanna skyddsrummet**) on branch `Analays`, three developers in parallel; tested in unit, widget and screenshot tests, then **verified by Kalle on his phone** | `a54eefd`, `34063b4` *(on `Analays`)* |
 | 2026-12-20 | Clearer **Koppla till steg** picker in Dokument, and the PDF reader's fast-scroll handle and **Gå till sida**, both on `Analays` *(passed by the tester)* | — |
 | 2026-12-20 | `Analays` (the scan, the step picker and the PDF reader) is being merged to `main` | — |
-| 2026-12-20 | GUI polish on `gui-polish`: motion and haptics when ticking steps, a phase-complete moment, gliding progress bars, 12 dp between buttons, the AI chip's ripple *(passed by the tester)* | — |
+| 2026-12-20 | GUI polish on `gui-polish`: motion and haptics when ticking steps, a phase-complete moment, gliding progress bars, 12 dp between buttons, the AI chip's ripple; passed by the tester and merged to `main` (PR #5) | `6428c6a`, `40a7dcb` |
+| 2026-12-21 | GUI polish round 2 on `page-and-chat-motion`: page and tab transitions, and motion in the Fråga chat (gliding scroll, answers that fade in, typing dots, a busy send button) *(passed by the tester; not yet committed)* | — |
 
 ---
 
@@ -188,7 +189,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 
 ### GUI polish: motion, button spacing and the AI chip
 
-Branch `gui-polish`, from `main`, 2026-12-20, Kalle. Passed by the tester; not yet tried on a phone.
+Branch `gui-polish`, from `main`, 2026-12-20, Kalle. Passed by the tester and merged to `main` (PR #5, `40a7dcb`); not yet tried on a phone.
 
 - **The complaint.** Kalle: the GUI "feels static and unresponsive, not so satisfying". An audit found exactly **one animation and one haptic in the whole app**, both in the PDF reader's fast-scroll handle. Real jank was minor: the sqlite reads run synchronously on the UI isolate. That is noted, not fixed.
 - **Two skills, installed and used:**
@@ -210,11 +211,37 @@ Branch `gui-polish`, from `main`, 2026-12-20, Kalle. Passed by the tester; not y
 - **Not in Figma:** the progress bar and the check badge on the phase page. The Figma MCP call limit had been reached, so they follow Material and the app's theme.
 - **Only a phone can judge** the strength of the haptics and how smooth the motion feels.
 - **Not yet done** (the next rounds from the audit):
-  - page and tab transitions;
-  - motion in the chat: answers sliding in, typing dots, a busy state on the send button;
+  - ~~page and tab transitions~~: done in round 2, below;
+  - ~~motion in the chat: answers sliding in, typing dots, a busy state on the send button~~: done in round 2, below;
   - skeleton loading;
   - success feedback after a QR handover;
   - the synchronous sqlite reads (jank).
+
+### GUI polish, round 2: page and tab transitions, chat motion
+
+Branch `page-and-chat-motion`, from `main` after the `gui-polish` merge, 2026-12-21, Kalle ("do the page transitions and chat motion"). Passed by the tester; not yet tried on a phone, and not yet committed. It builds on the motion toolkit from round 1 (`lib/ui/motion/`) and adds four pieces to it: `page_transitions.dart`, `fade_through.dart`, `reveal.dart` (`Reveal`, `RevealSwitcher`, `EntranceReveal`) and `typing_dots.dart`.
+
+**A. Page and tab transitions**
+
+- **Every page change on Android fades forwards.** The new page fades and slides in from the side while the old one fades back: Material 3's "fade forwards", as in Android 16. It is set once in the theme (`ShelterPageTransitionsBuilder`, which extends Flutter's `PredictiveBackPageTransitionsBuilder`), so every page uses it and no screen needs its own code. Only the length is ours: 300 ms instead of Flutter's 450 ms. *Why:* the code calls it "a little shorter and calmer". *Why Flutter's own transition and not a custom slide:* it is what Android itself does, and it already knows how to follow a predictive back gesture, so that can be switched on later without new code. [I] A full-width slide on every page felt heavier than a reference app needs.
+- **Tabs fade through.** On **Guide · Fråga · Dokument · Mer** the new tab fades in and grows from 96 % to full size over 220 ms; the old one disappears at once. The title in the top bar cross-fades. *Why a fade and not a slide:* the four tabs are peers, not steps forward or back, and Material's guidance is a fade through for that. [I] A sideways slide would suggest an order between them.
+- **Tab state is kept exactly as before.** It is still an `IndexedStack`: typed chat text, the scroll position and an open PDF survive a switch. Hidden tabs are not painted and their animations are paused. *Why:* the earlier behaviour was right; the motion must not cost it. This is also why only the incoming tab animates: every tab stays mounted, and only the chosen one is painted.
+- **A selection vibration only on a real change.** Tapping the tab you are on does nothing: no vibration, no fade. *Why:* the round 1 rule, feedback in proportion to what happened.
+- **Predictive back is deferred.** The page does not yet follow the finger during Android's back gesture, because `AndroidManifest.xml` lacks `android:enableOnBackInvokedCallback="true"`. Back still works, with the normal transition. *Why deferred:* switching it on changes how the system back gesture reaches every page, and it needs a check on a phone with the camera pages and the PDF reader before it is trusted. The transition is already built for it, so it is a one-line change once checked.
+
+**B. Chat motion in Fråga**
+
+- **Never yank the reader down.** New content glides into view (300 ms), but only when the reader is at the bottom (within 72 dp) or has just sent a question. If they have scrolled up to read an earlier answer, the list stays where it is, and a scroll by hand stops any glide that is under way. A saved conversation opens at its end at once, with no animation. *Why:* an answer can take minutes (Grundlig); a jump while someone is reading the last one would lose their place. Before, the chat jumped to the end every time.
+- **New questions and answers fade in once.** A new turn fades and slides up 12 dp (250 ms); the answer or an error cross-fades in over the thinking row. Saved turns, and turns the list builds again when scrolling, never replay. *Why:* the motion says "this is new"; replaying it on old content would say nothing and distract.
+- **Typing dots instead of a spinner.** The thinking row shows three dots that pulse in turn next to **Söker i källorna …**. *Why:* [I] the dots are the familiar chat sign that the other side is composing a reply, they are calmer than a spinner for a wait that can last minutes, and the round progress ring is now used by the send button. The dots are decorative; the text stays for screen readers.
+- **A busy send button.** A light vibration on a real send, none for an empty question. While an answer is on its way the button is disabled and its arrow turns into a small progress ring; its colour fades between enabled and disabled. *Why:* before, the button looked ready while an answer was coming, and a second tap was silently ignored; now the button itself shows that the app is busy and cannot send twice.
+- **No cancel button was added.** There was no way to cancel a question before, and this round did not add one. *Why:* this round was about motion and feedback, not new behaviour. [I] A real cancel would also have to stop the request in the online and the on-device AI, which is more than a button.
+- **Banners slide open and closed** (the height animates while it fades): the Snabb/Grundlig banner, the Idéläge banner, the "AI not available" banner and the photo row above the text field. *Why:* before, they popped in and pushed the conversation down in one frame.
+- **Reduced motion.** With the phone's *Ta bort animationer* every piece is instant: page and tab changes, the glide, the fades, the banners. The dots stand still, and the send button shows an hourglass instead of a spinning ring (a spinning ring is motion too). The vibrations remain.
+- **Accessibility caveat:** a new turn is missing from the screen reader for its 250 ms fade, then it reads as before.
+- **Not in Figma:** the transitions and the chat motion are not in the wireframes; they follow Material's motion guidance and the round 1 toolkit.
+- **Only a phone can judge** how the transitions and the glide feel, and whether the vibrations are the right strength.
+- **Still not done** (from the round 1 audit): skeleton loading, success feedback after a QR handover, the synchronous sqlite reads (jank), and predictive back.
 
 ### Storage and the library
 
@@ -341,8 +368,10 @@ Branch `gui-polish`, from `main`, 2026-12-20, Kalle. Passed by the tester; not y
   - README §1 now names Groq and Gemini, the Dokument tab and the two languages; §3 says text search is keyword only; §7 and §8 list the real screens, modules and `flutter_edge_ai`; §11 names both keys.
   - ISSUES #1, #5, #6 and #12 have a "Later changed" note; the original text is kept.
   - `docs/README.md` now calls the tab Dokument.
-- **GUI polish (branch `gui-polish`): passed by the tester on 2026-12-20.** See "GUI polish" in section 4. Open:
+- **GUI polish (branch `gui-polish`): passed by the tester and merged to `main` on 2026-12-20 (PR #5).** See "GUI polish" in section 4.
+- **GUI polish round 2 (branch `page-and-chat-motion`): passed by the tester on 2026-12-21; not yet committed.** Page and tab transitions and chat motion are done; see "GUI polish, round 2" in section 4. Open:
   - the haptic strength and the smoothness of the motion, which only a phone can judge;
-  - the next rounds: page and tab transitions, chat motion, skeleton loading, QR handover success feedback, the synchronous sqlite reads.
+  - predictive back: add `android:enableOnBackInvokedCallback="true"` to the manifest after a phone check with the camera pages and the PDF reader;
+  - the next rounds: skeleton loading, QR handover success feedback, the synchronous sqlite reads.
 - **Unmerged design work:** `new-gui-design` (design system, dark mode, Utseende), `wild-and-crazy` and the teammate branches built on it (`hemskarm`, `stepbystepguide`), plus `fraga-svar` and `update-agent-machine-notes`. Nobody has decided whether they will be merged.
 - **Still open from the start:** the field test (issue 13), the ≥ 85 % / ≥ 75 % accuracy targets, and the pilot BRFs and *skyddsrumssakkunnig*.
