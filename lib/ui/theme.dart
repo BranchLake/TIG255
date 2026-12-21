@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'motion/page_transitions.dart';
+
 /// The civil defence colours from the Figma styles "Skyddsrum/Blå" and
 /// "Skyddsrum/Orange" (the international civil defence sign).
 const shelterBlue = Color(0xFF1D4E9E);
@@ -18,6 +20,9 @@ ThemeData buildShelterTheme() {
   );
   return ThemeData(
     colorScheme: scheme,
+    // Every MaterialPageRoute: a calm fade forwards, instant with reduced
+    // motion, with Android's predictive back.
+    pageTransitionsTheme: shelterPageTransitionsTheme,
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,

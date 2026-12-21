@@ -64,6 +64,7 @@ Future<void> pumpAsk(
   Analyzer? analyzer, {
   double textScale = 1.0,
   Size size = const Size(1080, 2400),
+  bool reduceMotion = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 2.625;
@@ -78,6 +79,7 @@ Future<void> pumpAsk(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
+            disableAnimations: reduceMotion,
           ),
           child: const Scaffold(body: AskPage()),
         ),

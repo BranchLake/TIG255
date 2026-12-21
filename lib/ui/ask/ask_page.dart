@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
 import '../../ai/analyzer.dart';
@@ -10,6 +11,11 @@ import '../../equipment/equipment_pickers.dart';
 import '../../equipment/photo_sanitizer.dart';
 import '../../language.dart';
 import '../guide/source_passage_page.dart';
+import '../motion/haptics.dart';
+import '../motion/motion.dart';
+import '../motion/reduced_motion.dart';
+import '../motion/reveal.dart';
+import '../motion/typing_dots.dart';
 import '../state/app_scope.dart';
 import '../widgets/ai_status_chip.dart';
 import '../widgets/empty_state.dart';
@@ -116,6 +122,10 @@ class _Turn {
   AgentAnswer? answer;
   AiException? error;
   bool get loading => answer == null && error == null;
+
+  /// Whether the turn has been on screen. A new turn slides in once; a
+  /// saved one, or one the list builds again, does not.
+  late bool shown = saved;
 }
 
 /// The conversation on screen. [id] is null until its first answer is
@@ -130,8 +140,27 @@ class _Session {
 }
 
 class _AskPageState extends State<AskPage> {
+  /// How long new content takes to scroll into view.
+  static const _scrollDuration = Duration(milliseconds: 300);
+
+  /// Within this many dp of the bottom, new content scrolls into view.
+  static const _nearBottom = 72.0;
+
   final _text = TextEditingController();
   final _scroll = ScrollController();
+
+  /// Keep new content in view: set when a question is sent, cleared when
+  /// the user scrolls by hand.
+  bool _follow = false;
+
+  /// Counts the user's own scrolls, so an auto-scroll stops on one.
+  int _userScrolls = 0;
+
+  /// Counts auto-scrolls; only the latest one may correct itself.
+  int _autoScrolls = 0;
+
+  /// The last unavailability text, kept while its banner fades out.
+  String _lastUnavailable = '';
   _Session _session = _Session();
   List<_Turn> get _turns => _session.turns;
   ChatHistory? _history;
@@ -213,7 +242,8 @@ class _AskPageState extends State<AskPage> {
     if (c == null) return;
     final turns = [for (final t in history.turns(id)) _Turn.saved(t)];
     _session = _Session(id: id, title: c.title, turns: turns);
-    _scrollDown();
+    // Opening a conversation shows its end at once; no animation.
+    _scrollDown(force: true, animate: false);
   }
 
   void _newConversation() {
@@ -321,6 +351,8 @@ class _AskPageState extends State<AskPage> {
       _historyBefore(_turns.length),
       ideaMode: _ideas.enabled.value,
     );
+    Haptics.light();
+    _follow = true;
     setState(() {
       _turns.add(turn);
       _text.clear();
@@ -336,7 +368,18 @@ class _AskPageState extends State<AskPage> {
       AppScope.of(context).switching?.preference.value ==
       AiModePreference.none;
 
-  Widget _banner() => _UnavailableBanner(_unavailable!, neutral: _aiOff);
+  /// The "AI not available" banner, fading in and out with [_unavailable].
+  Widget _banner({double gapBelow = 0}) {
+    final text = _unavailable;
+    if (text != null) _lastUnavailable = text;
+    return Reveal(
+      visible: text != null,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: gapBelow),
+        child: _UnavailableBanner(_lastUnavailable, neutral: _aiOff),
+      ),
+    );
+  }
 
   Future<void> _run(_Session session, _Turn turn) async {
     final analyzer = AppScope.of(context).analyzer;
@@ -355,18 +398,21 @@ class _AskPageState extends State<AskPage> {
       );
       if (!mounted) return;
       setState(() => turn.answer = answer);
+      // Before the answer is laid out, while "near the bottom" still
+      // describes what the user sees.
+      _scrollDown();
       await _persist(session, turn);
-      if (!mounted) return;
     } on AiException catch (e) {
       if (!mounted) return;
       setState(() => turn.error = e);
+      _scrollDown();
     } catch (_) {
       if (!mounted) return;
       setState(
         () => turn.error = const AiException(AiErrorKind.badResponse),
       );
+      _scrollDown();
     }
-    _scrollDown();
   }
 
   void _retry(_Turn turn) {
@@ -375,12 +421,62 @@ class _AskPageState extends State<AskPage> {
     _run(_session, turn);
   }
 
-  void _scrollDown() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    });
+  /// True when the chat is scrolled to, or close to, its end.
+  bool get _atBottom {
+    if (!_scroll.hasClients) return true;
+    final p = _scroll.position;
+    return p.maxScrollExtent - p.pixels <= _nearBottom;
+  }
+
+  /// Brings the end of the chat into view after the next frame: glides
+  /// there (instantly with reduced motion, or unless [animate]). Does
+  /// nothing when the user has scrolled up to read, unless [force] or a
+  /// question was just sent. Call it before the new content is laid out.
+  void _scrollDown({bool force = false, bool animate = true}) {
+    if (force) _follow = true;
+    if (!_follow && !_atBottom) return;
+    final scrolls = _userScrolls;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _toBottom(animate: animate, userScrolls: scrolls),
+    );
+  }
+
+  Future<void> _toBottom({
+    required bool animate,
+    required int userScrolls,
+    int tries = 3,
+  }) async {
+    if (!mounted || !_scroll.hasClients || userScrolls != _userScrolls) {
+      return;
+    }
+    final run = ++_autoScrolls;
+    final target = _scroll.position.maxScrollExtent;
+    if ((target - _scroll.position.pixels).abs() < 0.5) return;
+    if (!animate || reduceMotion(context)) {
+      _scroll.jumpTo(target);
+    } else {
+      await _scroll.animateTo(
+        target,
+        duration: _scrollDuration,
+        curve: Motion.enter,
+      );
+    }
+    // A long list may learn its real length only on the way down.
+    if (tries > 1 && run == _autoScrolls) {
+      await _toBottom(
+        animate: animate,
+        userScrolls: userScrolls,
+        tries: tries - 1,
+      );
+    }
+  }
+
+  bool _onUserScroll(UserScrollNotification n) {
+    if (n.direction != ScrollDirection.idle) {
+      _follow = false;
+      _userScrolls++;
+    }
+    return false;
   }
 
   void _open(Passage p) {
@@ -443,18 +539,20 @@ class _AskPageState extends State<AskPage> {
           onNew: _busy || _turns.isEmpty ? null : _newConversation,
           onHistory: _history == null ? null : _openHistory,
         ),
-        if (_levelInfo)
-          _LevelBanner(
+        Reveal(
+          visible: _levelInfo,
+          child: _LevelBanner(
             level: _thinking,
             onClose: () => setState(() => _levelInfo = false),
           ),
-        if (_ideas.enabled.value) const _IdeaModeBanner(),
+        ),
+        Reveal(visible: _ideas.enabled.value, child: const _IdeaModeBanner()),
         Expanded(
           child: _turns.isEmpty
               ? ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    if (_unavailable != null) _banner(),
+                    _banner(),
                     const SizedBox(height: 16),
                     EmptyState(
                       icon: Icons.forum_outlined,
@@ -468,27 +566,34 @@ class _AskPageState extends State<AskPage> {
                     ),
                   ],
                 )
-              : ListView.separated(
-                  key: const ValueKey('ask-turns'),
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _turns.length + (_unavailable != null ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 16),
-                  itemBuilder: (context, i) {
-                    if (_unavailable != null) {
-                      if (i == 0) return _banner();
-                      i -= 1;
-                    }
-                    return _TurnView(
-                      turn: _turns[i],
-                      libraryVersion: AppScope.of(context).libraryVersion,
-                      onOpen: _open,
-                      // No retry while no AI can answer.
-                      onRetry: _unavailable != null
-                          ? null
-                          : () => _retry(_turns[i]),
-                    );
-                  },
+              : NotificationListener<UserScrollNotification>(
+                  onNotification: _onUserScroll,
+                  child: ListView.separated(
+                    key: const ValueKey('ask-turns'),
+                    controller: _scroll,
+                    padding: const EdgeInsets.all(16),
+                    // Item 0 is the banner; it takes no space while hidden
+                    // and brings its own gap below.
+                    itemCount: _turns.length + 1,
+                    separatorBuilder: (_, i) =>
+                        SizedBox(height: i == 0 ? 0 : 16),
+                    itemBuilder: (context, i) {
+                      if (i == 0) return _banner(gapBelow: 16);
+                      final turn = _turns[i - 1];
+                      final fresh = !turn.shown;
+                      turn.shown = true;
+                      return _TurnView(
+                        turn: turn,
+                        animateIn: fresh,
+                        libraryVersion: AppScope.of(context).libraryVersion,
+                        onOpen: _open,
+                        // No retry while no AI can answer.
+                        onRetry: _unavailable != null
+                            ? null
+                            : () => _retry(turn),
+                      );
+                    },
+                  ),
                 ),
         ),
         Material(
@@ -524,8 +629,9 @@ class _AskPageState extends State<AskPage> {
                       ),
                     ],
                   ),
-                  if (_photos.isNotEmpty)
-                    SizedBox(
+                  Reveal(
+                    visible: _photos.isNotEmpty,
+                    child: SizedBox(
                       height: 64,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
@@ -539,6 +645,7 @@ class _AskPageState extends State<AskPage> {
                         ],
                       ),
                     ),
+                  ),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -561,10 +668,11 @@ class _AskPageState extends State<AskPage> {
                           ),
                         ),
                       ),
-                      IconButton.filled(
-                        tooltip: tr('Skicka', 'Send'),
-                        icon: const Icon(Icons.send),
-                        onPressed: _unavailable != null ? null : _send,
+                      _SendButton(
+                        busy: _busy,
+                        // Disabled while an answer is on its way: no
+                        // double sends, and there is no cancel.
+                        onPressed: _unavailable != null || _busy ? null : _send,
                       ),
                     ],
                   ),
@@ -838,15 +946,87 @@ class _UnavailableBanner extends StatelessWidget {
   }
 }
 
+/// The send button. While an answer is on its way it is disabled and its
+/// icon turns into a small progress ring; its colours change smoothly.
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.busy, required this.onPressed});
+
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final still = reduceMotion(context);
+    final duration = motionDuration(context, Motion.tick);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: onPressed == null ? 0 : 1),
+      duration: duration,
+      curve: Curves.easeInOut,
+      builder: (context, on, _) {
+        // The filled icon button's own enabled and disabled colours.
+        final bg = Color.lerp(
+          scheme.onSurface.withValues(alpha: 0.12),
+          scheme.primary,
+          on,
+        );
+        final fg = Color.lerp(
+          scheme.onSurface.withValues(alpha: 0.38),
+          scheme.onPrimary,
+          on,
+        )!;
+        return IconButton.filled(
+          key: const ValueKey('ask-send'),
+          tooltip: tr('Skicka', 'Send'),
+          style: IconButton.styleFrom(
+            backgroundColor: bg,
+            disabledBackgroundColor: bg,
+            foregroundColor: fg,
+            disabledForegroundColor: fg,
+            // The colour is already animated above; none with reduced motion.
+            animationDuration: duration,
+          ),
+          onPressed: onPressed,
+          icon: AnimatedSwitcher(
+            duration: duration,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: ScaleTransition(scale: animation, child: child),
+            ),
+            child: !busy
+                ? const Icon(Icons.send, key: ValueKey('ask-send-icon'))
+                : still
+                // A spinning ring is motion too; stand still instead.
+                ? const Icon(
+                    Icons.hourglass_top,
+                    key: ValueKey('ask-send-busy'),
+                  )
+                : SizedBox(
+                    key: const ValueKey('ask-send-busy'),
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _TurnView extends StatelessWidget {
   const _TurnView({
     required this.turn,
+    required this.animateIn,
     required this.libraryVersion,
     required this.onOpen,
     required this.onRetry,
   });
 
   final _Turn turn;
+
+  /// Slide in: the turn was just asked and is shown for the first time.
+  final bool animateIn;
 
   /// The bundled library's version now, or null if unknown.
   final String? libraryVersion;
@@ -856,102 +1036,116 @@ class _TurnView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (turn.savedPhotoPaths.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Wrap(
-                      spacing: 4,
-                      children: [
-                        for (final p in turn.savedPhotoPaths) _SavedPhoto(p),
-                      ],
+    return EntranceReveal(
+      animate: animateIn,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (turn.savedPhotoPaths.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Wrap(
+                        spacing: 4,
+                        children: [
+                          for (final p in turn.savedPhotoPaths) _SavedPhoto(p),
+                        ],
+                      ),
                     ),
-                  ),
-                if (turn.photos.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Wrap(
-                      spacing: 4,
-                      children: [
-                        for (final p in turn.photos)
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: Image.memory(
-                              p.bytes,
-                              width: 48,
-                              height: 48,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const SizedBox(
+                  if (turn.photos.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Wrap(
+                        spacing: 4,
+                        children: [
+                          for (final p in turn.photos)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.memory(
+                                p.bytes,
                                 width: 48,
                                 height: 48,
-                                child: Icon(Icons.image),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const SizedBox(
+                                  width: 48,
+                                  height: 48,
+                                  child: Icon(Icons.image),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
+                    ),
+                  Text(
+                    turn.question,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
                     ),
                   ),
-                Text(
-                  turn.question,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        if (turn.loading)
-          Row(
-            key: const ValueKey('ask-loading'),
-            children: [
-              const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
+          const SizedBox(height: 12),
+          // Thinking, then the answer or an error: a cross-fade, the new
+          // part sliding up a little.
+          RevealSwitcher(child: _response(theme)),
+        ],
+      ),
+    );
+  }
+
+  Widget _response(ThemeData theme) {
+    if (turn.loading) {
+      return Row(
+        key: const ValueKey('ask-loading'),
+        children: [
+          const TypingDots(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              turn.thinking == ThinkingLevel.grundlig
+                  ? AskPage.loadingGrundlig
+                  : AskPage.loading,
+            ),
+          ),
+        ],
+      );
+    }
+    if (turn.error != null) {
+      return _ErrorCard(message: turn.error!.message, onRetry: onRetry);
+    }
+    return Column(
+      key: const ValueKey('ask-answer'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (turn.saved &&
+            libraryVersion != null &&
+            turn.answer!.libraryVersion != libraryVersion)
+          Padding(
+            key: const ValueKey('ask-older-version'),
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              AskPage.olderVersion(
+                turn.answer!.libraryVersion,
+                libraryVersion!,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  turn.thinking == ThinkingLevel.grundlig
-                      ? AskPage.loadingGrundlig
-                      : AskPage.loading,
-                ),
-              ),
-            ],
-          )
-        else if (turn.error != null)
-          _ErrorCard(message: turn.error!.message, onRetry: onRetry)
-        else ...[
-          if (turn.saved &&
-              libraryVersion != null &&
-              turn.answer!.libraryVersion != libraryVersion)
-            Padding(
-              key: const ValueKey('ask-older-version'),
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                AskPage.olderVersion(turn.answer!.libraryVersion, libraryVersion!),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          AnswerView(answer: turn.answer!, onOpen: onOpen),
-        ],
+          ),
+        AnswerView(answer: turn.answer!, onOpen: onOpen),
       ],
     );
   }
