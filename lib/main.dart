@@ -60,6 +60,8 @@ void main() {
       await log.init();
       await LanguageSettings.instance.load();
       await OnlineAiSettings.instance.load();
+      // Which online service has used up its daily limit (saved state).
+      await QuotaTracker.instance.load();
       unawaited(logAppStart(log));
       runApp(await createApp());
     },

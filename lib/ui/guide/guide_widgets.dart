@@ -5,6 +5,9 @@ import '../../ai/analyzer.dart';
 import '../../guide/step_list.dart';
 import '../../language.dart';
 import '../../library/library.dart';
+import '../motion/haptics.dart';
+import '../motion/motion.dart';
+import '../motion/reduced_motion.dart';
 import '../state/guide_controller.dart';
 import '../widgets/source_chip.dart';
 import '../ask/answer_view.dart' show passageChipLabel;
@@ -23,14 +26,52 @@ void openSourcePassage(
   ));
 }
 
+/// True when every step of [phaseId] is ticked. A phase without steps is
+/// never complete.
+bool isPhaseComplete(GuideController guide, String phaseId) {
+  final steps = guide.content?.steps.stepsIn(phaseId) ?? const <GuideStep>[];
+  return steps.isNotEmpty && guide.doneCount(steps) == steps.length;
+}
+
+/// The message when the last step of a phase is ticked. It only says the
+/// steps are ticked, never that the shelter is ready or approved.
+String get phaseCompleteMessage => tr('Fasen är klar. Alla steg är bockade.',
+    'Phase complete. All steps are ticked.');
+
 /// Ticks or unticks [step], and tells the user if it couldn't be saved.
+///
+/// A tick gives a selection haptic. Ticking the last step of a phase is
+/// the phase-complete moment instead: a medium haptic and a short
+/// SnackBar, once per transition to complete. Unticking is quiet.
 void toggleStep(BuildContext context, GuideController guide, GuideStep step,
     bool done) {
+  final wasComplete = isPhaseComplete(guide, step.phaseId);
   if (!guide.setDone(step.id, done)) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(tr('Bocken kunde inte sparas. Försök igen.',
           'The tick could not be saved. Try again.')),
     ));
+    return;
+  }
+  if (!done) return;
+  if (!wasComplete && isPhaseComplete(guide, step.phaseId)) {
+    Haptics.medium();
+    final scheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        key: const ValueKey('phase-complete-snack'),
+        duration: const Duration(seconds: 3),
+        content: Row(
+          children: [
+            Icon(Icons.check_circle, color: scheme.inversePrimary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(phaseCompleteMessage)),
+          ],
+        ),
+      ));
+  } else {
+    Haptics.selection();
   }
 }
 
@@ -88,6 +129,39 @@ class _SourceChipsState extends State<SourceChips> {
             onPressed: widget.onMore ?? () => setState(() => _expanded = true),
           ),
       ],
+    );
+  }
+}
+
+/// "Skanna skyddsrummet" at the top of the Guide tab: opens the guided
+/// live scan. The scan only compares with the library; it never ticks a
+/// step.
+class ScanShelterCard extends StatelessWidget {
+  const ScanShelterCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  static String get title => tr('Skanna skyddsrummet', 'Scan the shelter');
+  static String get subtitle => tr(
+      'Filma rummet så hittar appen utrustningen',
+      'Film the room and the app finds the equipment');
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      key: const ValueKey('guide-scan'),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        leading: Icon(Icons.videocam_outlined,
+            size: 32, color: theme.colorScheme.primary),
+        title: Text(title, style: theme.textTheme.titleMedium),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
     );
   }
 }
@@ -471,6 +545,36 @@ class DetailStepCard extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A check badge that pops in (scale with a small overshoot, 400 ms) when
+/// [complete] turns true, and shrinks away quietly when it turns false.
+/// Shown at once, without a pop, when a screen opens on a complete phase.
+class PhaseCompleteBadge extends StatelessWidget {
+  const PhaseCompleteBadge({super.key, required this.complete, this.size = 22});
+
+  final bool complete;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      excluding: !complete,
+      child: AnimatedScale(
+        scale: complete ? 1 : 0,
+        duration:
+            motionDuration(context, complete ? Motion.celebrate : Motion.tick),
+        curve: complete ? Motion.pop : Motion.exit,
+        child: Icon(
+          Icons.check_circle,
+          size: size,
+          color: scheme.primary,
+          semanticLabel: tr('Fasen är klar', 'Phase complete'),
+        ),
       ),
     );
   }

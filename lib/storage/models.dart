@@ -136,7 +136,11 @@ class MediaRef {
     this.stepId,
     this.label,
     required DateTime createdAt,
+    this.source,
   }) : createdAt = createdAt.toUtc();
+
+  /// [source] of a frame saved by the live scan.
+  static const scanSource = 'scan';
 
   final int id;
   final String filePath;
@@ -147,6 +151,14 @@ class MediaRef {
   final String? label;
   final DateTime createdAt;
 
+  /// Where the media came from: null if the user added it by hand,
+  /// [scanSource] if the live scan saved it.
+  final String? source;
+
+  /// True for a frame the live scan saved. Kamerakoll's own-photo matching
+  /// leaves these out.
+  bool get isScanPhoto => source == scanSource;
+
   @override
   bool operator ==(Object other) =>
       other is MediaRef &&
@@ -155,15 +167,16 @@ class MediaRef {
       other.kind == kind &&
       other.stepId == stepId &&
       other.label == label &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.source == source;
 
   @override
   int get hashCode =>
-      Object.hash(id, filePath, kind, stepId, label, createdAt);
+      Object.hash(id, filePath, kind, stepId, label, createdAt, source);
 
   @override
-  String toString() =>
-      'MediaRef($id, $kind, $filePath, step: $stepId, label: $label)';
+  String toString() => 'MediaRef($id, $kind, $filePath, step: $stepId, '
+      'label: $label${source == null ? '' : ', source: $source'})';
 }
 
 /// A document the user added. User content: data only, never part of the

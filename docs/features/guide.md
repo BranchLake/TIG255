@@ -5,22 +5,38 @@ The guide lists the phases and steps for preparing your shelter, each with its s
 ## Step by step
 
 ### 1. Open a phase
-Open the **Guide** tab. Phases are listed as **Fas 1: …** (Phase 1) with a count such as **1 av 5** (1 of 5). Tap one.
+Open the **Guide** tab. At the top is the card **Skanna skyddsrummet** (Scan the shelter); see [Scan the shelter](scan.md). Below it, phases are listed as **Fas 1: …** (Phase 1) with a count such as **1 av 5** (1 of 5) and a progress bar. Tap one.
 
-![The Guide tab with five phases, nothing done yet](../images/guide/2_1_guide.png)
+![The Guide tab with the Skanna skyddsrummet card and five phases, nothing done yet](../images/guide/2_1_guide.png)
 
-### 2. Read the steps and tick them
-Each step has a checkbox, a title, **Gör först: …** (Do first) if another step must come first, a condition in italics (for example "Gäller när luftslussen är monterbar."), and source chips such as **Källa: MCF0197 · s. 14** and **+1 källa** (+1 source). Tick the box to mark a step done. Ticks are saved on the phone. If saving fails you see **Bocken kunde inte sparas. Försök igen.**
+### 2. Read the steps
+At the top of the phase you see how far you have come, for example **1 av 5 klara** (1 of 5 done), with a progress bar under it. Each step has a checkbox, a title, **Gör först: …** (Do first) if another step must come first, a condition in italics (for example "Gäller när luftslussen är monterbar."), and source chips such as **Källa: MCF0197 · s. 14** and **+1 källa** (+1 source).
 
-![A phase with steps, one ticked](../images/guide/2_2_guide_steg.png)
+![A phase with 1 av 5 klara and a progress bar at the top, and five steps, one ticked](../images/guide/2_2_guide_steg.png)
 
-### 3. Open a step
-Tap a step to see all its **Källor** (Sources). **Markera som klar** (Mark as done) ticks it from here.
+### 3. Tick a step
+Tap the box next to a step you have done. The phone gives a short, light vibration and the box pops slightly larger for a moment. The title turns grey and is struck through, and the count and the progress bar move to the new value, for example from **1 av 5 klara** to **2 av 5 klara**. Ticks are saved on the phone.
 
-### 4. Read the source text
+![The same phase after ticking Ta fram inbyggda skyddsrumsdörrar: 2 av 5 klara, the bar further along, and the title struck through](../images/guide/2_2_guide_steg_bockat.png)
+
+To undo, tap the box again. Unticking is quiet: no vibration and no message.
+
+If saving fails you see **Bocken kunde inte sparas. Försök igen.** (The tick could not be saved. Try again.)
+
+### 4. Finish a phase
+Tick the last open step of a phase. This time the phone gives a firmer vibration, a check mark pops in next to the count (for example **3 av 3 klara**), and a message shows at the bottom of the screen for a few seconds: **Fasen är klar. Alla steg är bockade.** (Phase complete. All steps are ticked.)
+
+![A finished phase: 3 av 3 klara with a check mark, a full progress bar, all steps struck through, and the message Fasen är klar. Alla steg är bockade.](../images/guide/2_2_guide_fasen_klar.png)
+
+The message comes only at the moment the phase becomes complete. When you open a phase that is already complete, the check mark is simply there. If you untick one of its steps, the check mark shrinks away. Back in the **Guide** tab, a complete phase has the same check mark next to its count (see the English picture under "Good to know").
+
+### 5. Open a step
+Tap a step to see all its **Källor** (Sources). **Markera som klar** (Mark as done) ticks it from here, with the same vibration, and the same message if it was the phase's last step.
+
+### 6. Read the source text
 Tap a source chip. The **Källa** page shows **Citat ur källan, ordagrant** (Quote from the source, verbatim), and **Bilder och tabeller** (Pictures and tables) when the section has any. If a section has no text of its own you see **Avsnittet har ingen egen text. Se underavsnitten i källan.**
 
-### 5. Show AI detail steps
+### 7. Show AI detail steps
 On the step page tap **Visa detaljsteg (AI)** (Show detail steps (AI)). The AI reads the sources (**Läser källorna …**) and shows extra details under **Detaljsteg (AI)**. Each is marked **AI-genererad detalj** (AI-generated detail) and has its own source chip.
 
 ![A step with a Kamerakoll button and an AI detail](../images/guide/2_2b_stegdetalj_ai_detaljer.png)
@@ -57,6 +73,8 @@ The reset is saved on the phone, so it stays after you restart the app. Your she
 ## Good to know
 - AI details **ersätter inte steget** (do not replace the step) and are **inte räknade som klara** (never count as done or progress).
 - Only you tick steps. Neither the AI nor Kamerakoll ever ticks one.
+- **Fasen är klar** only means that every step in the phase is ticked. It never says that the shelter is ready or approved.
+- If you have turned on the phone's setting to remove animations (on Android: **Ta bort animationer**, under accessibility), the boxes, counts and progress bars change at once, without moving. The vibrations stay; they follow the phone's own vibration setting.
 - After a reset, a QR handover code made on this phone contains no done steps. See [QR handover](qr-handover.md).
 - With **Mer → Språk → English** the phases, steps, conditions and notes are shown in English. The source texts and the AI details stay in Swedish.
 

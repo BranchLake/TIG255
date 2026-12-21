@@ -65,10 +65,10 @@ class EquipmentController extends ChangeNotifier {
     return null;
   }
 
-  File _newFile(String ext) {
+  File _newFile(String ext, {String prefix = ''}) {
     directory.createSync(recursive: true);
-    return File('${directory.path}/${DateTime.now().microsecondsSinceEpoch}'
-        '-${_counter++}$ext');
+    return File('${directory.path}/$prefix'
+        '${DateTime.now().microsecondsSinceEpoch}-${_counter++}$ext');
   }
 
   Future<void> addPhoto(PhotoSource source) async {
@@ -83,6 +83,41 @@ class EquipmentController extends ChangeNotifier {
       error = tr('Det gick inte att spara fotot.', 'The photo could not be saved.');
     }
     _reload();
+  }
+
+  /// Saves a photo that is already in memory (for example a frame from the
+  /// scan) the same way as a picked photo: re-encoded from pixels, so no
+  /// EXIF, GPS or XMP stays, copied to [directory] and given a media row.
+  /// [source] tags the row (see [MediaRef.source]); [fileNamePrefix] goes
+  /// first in the stored file's name.
+  ///
+  /// Unlike [addPhoto] it throws on failure and leaves [error] alone: the
+  /// caller reports it.
+  Future<MediaRef> addPhotoBytes(
+    Uint8List bytes, {
+    String? label,
+    String? stepId,
+    String? source,
+    String fileNamePrefix = '',
+  }) async {
+    try {
+      final clean = await _sanitize(bytes);
+      final file = _newFile('.png', prefix: fileNamePrefix);
+      await file.writeAsBytes(clean, flush: true);
+      try {
+        return _media.add(
+            filePath: file.path,
+            kind: MediaKind.photo,
+            stepId: stepId,
+            label: label,
+            source: source);
+      } catch (_) {
+        _deleteFile(file.path);
+        rethrow;
+      }
+    } finally {
+      _reload();
+    }
   }
 
   Future<void> addDocument() async {

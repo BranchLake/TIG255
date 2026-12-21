@@ -104,7 +104,33 @@ void main() {
     expect(find.text('Citat ur källan, ordagrant'), findsOneWidget);
   });
 
-  testWidgets('conflict shows both passages', (tester) async {
+  testWidgets('conflict sums up the difference, passages behind a tap',
+      (tester) async {
+    final conflict = SourceConflict(
+      first: passage(text: 'Text ett.'),
+      second: passage(id: 'SR15:7:42', number: '7:42', text: 'Text två.'),
+      description: 'Avsnitt 7:41 anger ett mått, 7:42 ett annat.',
+    );
+    await pumpAsk(
+        tester, FakeAnalyzer((_) async => answered(conflict: conflict)));
+    await ask(tester);
+    expect(find.text('Källorna säger olika'), findsOneWidget);
+    expect(find.text(AnswerTexts.conflict), findsOneWidget);
+    expect(find.text('Avsnitt 7:41 anger ett mått, 7:42 ett annat.'),
+        findsOneWidget);
+    expect(find.text('Källa: SR 15 · 7:42'), findsOneWidget);
+    expect(find.text('”Text ett.”'), findsNothing);
+
+    await tester.ensureVisible(find.text('Visa avsnitten'));
+    await tester.tap(find.text('Visa avsnitten'));
+    await tester.pumpAndSettle();
+    expect(find.text('”Text ett.”'), findsOneWidget);
+    expect(find.text('”Text två.”'), findsOneWidget);
+    expect(find.text('Dölj avsnitten'), findsOneWidget);
+  });
+
+  testWidgets('conflict without a summary shows both passages',
+      (tester) async {
     final conflict = SourceConflict(
       first: passage(text: 'Text ett.'),
       second: passage(id: 'SR15:7:42', number: '7:42', text: 'Text två.'),
@@ -112,7 +138,6 @@ void main() {
     await pumpAsk(
         tester, FakeAnalyzer((_) async => answered(conflict: conflict)));
     await ask(tester);
-    expect(find.text('Källorna säger olika'), findsOneWidget);
     expect(find.text('”Text ett.”'), findsOneWidget);
     expect(find.text('”Text två.”'), findsOneWidget);
   });

@@ -4,18 +4,22 @@ import 'package:pdfx/pdfx.dart';
 import '../../language.dart';
 import '../../platform_features.dart';
 import '../widgets/shelter_app_bar.dart';
+import 'pdf_fast_scroller.dart';
+import 'pdf_page_navigator.dart';
+import 'pdf_pager.dart';
 
-/// `Sida 3 av 120`.
-String pageIndicatorLabel(int page, int? total) =>
-    total == null
-        ? tr('Sida $page', 'Page $page')
-        : tr('Sida $page av $total', 'Page $page of $total');
+export 'pdf_page_navigator.dart' show pageIndicatorLabel;
 
 /// Reads one of the bundled official PDFs in its original form, offline:
 /// scroll through the pages, pinch to zoom. [initialPage] is 1-based.
 ///
+/// To move fast through a long document: drag the handle on the right edge
+/// ([PdfFastScroller]), or tap the page button in the bottom bar to go to a
+/// page by number, or to the first or last page ([PdfPageBar]).
+///
 /// On Windows, where pdfx has no pinch viewer, it shows one page at a
-/// time: scroll or swipe to the next, and zoom in on the page.
+/// time: scroll or swipe to the next, and zoom in on the page. The handle
+/// and the page bar work the same there.
 class PdfReaderPage extends StatefulWidget {
   const PdfReaderPage({
     super.key,
@@ -58,7 +62,8 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
         )
       : null;
 
-  BasePdfController get _controller => (_pinch ?? _paged)!;
+  late final PdfPager _pager =
+      _pinch != null ? PinchPdfPager(_pinch) : PagedPdfPager(_paged!);
 
   @override
   void dispose() {
@@ -97,31 +102,19 @@ class _PdfReaderPageState extends State<PdfReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       appBar: ShelterAppBar(title: widget.title, showSymbol: false),
       body: Column(
         children: [
-          Expanded(child: _viewer()),
-          Material(
-            color: theme.colorScheme.surfaceContainer,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: ListenableBuilder(
-                  listenable:
-                      Listenable.merge([_controller.pageListenable, _controller.loadingState]),
-                  builder: (_, _) => Text(
-                    key: const ValueKey('page-indicator'),
-                    pageIndicatorLabel(
-                        _controller.pageListenable.value, _controller.pagesCount),
-                    style: theme.textTheme.labelLarge,
-                  ),
-                ),
-              ),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(child: _viewer()),
+                Positioned.fill(child: PdfFastScroller(pager: _pager)),
+              ],
             ),
           ),
+          PdfPageBar(pager: _pager),
         ],
       ),
     );

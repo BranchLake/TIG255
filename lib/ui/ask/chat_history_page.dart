@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../language.dart';
 import '../../storage/storage.dart';
+import '../theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/shelter_app_bar.dart';
 import 'chat_history.dart';
@@ -152,6 +153,8 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
       builder: (context) => AlertDialog(
         title: Text(title),
         content: Text(message),
+        // The theme makes the buttons full width, so they stack.
+        actionsOverflowButtonSpacing: buttonSpacing,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -352,6 +355,8 @@ class _RenameDialogState extends State<_RenameDialog> {
         ),
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
+      // The theme makes the buttons full width, so they stack.
+      actionsOverflowButtonSpacing: buttonSpacing,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

@@ -278,7 +278,8 @@ void main() {
       (401, AiErrorKind.accessDenied),
       (403, AiErrorKind.accessDenied),
       (404, AiErrorKind.modelUnavailable),
-      (413, AiErrorKind.badResponse),
+      // Over the per-minute token limit: the next engine takes the step.
+      (413, AiErrorKind.rateLimited),
       (422, AiErrorKind.badResponse),
       (429, AiErrorKind.rateLimited),
       (498, AiErrorKind.serviceError),
@@ -357,11 +358,77 @@ void main() {
     });
 
     test('HTTP 429 with a long retry-after is not retried', () async {
-      server.replies.add((429, '{}', retryAfter: '3600'));
+      server.replies.add((429, '{}', retryAfter: '60'));
       expect((await failure(server.engine())).kind, AiErrorKind.rateLimited);
       expect(server.requests, hasLength(1));
       expect(GroqEngine.retryAfter('7'), const Duration(seconds: 7));
       expect(GroqEngine.retryAfter('nonsens'), isNull);
+    });
+
+    test('HTTP 429 with a wait far over the retry limit is the quota, '
+        'with the wait as cause', () async {
+      server.replies.add((429, '{}', retryAfter: '3600'));
+      final e = await failure(server.engine());
+      expect(e.kind, AiErrorKind.quotaExhausted);
+      expect(e.cause, const Duration(hours: 1));
+      expect(server.requests, hasLength(1));
+    });
+
+    test('HTTP 413 "Request too large" (TPM) is not retried', () async {
+      server.replies.add((
+        413,
+        {
+          'error': {
+            'message':
+                'Request too large for model `openai/gpt-oss-120b` in '
+                'organization `org_x` service tier `on_demand` on tokens per '
+                'minute (TPM): Limit 8000, Requested 9500, please reduce your '
+                'message size and try again.',
+            'type': 'tokens',
+            'code': 'rate_limit_exceeded',
+          },
+        },
+        retryAfter: null,
+      ));
+      final e = await failure(server.engine());
+      expect(e.kind, AiErrorKind.rateLimited);
+      expect(e.cause, isNot(isA<Duration>()));
+      expect(server.requests, hasLength(1));
+    });
+
+    test('waitFor reads retry-after or "try again in" in the body', () {
+      expect(GroqEngine.waitFor('', '90'), const Duration(seconds: 90));
+      expect(
+        GroqEngine.waitFor('Please try again in 1m30s. Need more tokens?'),
+        const Duration(seconds: 90),
+      );
+      expect(
+        GroqEngine.waitFor('Please try again in 2h3m4.5s.'),
+        const Duration(hours: 2, minutes: 3, seconds: 4, milliseconds: 500),
+      );
+      expect(
+        GroqEngine.waitFor('Please try again in 452ms.'),
+        const Duration(milliseconds: 452),
+      );
+      expect(GroqEngine.waitFor('{}'), isNull);
+    });
+
+    test('kindFor: per-minute 429 vs used-up 429', () {
+      const perMinute =
+          'Rate limit reached for model `m` on tokens per minute (TPM): '
+          'Limit 8000. Please try again in 7.5s. Need more tokens? Upgrade '
+          'at https://console.groq.com/settings/billing';
+      expect(GroqEngine.kindFor(429, perMinute), AiErrorKind.rateLimited);
+      expect(
+        GroqEngine.kindFor(429, 'on requests per day (RPD): Limit 1000'),
+        AiErrorKind.quotaExhausted,
+      );
+      expect(
+        GroqEngine.kindFor(429, 'Please try again in 14m2s.'),
+        AiErrorKind.quotaExhausted,
+      );
+      expect(GroqEngine.kindFor(429, '{}', '600'), AiErrorKind.quotaExhausted);
+      expect(GroqEngine.kindFor(429, '{}', '20'), AiErrorKind.rateLimited);
     });
 
     test('a content filter stop is blocked', () async {

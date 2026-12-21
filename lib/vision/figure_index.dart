@@ -274,6 +274,17 @@ class FigureIndex {
       _rank(await embedder.embedImage(photoBytes), stepId, topK,
           rebuildOnMismatch: true);
 
+  /// As [findSimilar], for an image vector the caller has already made
+  /// with [embedder] (so one embedding can rank several indexes). [topK]
+  /// null gives every figure.
+  Future<List<FigureMatch>> rankVector(
+    List<double> imageVector, {
+    String? stepId,
+    int? topK = 3,
+  }) =>
+      _rank(imageVector, stepId, topK ?? 0,
+          rebuildOnMismatch: true, all: topK == null);
+
   /// As [findSimilar], for a short text description instead of a photo.
   Future<List<FigureMatch>> findSimilarToText(
     String text, {
@@ -290,6 +301,7 @@ class FigureIndex {
     String? stepId,
     int topK, {
     bool rebuildOnMismatch = false,
+    bool all = false,
   }) async {
     if (query.isEmpty) throw StateError('Empty query vector');
     final started = _vectors();
@@ -319,7 +331,7 @@ class FigureIndex {
         e.$2 + (stepSections.contains(e.$1.sectionId) ? stepBoost : 0);
     scored.sort((a, b) => rank(b).compareTo(rank(a)));
     return [
-      for (final (r, s) in scored.take(topK))
+      for (final (r, s) in all ? scored : scored.take(topK))
         FigureMatch(
           figureId: r.id,
           label: r.label,

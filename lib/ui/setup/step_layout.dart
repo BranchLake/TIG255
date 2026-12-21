@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// Layout of a "Gör appen redo" step and the profile form: an optional
 /// step label ("Steg 1 av 3"), a heading and scrolling content, with the
 /// buttons kept at the bottom.
@@ -58,7 +60,7 @@ class StepLayout extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < actions.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
+                  if (i > 0) const SizedBox(height: buttonSpacing),
                   actions[i],
                 ],
               ],

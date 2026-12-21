@@ -25,7 +25,7 @@ You can leave the page. The work goes on while the app is open, and if the app i
 Tap **Ta foto** (Take photo) or **Välj bild** (Choose picture).
 
 ### 5. Read the matches
-Under **Liknar** (Looks like) you see your photo (**Ditt foto**) next to a library figure, for example **Liknar Figur 5:22a: Stark likhet** (Looks like Figure 5:22a: Strong similarity), with a caption and a source chip. The levels are **Stark likhet**, **Viss likhet** (Some similarity) and **Svag likhet** (Weak similarity).
+Under **Bibliotekets bilder** (The library's pictures) you see your photo (**Ditt foto**) next to a library figure, for example **Liknar Figur 5:22a: Stark likhet** (Looks like Figure 5:22a: Strong similarity), with a caption and a source chip. The levels are **Stark likhet**, **Viss likhet** (Some similarity) and **Svag likhet** (Weak similarity).
 
 ![Top matches with similarity levels](../images/camera-check/2_3_kamerakoll_traffar.png)
 

@@ -464,6 +464,48 @@ void main() {
       );
     });
 
+    test(
+      'used-up credits or billing without a PerDay quotaId is the quota',
+      () {
+        for (final message in [
+          'Your prepayment credits are depleted. Please go to AI Studio to '
+              'manage your project and billing.',
+          'You exceeded your current quota, please check your plan and '
+              'billing details.',
+          'Quota exhausted for this project.',
+        ]) {
+          expect(
+            GeminiEngine.kindFor(
+              429,
+              '{"error": {"code": 429, "message": "$message", '
+              '"status": "RESOURCE_EXHAUSTED"}}',
+            ),
+            AiErrorKind.quotaExhausted,
+            reason: message,
+          );
+        }
+      },
+    );
+
+    test('a per-minute 429 that mentions billing stays rate limited', () {
+      const perMinute =
+          '{"error": {"code": 429, "message": "You exceeded your current '
+          'quota, please check your plan and billing details. Please retry '
+          'in 17.6s.", "status": "RESOURCE_EXHAUSTED", "details": ['
+          '{"violations": [{"quotaId": '
+          '"GenerateRequestsPerMinutePerProjectPerModel-FreeTier"}]}, '
+          '{"retryDelay": "17s"}]}}';
+      expect(GeminiEngine.kindFor(429, perMinute), AiErrorKind.rateLimited);
+      expect(
+        GeminiEngine.kindFor(
+          429,
+          '{"error": {"message": "Resource has been exhausted (e.g. check '
+          'quota).", "status": "RESOURCE_EXHAUSTED"}}',
+        ),
+        AiErrorKind.rateLimited,
+      );
+    });
+
     test('a blocked prompt', () async {
       server.replies.add((
         200,

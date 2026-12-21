@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -388,6 +389,48 @@ void main() {
       );
       expect(answer.conflict, isNull);
       expect(answer.notices, isNot(contains(AnswerTexts.conflict)));
+    });
+  });
+
+  group('own thoughts without a label', () {
+    test('a leading label is removed', () {
+      for (final t in [
+        'AI:ns tankar: Kontrollera manualen.',
+        'AI:ns egna tankar: Kontrollera manualen.',
+        'Egna tankar – Kontrollera manualen.',
+        '**AI:ns tankar:** Kontrollera manualen.',
+        'Idé: Kontrollera manualen.',
+      ]) {
+        expect(Guardrails.stripAiLabel(t), 'Kontrollera manualen.', reason: t);
+      }
+    });
+
+    test('other text is left alone', () {
+      for (final t in [
+        'Kontrollera manualen. AI:ns tankar: inga.',
+        'Idéerna i manualen gäller typ S7.',
+        'AI:ns tankar:',
+      ]) {
+        expect(Guardrails.stripAiLabel(t), t);
+      }
+    });
+
+    test('own thoughts reach the answer without it', () async {
+      final (answer, _) = await ask(
+        jsonEncode({
+          'status': 'answered',
+          'paragraphs': [
+            {
+              'text': 'Fyll kärlen.',
+              'citations': [vatten],
+            },
+          ],
+          'own_thoughts': [
+            'AI:ns tankar: Det är viktigt att kontrollera manualen.',
+          ],
+        }),
+      );
+      expect(answer.ownThoughts, ['Det är viktigt att kontrollera manualen.']);
     });
   });
 }

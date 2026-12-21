@@ -63,10 +63,12 @@ EngineConversation _photo() => EngineConversation(
 void main() {
   late _Engine gemini;
   late _Engine groq;
+  late QuotaTracker quota;
 
   setUp(() {
     gemini = _Engine('gemini');
     groq = _Engine('groq');
+    quota = QuotaTracker();
   });
 
   RoutingEngine router(
@@ -83,6 +85,7 @@ void main() {
       gemini: withGemini ? gemini : null,
       groq: withGroq ? groq : null,
       settingsOverride: settings,
+      quota: quota,
     );
   }
 
@@ -111,7 +114,6 @@ void main() {
 
     for (final kind in [
       AiErrorKind.rateLimited,
-      AiErrorKind.quotaExhausted,
       AiErrorKind.modelUnavailable,
       AiErrorKind.serviceError,
       AiErrorKind.timeout,
@@ -132,11 +134,11 @@ void main() {
         dir.deleteSync(recursive: true);
       });
       await DiagLog.instance.init();
-      groq.failWith = AiErrorKind.quotaExhausted;
+      groq.failWith = AiErrorKind.rateLimited;
       expect(await ask(router(OnlineAiChoice.auto), _text()), 'gemini');
       expect(
         DiagLog.instance.readLines(),
-        contains('W/Online-AI: _Engine gav quotaExhausted, provar _Engine'),
+        contains('W/Online-AI: _Engine gav rateLimited, provar _Engine'),
       );
     });
 

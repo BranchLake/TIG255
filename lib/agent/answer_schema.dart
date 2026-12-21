@@ -12,7 +12,9 @@ const Map<String, Object?> answerJsonSchema = {
   'properties': {
     'paragraphs': {
       'type': 'array',
-      'description': 'Svaret i korta stycken på svenska.',
+      'description':
+          'Svaret på svenska: först ett kärnsvar på en eller två '
+          'meningar, sedan högst två korta stycken med detaljer.',
       'items': {
         'type': 'object',
         'properties': {
@@ -48,7 +50,8 @@ const Map<String, Object?> answerJsonSchema = {
         'secondChunkId': {'type': 'string'},
         'description': {
           'type': 'string',
-          'description': 'Vad som skiljer avsnitten.',
+          'description':
+              'Hur avsnitten skiljer sig, kort och neutralt, utan att välja.',
         },
       },
       'required': ['firstChunkId', 'secondChunkId', 'description'],

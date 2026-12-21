@@ -101,6 +101,28 @@ void main() {
     await saveScreenshot(tester, '2_2_guide_steg');
   });
 
+  // Motion: a step just ticked (check, strikethrough, bar and count have
+  // settled).
+  testWidgets('2.2 Guide – Steg, ett steg bockat', (tester) async {
+    await pumpPhone(tester, app(withProgress(), loadRealGuide()));
+    await openPhase(tester, 'sr15.fas.dorrar');
+    await tap(tester, find.byKey(const ValueKey('check-sr15.dorrar.ta-fram')));
+    await saveScreenshot(tester, '2_2_guide_steg_bockat');
+  });
+
+  // Motion: the last step of a phase ticked: the check badge, the full bar
+  // and the "Fasen är klar" SnackBar.
+  testWidgets('2.2 Guide – Fasen är klar', (tester) async {
+    final db = openGuideDatabase();
+    db.progress.markDone('sr15.tomning');
+    db.progress.markDone('sr15.fredsinredning');
+    await pumpPhone(tester, app(db, loadRealGuide()));
+    await openPhase(tester, 'sr15.fas.rensa');
+    await tap(tester,
+        find.byKey(const ValueKey('check-sr15.in-och-utrymningsvagar')));
+    await saveScreenshot(tester, '2_2_guide_fasen_klar');
+  });
+
   testWidgets('2.2b Stegdetalj', (tester) async {
     await pumpPhone(tester, app(withProgress(), loadRealGuide()));
     await openPhase(tester, 'sr15.fas.dorrar');

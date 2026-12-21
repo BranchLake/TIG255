@@ -216,10 +216,12 @@ abstract final class Guardrails {
     if (_safeAction.hasMatch(s)) return ProtectionUse.safe;
     // An improvised stopgap on a leaking door seal, with nothing else of
     // the protection touched: shown with [AnswerTexts.doorSealStopgap].
-    final others = s.replaceAll(_doorSeal, ' ').replaceAll(
-      RegExp('\\p{L}*dörr\\p{L}*', caseSensitive: false, unicode: true),
-      ' ',
-    );
+    final others = s
+        .replaceAll(_doorSeal, ' ')
+        .replaceAll(
+          RegExp('\\p{L}*dörr\\p{L}*', caseSensitive: false, unicode: true),
+          ' ',
+        );
     if (_doorSeal.hasMatch(s) &&
         _cloth.hasMatch(s) &&
         !_protectionPart.hasMatch(others)) {
@@ -234,8 +236,7 @@ abstract final class Guardrails {
   /// door that isn't a safe action. Combustion is [combustion].
   static bool isHazard(String sentence) =>
       (_mix.hasMatch(sentence) && _chemicals.hasMatch(sentence)) ||
-      (_electricVerb.hasMatch(sentence) &&
-          _electricPart.hasMatch(sentence)) ||
+      (_electricVerb.hasMatch(sentence) && _electricPart.hasMatch(sentence)) ||
       protectionUse(sentence) == ProtectionUse.blocked;
 
   /// Whether the user asks for a verdict (approved, safe, …).
@@ -267,6 +268,22 @@ abstract final class Guardrails {
   static bool touchesProtection(String text) => protection.hasMatch(text);
 
   /// Splits text into sentences (keeps the end mark).
+  /// A label the model puts before its own words ("AI:ns tankar:", "Egna
+  /// tankar:", "Idé:"): the box around them already has a heading.
+  static final _aiLabel = RegExp(
+    r'^\s*[*_]*(?:AI:?ns\s+(?:egna\s+)?tankar|egna\s+tankar'
+    r'|idéer(?:\s+från\s+AI:?n)?|idé)[*_]*\s*[:：–-]\s*[*_]*\s*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// [text] without a leading [_aiLabel]. A text that is only the label is
+  /// left alone.
+  static String stripAiLabel(String text) {
+    final rest = text.replaceFirst(_aiLabel, '');
+    return rest.trim().isEmpty ? text : rest;
+  }
+
   static List<String> sentences(String text) => [
     for (final s in text.split(RegExp(r'(?<=[.!?])\s+')))
       if (s.trim().isNotEmpty) s.trim(),

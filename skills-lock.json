@@ -6,6 +6,20 @@
       "skillPath": "skills/find-skills/SKILL.md",
       "source": "vercel-labs/skills",
       "sourceType": "github"
+    },
+    "flutter-animations": {
+      "commit": "2fb67e384c6d91f32025bd96400d33b73f21bdc7",
+      "computedHash": "8dbaafa7cf75772b389d2ee2560c772378b72e1e50bd53eced99dc93912fe7fb",
+      "skillPath": "flutter-animations/SKILL.md",
+      "source": "MADTeacher/mad-agents-skills",
+      "sourceType": "github"
+    },
+    "microinteractions": {
+      "commit": "a060189f9381540537d899f44761ed08e5e7fa53",
+      "computedHash": "b700f050fe93f71f4588d0a8ec9992c5d7476128b16fcd011268f884010d6292",
+      "skillPath": "microinteractions/SKILL.md",
+      "source": "wondelai/skills",
+      "sourceType": "github"
     }
   },
   "version": 2
