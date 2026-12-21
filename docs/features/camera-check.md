@@ -29,6 +29,18 @@ Under **Liknar** (Looks like) you see your photo (**Ditt foto**) next to a libra
 
 ![Top matches with similarity levels](../images/camera-check/2_3_kamerakoll_traffar.png)
 
+### 6. Let the AI look at the photo (optional)
+Tap **Bedöm med AI** (Assess with AI). The AI reads the step's own sections in the library and the sections of the matching figures. It then goes through what those sections say should hold and what a photo can show, one point at a time.
+
+Under **Vad fotot visar** (What the photo shows) each point gets its own row:
+- The requirement, for example **Dörröppningarna ska vara fria** (The doorways must be clear), with its source chip.
+- A status: **Ser ut så** (Looks so), **Ser inte ut så** (Does not look so) or **Syns inte på fotot** (Not visible in the photo).
+- One sentence about what the photo actually shows, for example "Dörröppningen är tom, inga föremål står i vägen." (The doorway is empty, nothing is in the way.)
+
+Above the rows it says **AI:ns bedömning av fotot, inte en besiktning. Kontrollera själv på plats.** (The AI's assessment of the photo, not an inspection. Check on site yourself.) The quotes from the sources follow below. A row is only shown when its requirement cites a library passage that the AI really read.
+
+![The AI's assessment, point by point](../images/camera-check/2_3_kamerakoll_bedomning_punkter.png)
+
 ## If something goes wrong
 - **Nedladdningen misslyckades. Försök igen.** Download failed; tap **Ladda ner** again.
 - **Bibliotekets bilder kunde inte förberedas. Försök igen.** The library pictures could not be prepared. Tap **Försök igen** (Try again); pictures already done are kept.
@@ -37,3 +49,4 @@ Under **Liknar** (Looks like) you see your photo (**Ditt foto**) next to a libra
 ## Good to know
 - The page says: **Det här är en visuell jämförelse med bibliotekets bilder, inte ett godkännande. Kamerakoll bockar aldrig av något steg. Det gör du själv.**
 - A strong match never means your shelter is safe or approved.
+- **Ser ut så** only describes the photo. The AI never says that the shelter is approved, safe or meets the requirements.

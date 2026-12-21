@@ -14,12 +14,17 @@ import 'package:shelter/vision/figure_index.dart';
 import 'package:shelter/vision/own_photo_index.dart';
 
 import '../../vision/own_photo_index_test.dart' show FakeOwnSource;
+import '../ask/ask_test_support.dart' show photoCheckAnswer;
 import '../../vision/vision_fakes.dart';
 import '../fake_model_installer.dart';
 import '../guide/guide_test_app.dart';
 import 'camera_check_test.dart' show FakePickers, onePixelPng;
 
 class RecordingAnalyzer implements Analyzer {
+  RecordingAnalyzer({this.answer});
+
+  /// What [ask] returns; a plain paragraph when null.
+  final AgentAnswer? answer;
   final requests = <AskRequest>[];
   @override
   Future<EngineAvailability> availability() async =>
@@ -27,11 +32,12 @@ class RecordingAnalyzer implements Analyzer {
   @override
   Future<AgentAnswer> ask(AskRequest r) async {
     requests.add(r);
-    return AgentAnswer(
-      status: AnswerStatus.answered,
-      paragraphs: const [AnswerParagraph('Ventilen liknar bilden.', [])],
-      libraryVersion: '1',
-    );
+    return answer ??
+        AgentAnswer(
+          status: AnswerStatus.answered,
+          paragraphs: const [AnswerParagraph('Ventilen liknar bilden.', [])],
+          libraryVersion: '1',
+        );
   }
 }
 
@@ -54,7 +60,7 @@ void main() {
     addTearDown(tester.view.reset);
     final db = openGuideDatabase();
     final guide = GuideController(db.progress, content: loadRealGuide());
-    final analyzer = RecordingAnalyzer();
+    final analyzer = RecordingAnalyzer(answer: photoCheckAnswer());
     final embedder = PngEmbedder();
     final own = OwnPhotoIndex(
         source: FakeOwnSource(),
@@ -65,6 +71,7 @@ void main() {
         embedder: embedder,
         cacheFile: File('${dir.path}/f.json'));
     final stepId = guide.content!.steps.steps.first.id;
+    final step = guide.content!.steps.steps.first;
     await tester.pumpWidget(AppScope(
       profile: ProfileController(db),
       model: ModelStatusController(FakeModelInstaller(installed: true))..refresh(),
@@ -103,7 +110,19 @@ void main() {
     final r = analyzer.requests.single;
     expect(r.photos.single.bytes, isNotEmpty);
     expect(r.photos.single.extractedText, contains('Figur 2'));
+    // The step's own sources are fetched, with its Swedish title.
+    expect(r.question, contains(step.title));
+    for (final id in step.sourceIds.take(3)) {
+      expect(r.question, contains(id));
+    }
     expect(find.text(aiLabel), findsWidgets);
+    // "Vad fotot visar": one row per point, each with its status.
+    expect(find.text('Vad fotot visar'), findsOneWidget);
+    expect(find.byKey(const ValueKey('photo-check-0')), findsOneWidget);
+    expect(find.text('Ser ut så'), findsOneWidget);
+    expect(find.text('Ser inte ut så'), findsOneWidget);
+    expect(find.text('Syns inte på fotot'), findsOneWidget);
+    expect(find.text('En hylla står framför luckan.'), findsOneWidget);
     expect(find.byType(Checkbox), findsNothing);
     expect(guide.isDone(stepId), isFalse);
   });

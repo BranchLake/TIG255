@@ -61,6 +61,9 @@ class AgentAnalyzer implements Analyzer {
   /// Tool rounds allowed beyond the search cap (for `get_section`).
   static const extraRounds = 3;
 
+  /// Most photo checks shown for one photo assessment.
+  static const maxPhotoChecks = 5;
+
   @override
   Future<EngineAvailability> availability() => engine.availability();
 
@@ -318,7 +321,10 @@ class AgentAnalyzer implements Analyzer {
         answerText = fit.message;
       }
       final answerConversation = EngineConversation(
-        system: AgentPrompts.answerSystem(ideaMode: request.ideaMode),
+        system: AgentPrompts.answerSystem(
+          ideaMode: request.ideaMode,
+          photos: request.photos.isNotEmpty,
+        ),
         messages: [UserMessage(answerText, photos: request.photos)],
       );
       final DraftAnswer parsed;
@@ -326,7 +332,11 @@ class AgentAnalyzer implements Analyzer {
         parsed = await _answerJson(
           answerConversation,
           request.thinkingLevel,
-          answerSchema(ideaMode: request.ideaMode, onDevice: fitter != null),
+          answerSchema(
+            ideaMode: request.ideaMode,
+            onDevice: fitter != null,
+            photos: request.photos.isNotEmpty,
+          ),
         );
       } on AiException catch (e) {
         if (e.kind != AiErrorKind.contextFull ||
@@ -349,6 +359,7 @@ class AgentAnalyzer implements Analyzer {
         searchesUsed: searches,
         searchCap: cap,
         ideaMode: request.ideaMode,
+        photos: request.photos.isNotEmpty,
       );
     }
   }
@@ -390,6 +401,11 @@ class AgentAnalyzer implements Analyzer {
   /// With [ideaMode] (Idéläge), `ideas` become [AgentAnswer.ideas]; without
   /// it they are ignored. Own thoughts and ideas also lose sentences about
   /// combustion and other hazards ([Guardrails.isHazard]).
+  ///
+  /// With [photos] (the question had a photo), `photo_checks` become
+  /// [AgentAnswer.photoChecks]: each point needs a verified citation, and
+  /// its point and observation pass the same guardrails as paragraphs.
+  /// Without a photo they are ignored.
   AgentAnswer finalize(
     DraftAnswer draft,
     RetrievalLedger ledger, {
@@ -397,6 +413,7 @@ class AgentAnalyzer implements Analyzer {
     int searchesUsed = 0,
     int searchCap = 0,
     bool ideaMode = false,
+    bool photos = false,
   }) {
     AgentAnswer make(
       AnswerStatus status, {
@@ -407,9 +424,11 @@ class AgentAnalyzer implements Analyzer {
       String? explanationLabel,
       List<String> ownThoughts = const [],
       List<String> ideas = const [],
+      List<PhotoCheck> photoChecks = const [],
       int dropped = 0,
     }) {
       final answer = AgentAnswer(
+        photoChecks: photoChecks,
         status: status,
         paragraphs: paragraphs,
         quotes: quotes,
@@ -502,6 +521,38 @@ class AgentAnalyzer implements Analyzer {
           if (filterUncited(t) case final text when text.isNotEmpty) text,
     ];
 
+    // Photo checks: what should hold must cite a retrieved passage. The
+    // point and the observation pass the same guardrails as a cited
+    // paragraph (no verdicts, no structural instructions). The observation
+    // only describes the photo, so the hazard filter for advice doesn't
+    // apply: "a shelf covers the vent" is what the user needs to read.
+    final checks = <PhotoCheck>[];
+    if (photos) {
+      for (final c in draft.photoChecks) {
+        final status = PhotoCheckStatus.fromCode(c.status);
+        final citations = verifier.verify(c.citations);
+        final point = filter(c.point);
+        final observation = filter(c.observation);
+        if (status == null ||
+            citations.isEmpty ||
+            point.isEmpty ||
+            observation.isEmpty) {
+          dropped++;
+          continue;
+        }
+        cited.addAll(citations);
+        checks.add(
+          PhotoCheck(
+            point: point,
+            observation: observation,
+            status: status,
+            citations: citations,
+          ),
+        );
+        if (checks.length == maxPhotoChecks) break;
+      }
+    }
+
     final quotes = <AnswerQuote>[];
     final quoted = <String>{};
     for (final q in draft.quotes) {
@@ -546,10 +597,11 @@ class AgentAnalyzer implements Analyzer {
         draft.status == 'refused_structural' ||
         Guardrails.asksStructural(question);
     if (structural) {
-      dropped += paragraphs.length + own.length + ideas.length;
+      dropped += paragraphs.length + own.length + ideas.length + checks.length;
       paragraphs.clear();
       own.clear();
       ideas.clear();
+      checks.clear();
       if (quotes.isEmpty) {
         final basis = cited.isNotEmpty ? cited : ledger.passages;
         for (final p in basis.take(2)) {
@@ -588,7 +640,23 @@ class AgentAnalyzer implements Analyzer {
         Guardrails.touchesProtection(question) ||
         paragraphs.any((p) => Guardrails.touchesProtection(p.text)) ||
         own.any(Guardrails.touchesProtection) ||
-        ideas.any(Guardrails.touchesProtection);
+        ideas.any(Guardrails.touchesProtection) ||
+        checks.any(
+          (c) =>
+              Guardrails.touchesProtection(c.point) ||
+              Guardrails.touchesProtection(c.observation),
+        );
+    // Photo checks on filters, gas sealing or protection: the verbatim
+    // quote of the cited passage comes first, as for paragraphs.
+    if (protection && quotes.isEmpty && checks.isNotEmpty) {
+      final p = checks
+          .expand((c) => c.citations)
+          .firstWhere(
+            (p) => Guardrails.touchesProtection(p.text),
+            orElse: () => checks.first.citations.first,
+          );
+      quotes.add(AnswerQuote(Guardrails.protectionQuote(p), p));
+    }
     if (protection && paragraphs.isNotEmpty) {
       if (quotes.isEmpty) {
         final p = paragraphs
@@ -619,7 +687,10 @@ class AgentAnalyzer implements Analyzer {
 
     // Citation rule: nothing verified. Own thoughts may follow the fixed
     // text, never replace it.
-    if (paragraphs.isEmpty && quotes.isEmpty && conflict == null) {
+    if (paragraphs.isEmpty &&
+        quotes.isEmpty &&
+        conflict == null &&
+        checks.isEmpty) {
       return make(
         AnswerStatus.nothingFound,
         ownThoughts: own,
@@ -643,6 +714,7 @@ class AgentAnalyzer implements Analyzer {
       explanationLabel: label,
       ownThoughts: own,
       ideas: ideas,
+      photoChecks: checks,
       dropped: dropped,
     );
   }

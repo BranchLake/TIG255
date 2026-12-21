@@ -28,11 +28,26 @@ $rules
 ${ideaMode ? '\n$ideaRules\n' : ''}
 Arbetsgång: Sök i biblioteket med search_library (högst $searchCap sökningar) och läs vid behov hela avsnitt med get_section. Sök med korta svenska sökord. När du har tillräckligt, eller om frågan inte gäller skyddsrum, sluta anropa verktyg och skriv en kort sammanfattning av vad du hittade.''';
 
-  /// System prompt for the structured phase, with [ideaRules] in Idéläge.
-  static String answerSystem({bool ideaMode = false}) => ideaMode
-      ? '$answerPhase\n\n$ideaRules\n- ideas: idéer och nödlösningar, en per '
-            'sträng. De visas märkta som idéer från AI:n.'
-      : answerPhase;
+  /// System prompt for the structured phase, with [ideaRules] in Idéläge
+  /// and [photoRules] when the question has [photos].
+  static String answerSystem({bool ideaMode = false, bool photos = false}) =>
+      [
+        answerPhase,
+        if (photos) photoRules,
+        if (ideaMode)
+          '$ideaRules\n- ideas: idéer och nödlösningar, en per sträng. De '
+              'visas märkta som idéer från AI:n.',
+      ].join('\n\n');
+
+  /// How to fill `photo_checks` (only sent with a photo). The photo is
+  /// described, never judged (guardrail 2).
+  static const photoRules = '''
+Användaren har bifogat ett foto. Titta noga på fotot och fyll i photo_checks:
+- En rad per sak som steget eller de hämtade avsnitten säger ska gälla och som ett foto kan visa, till exempel att en dörröppning eller nödutgång ska vara fri, att något ska finnas på plats eller vara helt. Högst tre rader, det viktigaste först.
+- point: det som ska gälla, kort och med egna ord. citations: chunkId för avsnittet som säger det.
+- observation: vad fotot faktiskt visar om just det, konkret och kort, till exempel "Dörröppningen är tom, inga föremål står i vägen." eller "En hylla står framför luckan." Beskriv bara det som syns.
+- status: ser_ut_sa om fotot visar att det stämmer, ser_inte_ut_sa om fotot visar motsatsen, syns_inte om fotot inte visar det. Gissa inte: syns det inte tydligt, välj syns_inte.
+- Säg aldrig att skyddsrummet eller något i det är godkänt, säkert eller uppfyller kraven. Du beskriver fotot, du besiktar inte.''';
 
   /// System prompt for the structured phase.
   static const answerPhase =

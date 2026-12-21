@@ -124,9 +124,16 @@ class PromptBudget {
   /// contains. Only those may be cited.
   AnswerFit fitAnswer(AskRequest r, List<Passage> passages, String draft) {
     final room = available(
-      system: AgentPrompts.answerSystem(ideaMode: r.ideaMode),
+      system: AgentPrompts.answerSystem(
+        ideaMode: r.ideaMode,
+        photos: r.photos.isNotEmpty,
+      ),
       extraTokens: schemaTokens(
-        answerSchema(ideaMode: r.ideaMode, onDevice: true),
+        answerSchema(
+          ideaMode: r.ideaMode,
+          onDevice: true,
+          photos: r.photos.isNotEmpty,
+        ),
       ),
     );
     final question = AgentPrompts.userMessage(_withoutHistory(r));

@@ -37,6 +37,25 @@ void main() {
     expect(r.question, contains('Säg aldrig att något är godkänt'));
   });
 
+  test("the step's own sections come first, and the photo is described",
+      () async {
+    final photo = Uint8List.fromList([1]);
+    final matches = await index().findSimilar(photo, topK: 2);
+    final r = CameraAssessment.request(
+      photo: photo,
+      matches: matches,
+      stepTitle: 'Röj undan',
+      stepSourceIds: const ['MCF0197:iordningstallande:rojning'],
+    );
+    expect(
+      r.question,
+      contains('(MCF0197:iordningstallande:rojning, '),
+      reason: 'the step source is the first section to fetch',
+    );
+    expect(r.question, contains('S:b'));
+    expect(r.question, contains('vad fotot faktiskt visar'));
+  });
+
   test('the tool gets the photo of this request only, and nothing leaks',
       () async {
     final idx = index();

@@ -50,13 +50,19 @@ String bigText(int i) =>
 void main() {
   test('worst-case on-device answer JSON is within 85 % of the cap', () {
     for (final idea in [false, true]) {
-      final schema = answerSchema(ideaMode: idea, onDevice: true);
-      final tokens = pess('x' * worstCaseChars(schema));
-      expect(
-        tokens,
-        lessThanOrEqualTo(outputTokens * outputShare),
-        reason: 'Idéläge $idea: $tokens tokens',
-      );
+      for (final photos in [false, true]) {
+        final schema = answerSchema(
+          ideaMode: idea,
+          onDevice: true,
+          photos: photos,
+        );
+        final tokens = pess('x' * worstCaseChars(schema));
+        expect(
+          tokens,
+          lessThanOrEqualTo(outputTokens * outputShare),
+          reason: 'Idéläge $idea, foto $photos: $tokens tokens',
+        );
+      }
     }
   });
 
@@ -76,6 +82,10 @@ void main() {
     ]) {
       expect(onDeviceSchemaBounds[path], greaterThanOrEqualTo(longest));
     }
+    expect(
+      onDevicePhotoBounds['/photo_checks/citations/*'],
+      greaterThanOrEqualTo(longest),
+    );
   });
 
   final hits = [for (var i = 1; i <= 10; i++) hit('SR15:$i:1#1', bigText(i))];

@@ -71,6 +71,22 @@ abstract final class AskTexts {
     'Stopgaps and ideas from the AI – not from the official sources, and '
         'they do not replace approved equipment.',
   );
+  static String get photoChecksHeading =>
+      tr(AnswerTexts.photoChecksHeading, 'What the photo shows');
+  static String get photoChecksCaveat => tr(
+    AnswerTexts.photoChecksCaveat,
+    "The AI's assessment of the photo, not an inspection. Check on site "
+        'yourself.',
+  );
+  static String photoCheckStatus(PhotoCheckStatus s) => switch (s) {
+    PhotoCheckStatus.looksSo => tr(AnswerTexts.looksSo, 'Looks so'),
+    PhotoCheckStatus.looksNot => tr(AnswerTexts.looksNot, 'Does not look so'),
+    PhotoCheckStatus.notVisible => tr(
+      AnswerTexts.notVisible,
+      'Not visible in the photo',
+    ),
+  };
+
   /// The app's fixed Swedish [AnswerTexts] in the answer (guardrails and
   /// safety notices), shown in the app's language. Only the display
   /// changes: the answer, its history and what the AI gets stay Swedish.
@@ -177,6 +193,8 @@ class AnswerView extends StatelessWidget {
   List<Widget> _answered(BuildContext context) {
     final theme = Theme.of(context);
     return [
+      if (answer.photoChecks.isNotEmpty)
+        _PhotoChecks(checks: answer.photoChecks, onOpen: onOpen),
       if (answer.quotes.isNotEmpty) ...[
         Text(AskTexts.quotesHeading, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
@@ -516,6 +534,115 @@ class _AiSection extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Vad fotot visar": one row per requirement the photo can show, with a
+/// status chip, what the photo shows and the requirement's sources. It is
+/// the AI's reading of the photo, never a verdict on the shelter.
+class _PhotoChecks extends StatelessWidget {
+  const _PhotoChecks({required this.checks, required this.onOpen})
+    : super(key: const ValueKey('photo-checks'));
+
+  final List<PhotoCheck> checks;
+  final PassageOpener onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.photo_camera_outlined, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  AskTexts.photoChecksHeading,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            AskTexts.photoChecksCaveat,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          for (final (i, c) in checks.indexed) ...[
+            const SizedBox(height: 8),
+            Container(
+              key: ValueKey('photo-check-$i'),
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(color: scheme.outlineVariant),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(c.point, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 6),
+                  _StatusChip(status: c.status),
+                  const SizedBox(height: 6),
+                  Text(
+                    c.observation,
+                    style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+                  ),
+                  const SizedBox(height: 6),
+                  _Chips(passages: c.citations, onOpen: onOpen),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.status});
+
+  final PhotoCheckStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (icon, color) = switch (status) {
+      PhotoCheckStatus.looksSo => (Icons.check_circle_outline, scheme.primary),
+      PhotoCheckStatus.looksNot => (Icons.cancel_outlined, scheme.error),
+      PhotoCheckStatus.notVisible => (Icons.help_outline, scheme.outline),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              AskTexts.photoCheckStatus(status),
+              style: theme.textTheme.labelMedium?.copyWith(color: color),
+            ),
+          ),
+        ],
       ),
     );
   }

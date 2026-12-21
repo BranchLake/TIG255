@@ -68,32 +68,84 @@ const Map<String, Object?> answerJsonSchema = {
   'required': ['paragraphs', 'status'],
 };
 
-/// [answerJsonSchema], plus `ideas` in Idéläge (README §4).
+/// The `photo_checks` statuses: the photo shows the point holds, shows the
+/// opposite, or doesn't show it. Never a verdict on the shelter.
+const photoCheckStatuses = ['ser_ut_sa', 'ser_inte_ut_sa', 'syns_inte'];
+
+/// `photo_checks`: what the photo shows, point by point, against what the
+/// step and the retrieved passages say should hold. Only with a photo.
+const Map<String, Object?> photoChecksSchema = {
+  'type': 'array',
+  'description':
+      'Bara med foto: en rad per sak som steget eller avsnitten säger ska '
+      'gälla och som fotot kan visa.',
+  'items': {
+    'type': 'object',
+    'properties': {
+      'point': {
+        'type': 'string',
+        'description': 'Det som ska gälla, kort, enligt avsnitten.',
+      },
+      'citations': {
+        'type': 'array',
+        'description': 'chunkId för avsnittet som säger det.',
+        'items': {'type': 'string'},
+      },
+      'observation': {
+        'type': 'string',
+        'description': 'Vad fotot faktiskt visar om det, konkret.',
+      },
+      'status': {'type': 'string', 'enum': photoCheckStatuses},
+    },
+    'required': ['point', 'citations', 'observation', 'status'],
+  },
+};
+
+/// [answerJsonSchema], plus `ideas` in Idéläge (README §4) and
+/// `photo_checks` when the question has [photos].
 ///
 /// [onDevice]: the same fields without descriptions (the system prompt
 /// explains them) and with `maxItems` / `maxLength` bounds, so a complete
 /// answer always fits the on-device model's output limit (1 024 tokens).
-/// Without the bounds a long answer was cut off mid-JSON and failed.
+/// Without the bounds a long answer was cut off mid-JSON and failed. With
+/// [photos] the other parts get tighter bounds ([onDevicePhotoBounds]) to
+/// make room for the photo checks.
 Map<String, Object?> answerSchema({
   bool ideaMode = false,
   bool onDevice = false,
+  bool photos = false,
 }) {
-  final base = ideaMode ? _withIdeas(answerJsonSchema) : answerJsonSchema;
-  return onDevice ? _bounded(base, '') : base;
+  var base = answerJsonSchema;
+  if (photos) {
+    base = _withBeforeStatus(base, 'photo_checks', photoChecksSchema);
+  }
+  if (ideaMode) base = _withBeforeStatus(base, 'ideas', _ideasSchema);
+  if (!onDevice) return base;
+  final bounds = photos
+      ? {...onDeviceSchemaBounds, ...onDevicePhotoBounds}
+      : onDeviceSchemaBounds;
+  return _bounded(base, '', bounds);
 }
 
-Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
+const Map<String, Object?> _ideasSchema = {
+  'type': 'array',
+  'description': 'Idéläge: praktiska idéer och nödlösningar.',
+  'items': {'type': 'string'},
+};
+
+/// [schema] with [key] added just before `status`, which stays last.
+Map<String, Object?> _withBeforeStatus(
+  Map<String, Object?> schema,
+  String key,
+  Map<String, Object?> value,
+) {
   final props = schema['properties'] as Map<String, Object?>;
   return {
     ...schema,
     'properties': {
       for (final e in props.entries)
         if (e.key != 'status') e.key: e.value,
-      'ideas': {
-        'type': 'array',
-        'description': 'Idéläge: praktiska idéer och nödlösningar.',
-        'items': {'type': 'string'},
-      },
+      key: value,
       'status': props['status'],
     },
   };
@@ -121,9 +173,29 @@ const onDeviceSchemaBounds = <String, int>{
   '/ideas/*': 100,
 };
 
-Map<String, Object?> _bounded(Map<String, Object?> node, String path) {
+/// With a photo, [onDeviceSchemaBounds] changed by these: the photo checks
+/// get room, the paragraphs (which the checks partly repeat), own thoughts
+/// and ideas get less, so the worst case stays under 85 % of the cap.
+const onDevicePhotoBounds = <String, int>{
+  '/paragraphs': 1,
+  '/paragraphs/text': 160,
+  '/quotes/text': 120,
+  '/own_thoughts': 1,
+  '/ideas': 1,
+  '/photo_checks': 3,
+  '/photo_checks/point': 70,
+  '/photo_checks/citations': 1,
+  '/photo_checks/citations/*': 64,
+  '/photo_checks/observation': 110,
+};
+
+Map<String, Object?> _bounded(
+  Map<String, Object?> node,
+  String path, [
+  Map<String, int> bounds = onDeviceSchemaBounds,
+]) {
   final type = node['type'];
-  final bound = onDeviceSchemaBounds[path];
+  final bound = bounds[path];
   return {
     for (final e in node.entries)
       if (e.key != 'description')
@@ -133,11 +205,13 @@ Map<String, Object?> _bounded(Map<String, Object?> node, String path) {
               p.key: _bounded(
                 p.value as Map<String, Object?>,
                 '$path/${p.key}',
+                bounds,
               ),
           },
           'items' => _bounded(
             e.value as Map<String, Object?>,
             (e.value as Map)['type'] == 'object' ? path : '$path/*',
+            bounds,
           ),
           _ => e.value,
         },
@@ -156,9 +230,13 @@ class DraftAnswer {
     this.conflict,
     this.ownThoughts = const [],
     this.ideas = const [],
+    this.photoChecks = const [],
   });
 
   final String status;
+
+  /// Only with a photo (`photo_checks`): what it shows, point by point.
+  final List<DraftPhotoCheck> photoChecks;
   final List<DraftParagraph> paragraphs;
   final List<DraftQuote> quotes;
   final DraftConflict? conflict;
@@ -222,6 +300,21 @@ class DraftAnswer {
           for (final t in decoded['ideas'] as List)
             if (t is String && t.trim().isNotEmpty) t.trim(),
       ],
+      photoChecks: [
+        for (final c in maps(decoded['photo_checks']))
+          if (c['point'] is String &&
+              c['observation'] is String &&
+              photoCheckStatuses.contains(c['status']))
+            DraftPhotoCheck(
+              point: (c['point'] as String).trim(),
+              observation: (c['observation'] as String).trim(),
+              status: c['status'] as String,
+              citations: [
+                if (c['citations'] is List)
+                  ...(c['citations'] as List).whereType<String>(),
+              ],
+            ),
+      ],
     );
   }
 
@@ -252,6 +345,21 @@ class DraftQuote {
   const DraftQuote(this.chunkId, this.text);
   final String chunkId;
   final String text;
+}
+
+class DraftPhotoCheck {
+  const DraftPhotoCheck({
+    required this.point,
+    required this.observation,
+    required this.status,
+    required this.citations,
+  });
+  final String point;
+  final String observation;
+
+  /// One of [photoCheckStatuses].
+  final String status;
+  final List<String> citations;
 }
 
 class DraftConflict {

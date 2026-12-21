@@ -55,6 +55,33 @@ AgentAnswer answered({SourceConflict? conflict}) => AgentAnswer(
   libraryVersion: version,
 );
 
+/// A Kamerakoll answer with one "Vad fotot visar" row per status.
+AgentAnswer photoCheckAnswer() => AgentAnswer(
+  status: AnswerStatus.answered,
+  photoChecks: [
+    PhotoCheck(
+      point: 'Dörröppningarna ska vara fria',
+      observation: 'Dörröppningen är tom, inga föremål står i vägen.',
+      status: PhotoCheckStatus.looksSo,
+      citations: [passage()],
+    ),
+    PhotoCheck(
+      point: 'Nödutgången ska gå att öppna',
+      observation: 'En hylla står framför luckan.',
+      status: PhotoCheckStatus.looksNot,
+      citations: [passage()],
+    ),
+    PhotoCheck(
+      point: 'Ventilerna ska vara rena',
+      observation: 'Ventilerna syns inte på fotot.',
+      status: PhotoCheckStatus.notVisible,
+      citations: [passage()],
+    ),
+  ],
+  quotes: [AnswerQuote('Grundutrustningen ska finnas på plats.', passage())],
+  libraryVersion: version,
+);
+
 AgentAnswer plain(AnswerStatus s, {List<String> notices = const []}) =>
     AgentAnswer(status: s, notices: notices, libraryVersion: version);
 

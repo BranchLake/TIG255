@@ -33,10 +33,14 @@ abstract final class CameraAssessment {
   /// The request: the photo, the best library figures with their sections,
   /// and a question the model answers from the sources. The match list is
   /// data given to the model, in `extractedText` (guardrail 4).
+  /// [stepSourceIds] are the step's own library sections (its fixed
+  /// references); they come first, before the sections of the similar
+  /// figures.
   static AskRequest request({
     required Uint8List photo,
     required List<FigureMatch> matches,
     String? stepTitle,
+    List<String> stepSourceIds = const [],
     ThinkingLevel thinking = ThinkingLevel.snabb,
     AnalyzerMode mode = AnalyzerMode.online,
   }) {
@@ -47,13 +51,20 @@ abstract final class CameraAssessment {
           ', avsnitt ${m.sectionId}, ${m.level.svLabel}');
     }
     final step = stepTitle == null ? 'steget' : 'steget "$stepTitle"';
+    // The step's own sections first, then those of the similar figures.
+    final sections = {
+      ...stepSourceIds.take(3),
+      ...matches.map((m) => m.sectionId),
+    }.take(4).join(', ');
     return AskRequest(
       question:
-          'Bedöm användarens foto mot källorna för $step. Hämta avsnitten '
-          '(${matches.map((m) => m.sectionId).toSet().join(', ')}) med '
-          'get_section, jämför fotot med bibliotekets bilder och förklara '
-          'vad källorna kräver och vad i fotot som liknar eller skiljer sig. '
-          'Citera källorna. Säg aldrig att något är godkänt.',
+          'Titta på användarens foto för $step. Hämta avsnitten ($sections) '
+          'med get_section. Gå sedan igenom det som steget och avsnitten '
+          'säger ska gälla och som ett foto kan visa, och beskriv för varje '
+          'sak vad fotot faktiskt visar: till exempel om en dörröppning är '
+          'fri eller om något står i vägen. Jämför också med bibliotekets '
+          'bilder. Citera källorna. Säg aldrig att något är godkänt eller '
+          'säkert.',
       thinkingLevel: thinking,
       mode: mode,
       photos: [
@@ -71,7 +82,12 @@ abstract final class CameraAssessment {
     required Uint8List photo,
     required List<FigureMatch> matches,
     String? stepTitle,
+    List<String> stepSourceIds = const [],
   }) =>
       analyzer.ask(request(
-          photo: photo, matches: matches, stepTitle: stepTitle));
+        photo: photo,
+        matches: matches,
+        stepTitle: stepTitle,
+        stepSourceIds: stepSourceIds,
+      ));
 }

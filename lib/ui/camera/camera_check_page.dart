@@ -400,19 +400,26 @@ class _CameraCheckPageState extends State<CameraCheckPage> {
     final analyzer = context.dependOnInheritedWidgetOfExactType<AppScope>()?.analyzer;
     if (analyzer == null || _photo == null || _assessing) return;
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
-    final title = widget.stepId == null
+    final step = widget.stepId == null
         ? null
-        : scope?.guide.content?.steps.step(widget.stepId!)?.title;
+        : scope?.guide.content?.steps.step(widget.stepId!);
     setState(() {
       _assessing = true;
       _assessFailed = false;
     });
     try {
-      final answer = await CameraAssessment.assess(analyzer,
-          photo: _photo!, matches: _matches, stepTitle: title);
+      // The AI always gets the Swedish step title.
+      final answer = await CameraAssessment.assess(
+        analyzer,
+        photo: _photo!,
+        matches: _matches,
+        stepTitle: step?.title,
+        stepSourceIds: step?.sourceIds ?? const [],
+      );
       if (mounted) setState(() => _answer = answer);
-    } catch (e) {
-      debugPrint('Kamerakoll: bedömningen misslyckades: $e');
+    } catch (e, stack) {
+      DiagLog.instance.error('Kamerakoll', 'bedömningen misslyckades',
+          error: e, stack: stack);
       if (mounted) setState(() => _assessFailed = true);
     }
     if (mounted) setState(() => _assessing = false);

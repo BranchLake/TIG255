@@ -67,10 +67,66 @@ abstract final class AnswerTexts {
       'inte skyddsrumsdörrens gastäthet. En skadad packning ska bytas enligt '
       'manualen och aldrig tas bort. Fråga en skyddsrumssakkunnig.';
 
+  /// Heading and caveat over the photo checks: what the AI sees in the
+  /// photo, point by point. A description, never a verdict (guardrail 2).
+  static const photoChecksHeading = 'Vad fotot visar';
+  static const photoChecksCaveat =
+      'AI:ns bedömning av fotot, inte en besiktning. Kontrollera själv på '
+      'plats.';
+
+  /// The photo check statuses.
+  static const looksSo = 'Ser ut så';
+  static const looksNot = 'Ser inte ut så';
+  static const notVisible = 'Syns inte på fotot';
+
   static String versionStamp(String version) => 'Biblioteksversion $version';
 }
 
 enum AnswerStatus { answered, nothingFound, offTopic, refusedStructural }
+
+/// What a photo shows about one point (`photo_checks`).
+enum PhotoCheckStatus {
+  /// The photo shows that the point holds ("Ser ut så").
+  looksSo('ser_ut_sa', AnswerTexts.looksSo),
+
+  /// The photo shows the opposite ("Ser inte ut så").
+  looksNot('ser_inte_ut_sa', AnswerTexts.looksNot),
+
+  /// The photo doesn't show it ("Syns inte på fotot").
+  notVisible('syns_inte', AnswerTexts.notVisible);
+
+  const PhotoCheckStatus(this.code, this.svLabel);
+
+  /// As in the answer JSON.
+  final String code;
+
+  /// The Swedish label, also in [AgentAnswer.text].
+  final String svLabel;
+
+  static PhotoCheckStatus? fromCode(String code) =>
+      values.where((s) => s.code == code).firstOrNull;
+}
+
+/// One point of a photo assessment: what should hold, with verified
+/// citations, and what the photo shows about it.
+class PhotoCheck {
+  const PhotoCheck({
+    required this.point,
+    required this.observation,
+    required this.status,
+    required this.citations,
+  });
+
+  /// What the step or the sources say should hold.
+  final String point;
+
+  /// What the photo shows. The AI's description, safety-filtered.
+  final String observation;
+  final PhotoCheckStatus status;
+
+  /// Never empty: a point without a verified citation is dropped.
+  final List<Passage> citations;
+}
 
 /// A paragraph (claim) written by the model, with verified citations.
 class AnswerParagraph {
@@ -116,6 +172,7 @@ class AgentAnswer {
     this.explanationLabel,
     this.ownThoughts = const [],
     this.ideas = const [],
+    this.photoChecks = const [],
     required this.libraryVersion,
     this.searchesUsed = 0,
     this.searchCap = 0,
@@ -123,6 +180,10 @@ class AgentAnswer {
   });
 
   final AnswerStatus status;
+
+  /// With a photo: what it shows, point by point, under
+  /// [AnswerTexts.photoChecksHeading]. Shown before the sourced part.
+  final List<PhotoCheck> photoChecks;
 
   /// The model's explanation, each paragraph with verified citations.
   final List<AnswerParagraph> paragraphs;
@@ -158,6 +219,7 @@ class AgentAnswer {
     explanationLabel: explanationLabel,
     ownThoughts: ownThoughts,
     ideas: ideas,
+    photoChecks: photoChecks,
     libraryVersion: libraryVersion,
     searchesUsed: searchesUsed,
     searchCap: searchCap,
@@ -177,6 +239,7 @@ class AgentAnswer {
     final seen = <String>{};
     return [
       for (final p in [
+        for (final c in photoChecks) ...c.citations,
         for (final q in quotes) q.passage,
         for (final para in paragraphs) ...para.citations,
         if (conflict != null) ...[conflict!.first, conflict!.second],
@@ -212,6 +275,15 @@ class AgentAnswer {
     'notices': notices,
     'ownThoughts': ownThoughts,
     'ideas': ideas,
+    'photoChecks': [
+      for (final c in photoChecks)
+        {
+          'point': c.point,
+          'observation': c.observation,
+          'status': c.status.code,
+          'citations': [for (final p in c.citations) _passageToJson(p)],
+        },
+    ],
     'libraryVersion': libraryVersion,
     'searchesUsed': searchesUsed,
     'searchCap': searchCap,
@@ -256,6 +328,22 @@ class AgentAnswer {
         notices: list('notices').cast<String>().toList(),
         ownThoughts: list('ownThoughts').cast<String>().toList(),
         ideas: list('ideas').cast<String>().toList(),
+        // Absent in answers saved before photo checks existed.
+        photoChecks: [
+          for (final c in list('photoChecks').cast<Map<String, Object?>>())
+            PhotoCheck(
+              point: c['point']! as String,
+              observation: c['observation']! as String,
+              status:
+                  PhotoCheckStatus.fromCode(c['status']! as String) ??
+                  (throw FormatException('Unknown status: ${c['status']}')),
+              citations: [
+                for (final p in (c['citations']! as List)
+                    .cast<Map<String, Object?>>())
+                  _passageFromJson(p),
+              ],
+            ),
+        ],
         libraryVersion: json['libraryVersion']! as String,
         searchesUsed: (json['searchesUsed'] as int?) ?? 0,
         searchCap: (json['searchCap'] as int?) ?? 0,
@@ -290,6 +378,13 @@ class AgentAnswer {
         return AnswerTexts.offTopic;
       case AnswerStatus.answered || AnswerStatus.refusedStructural:
         return [
+          if (photoChecks.isNotEmpty) ...[
+            '${AnswerTexts.photoChecksHeading}. '
+                '${AnswerTexts.photoChecksCaveat}',
+            for (final c in photoChecks)
+              '${c.point} (${c.citations.first.citation}): '
+                  '${c.status.svLabel}. ${c.observation}',
+          ],
           for (final q in quotes) '”${q.text}” (${q.passage.citation})',
           if (paragraphs.isNotEmpty && explanationLabel != null)
             explanationLabel!,
