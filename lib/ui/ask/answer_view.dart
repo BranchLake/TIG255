@@ -31,6 +31,8 @@ abstract final class AskTexts {
       tr('Ordagrant ur källorna', 'Word for word from the sources');
   static String get conflictHeading =>
       tr('Källorna säger olika', 'The sources disagree');
+  static String get showSections => tr('Visa avsnitten', 'Show the sections');
+  static String get hideSections => tr('Dölj avsnitten', 'Hide the sections');
   static String get nothingFoundHint => tr(
     'Appen gissar inte. Prova att formulera om frågan, eller leta i guiden.',
     'The app does not guess. Try rephrasing the question, or look in the '
@@ -88,6 +90,9 @@ abstract final class AskTexts {
         'structure. Turn to a certified shelter expert.',
     AnswerTexts.plainLanguageLabel: 'Explanation in plain language:',
     AnswerTexts.conflict:
+        'The sources disagree or are unclear here. The app does not choose '
+        'between them. Open the sections to read and compare.',
+    AnswerTexts.conflictLegacy:
         'The sources disagree or are unclear here. Both sections are shown, '
         'and the app does not choose between them.',
     AnswerTexts.combustionWarning:
@@ -203,7 +208,11 @@ class AnswerView extends StatelessWidget {
       if (answer.ownThoughts.isNotEmpty)
         _AiSection.ownThoughts(answer.ownThoughts),
       if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
-      for (final n in answer.notices) _Notice(text: n),
+      // The conflict box already says it; don't repeat it as a notice.
+      for (final n in answer.notices)
+        if (answer.conflict == null ||
+            (n != AnswerTexts.conflict && n != AnswerTexts.conflictLegacy))
+          _Notice(text: n),
       _SourcesList(passages: answer.sources, onOpen: onOpen),
     ];
   }
@@ -370,15 +379,26 @@ class _Quote extends StatelessWidget {
   }
 }
 
-class _Conflict extends StatelessWidget {
+/// Guardrail 6: a short, neutral summary of how the passages differ, a
+/// chip that opens each passage, and both passages behind "Visa
+/// avsnitten". Without a summary the passages are shown from the start.
+class _Conflict extends StatefulWidget {
   const _Conflict({required this.conflict, required this.onOpen});
 
   final SourceConflict conflict;
   final PassageOpener onOpen;
 
   @override
+  State<_Conflict> createState() => _ConflictState();
+}
+
+class _ConflictState extends State<_Conflict> {
+  late bool _expanded = widget.conflict.description == null;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final conflict = widget.conflict;
     Widget side(Passage p) => Expanded(
       child: Container(
         padding: const EdgeInsets.all(8),
@@ -386,17 +406,7 @@ class _Conflict extends StatelessWidget {
           border: Border.all(color: theme.colorScheme.outlineVariant),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('”${p.text.trim()}”', style: theme.textTheme.bodySmall),
-            const SizedBox(height: 6),
-            SourceChip(
-              label: passageChipLabel(p),
-              onPressed: () => onOpen(p),
-            ),
-          ],
-        ),
+        child: Text('”${p.text.trim()}”', style: theme.textTheme.bodySmall),
       ),
     );
     return Padding(
@@ -417,20 +427,42 @@ class _Conflict extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(AskTexts.fixed(AnswerTexts.conflict), style: theme.textTheme.bodyMedium),
+          Text(
+            AskTexts.fixed(AnswerTexts.conflict),
+            style: theme.textTheme.bodyMedium,
+          ),
           if (conflict.description != null) ...[
             const SizedBox(height: 4),
             Text(conflict.description!, style: theme.textTheme.bodyMedium),
           ],
           const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              side(conflict.first),
-              const SizedBox(width: 8),
-              side(conflict.second),
+              for (final p in [conflict.first, conflict.second])
+                SourceChip(
+                  label: passageChipLabel(p),
+                  onPressed: () => widget.onOpen(p),
+                ),
             ],
           ),
+          TextButton.icon(
+            onPressed: () => setState(() => _expanded = !_expanded),
+            icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+            label: Text(
+              _expanded ? AskTexts.hideSections : AskTexts.showSections,
+            ),
+          ),
+          if (_expanded)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                side(conflict.first),
+                const SizedBox(width: 8),
+                side(conflict.second),
+              ],
+            ),
         ],
       ),
     );

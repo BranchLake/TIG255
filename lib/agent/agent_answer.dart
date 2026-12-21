@@ -25,6 +25,11 @@ abstract final class AnswerTexts {
 
   /// Guardrail 6.
   static const conflict =
+      'Källorna säger olika eller är otydliga här. Appen väljer inte mellan '
+      'dem. Öppna avsnitten för att läsa och jämföra.';
+
+  /// The earlier [conflict] text, still in saved conversations.
+  static const conflictLegacy =
       'Källorna säger olika eller är otydliga här. Båda avsnitten visas, '
       'och appen väljer inte mellan dem.';
 

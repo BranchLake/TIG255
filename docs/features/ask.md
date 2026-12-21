@@ -29,7 +29,7 @@ Tap the **✕** at the right of the banner (its tooltip is **Stäng**, Close). T
 Type in **Skriv din fråga** (Write your question) and tap **Skicka** (Send). You can attach a photo with **Lägg till foto** (**Ta foto** or **Välj från galleriet**).
 
 ### 5. Read the answer
-The answer is marked **AI-genererat svar** (AI-generated answer). It has **Ordagrant ur källorna** (Verbatim from the sources: quotes), **Förklaring i klarspråk:** (Explanation in plain language), source chips, the list **Källor** and the **Biblioteksversion**.
+The answer is marked **AI-genererat svar** (AI-generated answer). It starts with a short, direct answer to the question, followed by at most a couple of short paragraphs with details. It has **Ordagrant ur källorna** (Verbatim from the sources: quotes), **Förklaring i klarspråk:** (Explanation in plain language), source chips, the list **Källor** and the **Biblioteksversion**.
 
 ![An answer with quote, explanation and sources](../images/ask/ask-answer.png)
 
@@ -37,7 +37,7 @@ The answer is marked **AI-genererat svar** (AI-generated answer). It has **Ordag
 - **Hittade inget i källorna** (Found nothing in the sources): the app does not guess. Rephrase, or look in the guide.
 - **Det här kan appen inte hjälpa till med** (The app can't help with this): questions about changing the structure are refused; **Läs mer i källorna** points to the sources.
 - Off-topic questions: "Fråga om att iordningställa ert skyddsrum, till exempel utrustning, ventilation eller vad som ska göras först."
-- **Källorna säger olika** (The sources disagree): both views are shown.
+- **Källorna säger olika** (The sources disagree): a short summary says how the sources differ, without choosing between them. Tap a source chip to read that section, or **Visa avsnitten** (Show the sections) to see both side by side.
 - **AI är avstängd (Ingen AI). Guiden och källorna fungerar som vanligt.** (AI is turned off.) You picked **Ingen AI**. Tap the chip and pick **Automatiskt** to ask again.
 - **Ingen internetanslutning. Online-AI kan inte användas just nu. Guiden fungerar ändå.** You picked **Online-AI** and there is no internet. Connect, or pick another mode.
 - **Ingen AI är tillgänglig just nu. Guiden fungerar ändå.** Neither AI can answer right now. The guide works without AI.
