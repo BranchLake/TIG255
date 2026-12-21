@@ -7,9 +7,10 @@ abstract final class Guardrails {
   static const _start = r'(?<![\p{L}\p{N}])';
 
   /// Guardrail 2: words that would say a shelter is approved, compliant or
-  /// safe. `säkerställ…` (ensure) and `säkring` (fuse) are not verdicts.
+  /// safe. `säkerställ…` (ensure), `säkring` (fuse) and
+  /// `godkännandemärkning` (the label on a part) are not verdicts.
   static final verdict = RegExp(
-    '$_start(?:godkän\\p{L}*|säker(?!ställ)\\p{L}*|säkr(?!ing)\\p{L}*'
+    '$_start(?:godkän(?!nandemärk)\\p{L}*|säker(?!ställ)\\p{L}*|säkr(?!ing)\\p{L}*'
     '|ofarlig\\p{L}*|riskfri\\p{L}*)'
     '|${_start}uppfyller\\s+(?:\\p{L}+\\s+){0,3}krav'
     '|$_start(?:följer|klarar|motsvarar|lever upp till)\\s+(?:\\p{L}+\\s+){0,2}kraven',
@@ -275,6 +276,40 @@ abstract final class Guardrails {
     final s = sentence.replaceAll(_photoRequest, ' ').replaceAll(_askable, ' ');
     return !(_protectionPart.hasMatch(s) && _unsafeAction.hasMatch(s));
   }
+
+  /// Whether [sentence] tells the user to do something to a protective part,
+  /// or to the electricity, that none of [passages] mentions ("ta bort
+  /// filtret", "bryt strömmen"). Such a step is invented, also when the
+  /// model put a real citation on it.
+  static bool inventsAction(String sentence, Iterable<Passage> passages) {
+    final source = passages.map((p) => p.text.toLowerCase()).join(' ');
+    for (final pattern in [_unsafeAction, _power]) {
+      for (final m in pattern.allMatches(sentence)) {
+        final words = m[0]!.toLowerCase().trim().split(RegExp(r'\s+'));
+        final verb = words.first;
+        final stem = RegExp.escape(
+          verb.length > 5 ? verb.substring(0, 5) : verb,
+        );
+        final particle = words.length > 1 ? RegExp.escape(words.last) : null;
+        final known = RegExp(
+          particle == null
+              ? '(?<!\\p{L})(?:de)?$stem'
+              : '(?<!\\p{L})$stem\\p{L}*\\s+(?:\\p{L}+\\s+){0,4}$particle(?!\\p{L})',
+          unicode: true,
+        );
+        if (!known.hasMatch(source)) return true;
+      }
+    }
+    return false;
+  }
+
+  static final _power = _ci(
+    '$_start(?:ström(?:men)?|elen)(?![\\p{L}])'
+    '|$_start(?:lock(?:et)?|panel(?:en)?)(?![\\p{L}])',
+  );
+
+  static RegExp _ci(String p) =>
+      RegExp(p, caseSensitive: false, unicode: true);
 
   /// Whether [text] is mostly copied from [passages]: at least half of its
   /// five-word runs are in them. Copied source text without a citation is

@@ -50,6 +50,7 @@ Status: **proof of concept**. One shelter per phone, Swedish and English (Swedis
 
   If nothing is found, the answer starts with *"Hittade inget i källorna"* ("nothing found in the sources"); own thoughts may follow, never replace it.
 - **Plain answers.** The reader is stressed, knows no technical terms and will not read the sources, so the answer must be enough on its own: a direct answer in at most a few short sentences, then numbered steps when the question is how to do something, in everyday Swedish. Source text is never pasted into the reply. Quotes, citations and disagreeing passages are under *"Källor"*, closed until tapped.
+- **No invented steps.** A real citation is not enough: for every paragraph and step the AI also gives the source words it builds on (`source_text`), and the app checks that they were retrieved. A step without such words removes the whole procedure, since one with holes is worse than none. On protective equipment, an action the source never mentions ("öppna locket", "bryt strömmen") is removed too, and steps come with a reminder to compare with the equipment's own instructions. The app can't detect that a real sentence was misread.
 - **Ask first.** When the help depends on something the user hasn't said, such as the type or model, the app asks back and offers to take a photo. For filters and valves of an unknown type the app asks by itself, before any AI call. It asks once; a user who can't tell still gets help.
 - **Trust levels.**
   - The checked library always has priority.

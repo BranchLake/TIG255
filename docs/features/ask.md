@@ -41,5 +41,8 @@ Sometimes the help depends on which type you have. The app then asks first, for 
 - **Kunde inte läsa bilden.** The photo could not be read.
 
 ## Good to know
+- The sources often say *that* something must be done, not *how*. Then you see **Källorna beskriver inte varje steg. …** (The sources do not describe every step) instead of steps the AI made up.
+- Steps for filters, valves and doors come with **AI:n kan ha missförstått källan. …** (The AI may have misread the source). Compare with the instructions on the equipment.
+- Groq can't read photos. Use Gemini or the AI on the phone to ask with a picture.
 - An answer without sources becomes **Hittade inget i källorna**.
 - The AI never says a shelter is safe or approved.

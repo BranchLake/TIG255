@@ -39,6 +39,41 @@ class CitationVerifier {
     return null;
   }
 
+  /// The passage the model's `source_text` mostly comes from: one of
+  /// [cited], else any retrieved one. Unlike a quote it is never shown, so
+  /// small copying slips (hyphens, line breaks, sentences joined from two
+  /// passages) are fine: at least 70 % of its three-word runs must be in
+  /// what was retrieved. An invented sentence has almost none.
+  Passage? basis(String sourceText, List<Passage> cited) {
+    final runs = _runs(sourceText);
+    if (runs.isEmpty) return null;
+    final found = <String>{};
+    Passage? best;
+    var most = 0;
+    for (final p in {...cited, ...ledger.passages}) {
+      final hits = runs.intersection(_runs(p.text));
+      found.addAll(hits);
+      if (hits.length > most) {
+        most = hits.length;
+        best = p;
+      }
+    }
+    return found.length >= runs.length * 0.7 ? best : null;
+  }
+
+  static final _word = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+
+  static Set<String> _runs(String text) {
+    final words = [
+      for (final m in _word.allMatches(text.toLowerCase())) m[0]!,
+    ];
+    // A very short source, like "Fyll upp vattenkärlen", is one run.
+    return {
+      for (var i = 0; i + 3 <= words.length; i++)
+        words.sublist(i, i + 3).join(' '),
+    };
+  }
+
   static const minQuoteLength = 10;
 
   /// Whitespace collapsed to single spaces, trimmed.

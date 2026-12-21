@@ -67,7 +67,7 @@ void main() {
   });
 
   test('top ranked passages survive, lowest are dropped', () async {
-    final e = await run(2800, ['SR15:1:1#1']);
+    final e = await run(3100, ['SR15:1:1#1']);
     final msg = (e.jsonTurns.single.messages.single as UserMessage).text;
     expect(msg, contains('[SR15:1:1#1]'));
     expect(msg, isNot(contains('[SR15:10:1#1]')));
@@ -90,7 +90,7 @@ void main() {
     );
     final a = await analyzer(
       e,
-      ctx: 2800,
+      ctx: 3100,
     ).ask(const AskRequest(question: 'Hur fungerar filtret?'));
     expect(a.paragraphs.map((p) => p.text), ['Synlig.']);
     expect(a.droppedClaims, 1);

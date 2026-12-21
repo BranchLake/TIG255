@@ -2,8 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelter/agent/answer_schema.dart';
+import 'package:shelter/agent/citation_verifier.dart';
 import 'package:shelter/agent/clarify.dart';
 import 'package:shelter/agent/guardrails.dart';
+import 'package:shelter/agent/tools.dart';
 import 'package:shelter/ai/analyzer.dart';
 
 import 'fakes.dart';
@@ -26,7 +28,12 @@ void main() {
     ),
   ).ask(AskRequest(question: question));
 
-  Map<String, Object?> claim(String text, [String id = vatten]) => {
+  Map<String, Object?> claim(
+    String text, {
+    String id = vatten,
+    String source = 'Fyll upp vattenkärlen.',
+  }) => {
+    'source_text': source,
     'text': text,
     'citations': [id],
   };
@@ -57,6 +64,109 @@ void main() {
     });
     expect(a.steps, isEmpty);
     expect(a.ownThoughts, ['Ställ kärlen i skuggan.']);
+  });
+
+  group('a real citation does not excuse an invented claim', () {
+    const tat = 'Kontrollera att alla genomföringar är';
+
+    test('a step whose source words are not in the source removes the steps',
+        () async {
+      final a = await ask({
+        'paragraphs': [claim('Fyll kärlen.')],
+        'steps': [
+          claim('Fyll kärlen.'),
+          claim('Stäng locket.', source: 'Locket ska stängas efteråt.'),
+        ],
+        'status': 'answered',
+      });
+      expect(a.paragraphs.single.text, 'Fyll kärlen.');
+      expect(a.steps, isEmpty);
+    });
+
+    test('steps for protective equipment come with a reminder', () async {
+      final a = await ask({
+        'paragraphs': <Object>[],
+        'steps': [
+          claim('Kontrollera genomföringarna.', id: tathet, source: tat),
+        ],
+        'status': 'answered',
+      }, question: 'Hur gör jag skyddsrummet tätt?');
+      expect(a.steps, hasLength(1));
+      expect(a.notices, [AnswerTexts.compareSteps]);
+      expect(Guardrails.verdict.hasMatch('Titta efter godkännandemärkning.'),
+          isFalse);
+      expect(Guardrails.verdict.hasMatch('Filtret är godkänt.'), isTrue);
+    });
+
+    test('filters: one invented step removes the whole procedure', () async {
+      final a = await ask({
+        'paragraphs': [
+          claim('Skyddsrummet måste vara tätt.', id: tathet, source: tat),
+        ],
+        'steps': [
+          claim('Kontrollera genomföringarna.', id: tathet, source: tat),
+          claim('Öppna locket till filtret.', id: tathet, source: tat),
+        ],
+        'status': 'answered',
+      }, question: 'Hur byter jag FAG-filtret?');
+      expect(a.paragraphs.single.text, 'Skyddsrummet måste vara tätt.');
+      expect(a.steps, isEmpty);
+      expect(a.notices, contains(AnswerTexts.stepsNotInSources));
+    });
+
+    test('small copying slips are fine, an invented sentence is not', () {
+      final ledger = RetrievalLedger();
+      final p = Passage(
+        chunkId: 'A:1#1',
+        sectionId: 'A:1',
+        sectionTitle: 'A',
+        sourceId: 'A',
+        sourceTitle: 'A',
+        page: '1',
+        pageIndex: 1,
+        text: 'finns gas- och dimfilter ska dessa bytas till\nfilter typ FAG. '
+            'De gamla\nfiltren ska destrueras.',
+        libraryVersion: testVersion,
+      );
+      ledger.add(p);
+      final v = CitationVerifier(ledger);
+      expect(
+        v.basis('Gas‑ och dimfilter ska dessa bytas till filter typ FAG', [p]),
+        p,
+      );
+      expect(v.basis('De gamla filtren ska destrueras.', []), p);
+      expect(v.basis('Öppna locket och lyft ut filtret.', [p]), isNull);
+    });
+
+    test('an action the source never mentions is spotted', () {
+      Passage p(String text) => Passage(
+        chunkId: 'A:1#1',
+        sectionId: 'A:1',
+        sectionTitle: 'A',
+        sourceId: 'A',
+        sourceTitle: 'A',
+        page: '1',
+        pageIndex: 1,
+        text: text,
+        libraryVersion: testVersion,
+      );
+      final source = [p('Skyddsfilter ska demonteras och läggas i ny '
+          'förpackning. Ta sedan bort gummiproppen.')];
+      for (final s in [
+        'Ta bort filtret.',
+        'Demontera filtret.',
+      ]) {
+        expect(Guardrails.inventsAction(s, source), isFalse, reason: s);
+      }
+      for (final s in [
+        'Koppla bort strömmen.',
+        'Öppna panelen till filtret.',
+        'Skruva loss filtret.',
+        'Stäng av aggregatet.',
+      ]) {
+        expect(Guardrails.inventsAction(s, source), isTrue, reason: s);
+      }
+    });
   });
 
   test('a structural question gets no steps', () async {
@@ -167,6 +277,14 @@ void main() {
       final sent = (e.jsonTurns.single.messages.single as UserMessage).text;
       expect(sent, contains(q));
       expect(sent, contains('motfråga'));
+      // Asked once is enough: the model can't ask again.
+      final props = answerSchema(mayAsk: false)['properties'] as Map;
+      expect(props.keys, isNot(contains('follow_up')));
+      expect((props['status'] as Map)['enum'], isNot(contains('needs_info')));
+      expect(props.keys.last, 'status');
+      expect(e.jsonTurns.single.system, isNot(contains('follow_up')));
+      // The model didn't search, so the app did.
+      expect(sent, contains('[$vatten]'));
     });
   });
 
@@ -193,8 +311,8 @@ void main() {
   test('texts cut off by the phone\'s limits end cleanly', () {
     final d = DraftAnswer(
       status: 'answered',
-      paragraphs: [DraftParagraph('Hel mening. ${'ord ' * 47}avhug', const [])],
-      steps: [DraftParagraph('${'ord ' * 26}avhug', const [])],
+      paragraphs: [DraftParagraph('Hel mening. ${'ord ' * 55}avhug', const [])],
+      steps: [DraftParagraph('${'ord ' * 21}avhug', const [])],
       followUp: '${'ord ' * 31}avhug',
     ).withCleanCuts();
     expect(d.paragraphs.single.text, 'Hel mening.');

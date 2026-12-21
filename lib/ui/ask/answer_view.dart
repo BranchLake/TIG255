@@ -88,6 +88,12 @@ abstract final class AskTexts {
 
   static const _fixedEn = {
     AnswerTexts.nothingFound: 'Found nothing in the sources',
+    AnswerTexts.compareSteps:
+        'The AI may have misread the source. Compare with the instructions '
+        'that belong to the equipment before you start.',
+    AnswerTexts.stepsNotInSources:
+        'The sources do not describe every step. Follow the instructions '
+        'that belong to the equipment, or ask a shelter expert.',
     Clarify.filter:
         'There are several kinds of filter: FAG filters, gas and smoke '
         'filters, and sand filters. Can you see which one you have? Look '

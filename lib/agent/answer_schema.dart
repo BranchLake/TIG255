@@ -16,6 +16,10 @@ const Map<String, Object?> answerJsonSchema = {
       'items': {
         'type': 'object',
         'properties': {
+          'source_text': {
+            'type': 'string',
+            'description': 'Orden i avsnittet som texten bygger på, ordagrant.',
+          },
           'text': {'type': 'string'},
           'citations': {
             'type': 'array',
@@ -24,7 +28,7 @@ const Map<String, Object?> answerJsonSchema = {
             'items': {'type': 'string'},
           },
         },
-        'required': ['text', 'citations'],
+        'required': ['source_text', 'text', 'citations'],
       },
     },
     'steps': {
@@ -33,6 +37,10 @@ const Map<String, Object?> answerJsonSchema = {
       'items': {
         'type': 'object',
         'properties': {
+          'source_text': {
+            'type': 'string',
+            'description': 'Orden i avsnittet som texten bygger på, ordagrant.',
+          },
           'text': {'type': 'string'},
           'citations': {
             'type': 'array',
@@ -40,7 +48,7 @@ const Map<String, Object?> answerJsonSchema = {
             'items': {'type': 'string'},
           },
         },
-        'required': ['text', 'citations'],
+        'required': ['source_text', 'text', 'citations'],
       },
     },
     'follow_up': {
@@ -106,9 +114,30 @@ const Map<String, Object?> answerJsonSchema = {
 Map<String, Object?> answerSchema({
   bool ideaMode = false,
   bool onDevice = false,
+  bool mayAsk = true,
 }) {
-  final base = ideaMode ? _withIdeas(answerJsonSchema) : answerJsonSchema;
+  var base = ideaMode ? _withIdeas(answerJsonSchema) : answerJsonSchema;
+  if (!mayAsk) base = _withoutAsking(base);
   return onDevice ? _bounded(_without(base, _onlineOnly), '') : base;
+}
+
+Map<String, Object?> _withoutAsking(Map<String, Object?> schema) {
+  final rest = _without(schema, const {'follow_up'});
+  final props = rest['properties'] as Map<String, Object?>;
+  final status = props['status'] as Map<String, Object?>;
+  return {
+    ...rest,
+    'properties': {
+      ...props,
+      'status': {
+        'type': 'string',
+        'enum': [
+          for (final s in status['enum'] as List)
+            if (s != 'needs_info') s,
+        ],
+      },
+    },
+  };
 }
 
 const _onlineOnly = {'quotes', 'own_thoughts'};
@@ -145,15 +174,17 @@ Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
 /// 1 024-token output limit. Chunk ids are allowed 64 characters: the
 /// longest in the library has 59.
 const onDeviceSchemaBounds = <String, int>{
-  '/paragraphs': 2,
-  '/paragraphs/text': 200,
+  '/paragraphs': 1,
+  '/paragraphs/source_text': 80,
+  '/paragraphs/text': 240,
   '/paragraphs/citations': 1,
   '/paragraphs/citations/*': 64,
   '/steps': 4,
-  '/steps/text': 110,
+  '/steps/source_text': 60,
+  '/steps/text': 90,
   '/steps/citations': 1,
   '/steps/citations/*': 64,
-  '/follow_up': 130,
+  '/follow_up': 110,
   '/conflict/firstChunkId': 64,
   '/conflict/secondChunkId': 64,
   '/conflict/description': 90,
@@ -233,7 +264,7 @@ class DraftAnswer {
           DraftParagraph(p['text'] as String, [
             if (p['citations'] is List)
               ...(p['citations'] as List).whereType<String>(),
-          ]),
+          ], sourceText: p['source_text'] as Object?),
     ];
     final conflict = decoded['conflict'];
     final followUp = decoded['follow_up'];
@@ -299,11 +330,11 @@ class DraftAnswer {
       status: status,
       paragraphs: [
         for (final p in paragraphs)
-          DraftParagraph(clean(p.text, '/paragraphs/text'), p.citations),
+          p.withText(clean(p.text, '/paragraphs/text')),
       ],
       steps: [
         for (final s in steps)
-          DraftParagraph(clean(s.text, '/steps/text'), s.citations),
+          s.withText(clean(s.text, '/steps/text')),
       ],
       followUp: clean(followUp, '/follow_up', keepPart: false),
       quotes: quotes,
@@ -337,9 +368,17 @@ class DraftAnswer {
 }
 
 class DraftParagraph {
-  const DraftParagraph(this.text, this.citations);
+  const DraftParagraph(this.text, this.citations, {Object? sourceText})
+    : sourceText = sourceText is String ? sourceText : null;
   final String text;
   final List<String> citations;
+
+  /// The words in the source this builds on, as the model copied them
+  /// (`source_text`). Checked by the app, never shown. Null: not given.
+  final String? sourceText;
+
+  DraftParagraph withText(String text) =>
+      DraftParagraph(text, citations, sourceText: sourceText);
 }
 
 class DraftQuote {

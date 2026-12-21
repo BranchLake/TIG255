@@ -202,6 +202,22 @@ class AgentAnalyzer implements Analyzer {
       if (searches >= cap) break;
     }
 
+    // The model answered without looking anything up. Search for it: with
+    // a reply to the app's own question, for the question it was about.
+    final mayAsk = !AgentPrompts.hasAsked(request);
+    if (searches == 0 && ledger.isEmpty) {
+      final original = request.history
+          .where((t) => t.role == ChatRole.user)
+          .lastOrNull
+          ?.text;
+      searches++;
+      await byName['search_library']!.run({
+        'query': mayAsk || original == null
+            ? request.question
+            : '$original ${request.question}',
+      }, ledger);
+    }
+
     trace
       ..searches = searches
       ..startAnswer();
@@ -222,13 +238,19 @@ class AgentAnalyzer implements Analyzer {
       system: AgentPrompts.answerSystem(
         ideaMode: request.ideaMode,
         onDevice: budget != null,
+        mayAsk: mayAsk,
       ),
       messages: [UserMessage(answerText, photos: request.photos)],
     );
     final parsed = await _answerJson(
       answerConversation,
       request.thinkingLevel,
-      answerSchema(ideaMode: request.ideaMode, onDevice: budget != null),
+      answerSchema(
+        ideaMode: request.ideaMode,
+        onDevice: budget != null,
+        mayAsk: mayAsk,
+      ),
+      mayAsk: mayAsk,
     );
     return finalize(
       budget == null ? parsed : parsed.withCleanCuts(),
@@ -244,8 +266,9 @@ class AgentAnalyzer implements Analyzer {
   Future<DraftAnswer> _answerJson(
     EngineConversation conversation,
     ThinkingLevel thinking,
-    Map<String, Object?> schema,
-  ) async {
+    Map<String, Object?> schema, {
+    required bool mayAsk,
+  }) async {
     Object? lastError;
     for (var attempt = 0; attempt < 2; attempt++) {
       final json = await engine.jsonTurn(
@@ -254,7 +277,10 @@ class AgentAnalyzer implements Analyzer {
         thinking: thinking,
       );
       try {
-        return DraftAnswer.parse(json);
+        final draft = DraftAnswer.parse(json);
+        // Not every service enforces the schema's list of statuses.
+        if (!mayAsk && draft.status == 'needs_info' && attempt == 0) continue;
+        return draft;
       } on FormatException catch (e) {
         lastError = e;
       }
@@ -373,6 +399,17 @@ class AgentAnalyzer implements Analyzer {
     final paragraphs = <AnswerParagraph>[];
     final steps = <AnswerParagraph>[];
     final own = <String>[];
+    // On filters, valves, doors and the like an invented action is a
+    // danger, so there the words must be traceable to the source.
+    final sensitive =
+        Guardrails.touchesProtection(question) ||
+        [...draft.paragraphs, ...draft.steps].any(
+          (p) =>
+              Guardrails.touchesProtection(p.text) ||
+              Guardrails.protectionUse(p.text) != ProtectionUse.none,
+        );
+    var stepsRemoved = false;
+
     void addClaim(DraftParagraph p, List<AnswerParagraph> to) {
       final citations = verifier.verify(p.citations);
       if (citations.isEmpty) {
@@ -382,7 +419,31 @@ class AgentAnalyzer implements Analyzer {
         if (text.isNotEmpty) own.add(text);
         return;
       }
-      final text = filter(p.text);
+      // The words the model says it builds on must be in the source.
+      final basis = p.sourceText;
+      final found = basis == null ? null : verifier.basis(basis, citations);
+      final isStep = identical(to, steps);
+      if (found == null && (isStep || (basis != null && sensitive))) {
+        dropped++;
+        if (isStep) stepsRemoved = true;
+        return;
+      }
+      if (found != null &&
+          !citations.any((c) => c.chunkId == found.chunkId)) {
+        citations.add(found);
+      }
+      var text = filter(p.text);
+      if (sensitive) {
+        final (kept, invented) = Guardrails.removeSentences(
+          text,
+          (s) => Guardrails.inventsAction(s, citations),
+        );
+        if (invented > 0) {
+          dropped += invented;
+          stepsRemoved = true;
+          text = kept;
+        }
+      }
       cited.addAll(citations);
       if (text.isEmpty) return;
       to.add(AnswerParagraph(text, citations));
@@ -394,8 +455,10 @@ class AgentAnalyzer implements Analyzer {
     for (final s in draft.steps) {
       // The app numbers the steps itself.
       final text = s.text.replaceFirst(RegExp(r'^\s*\d+[.)]\s+'), '');
-      addClaim(DraftParagraph(text, s.citations), steps);
+      addClaim(s.withText(text), steps);
     }
+    // A procedure with holes in it is worse than none.
+    if (stepsRemoved) steps.clear();
     for (final t in draft.ownThoughts) {
       final text = filterUncited(t);
       if (text.isNotEmpty) own.add(text);
@@ -480,6 +543,10 @@ class AgentAnalyzer implements Analyzer {
       notices.add(AnswerTexts.combustionWarning);
     }
     if (hazardRemoved) notices.add(AnswerTexts.hazardRemoved);
+    if (stepsRemoved && sensitive && !structural) {
+      notices.add(AnswerTexts.stepsNotInSources);
+    }
+    if (sensitive && steps.isNotEmpty) notices.add(AnswerTexts.compareSteps);
     if (sealStopgap) notices.add(AnswerTexts.doorSealStopgap);
 
     if (structural) {
@@ -559,7 +626,9 @@ class AgentAnalyzer implements Analyzer {
         notices: own.isEmpty && ideas.isEmpty
             ? [
                 for (final n in notices)
-                  if (n == AnswerTexts.combustionWarning) n,
+                  if (n == AnswerTexts.combustionWarning ||
+                      n == AnswerTexts.stepsNotInSources)
+                    n,
               ]
             : notices,
         dropped: dropped,

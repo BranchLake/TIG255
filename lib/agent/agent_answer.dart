@@ -67,6 +67,16 @@ abstract final class AnswerTexts {
       'inte skyddsrumsdörrens gastäthet. En skadad packning ska bytas enligt '
       'manualen och aldrig tas bort. Fråga en skyddsrumssakkunnig.';
 
+  /// When steps the sources don't describe were removed.
+  static const stepsNotInSources =
+      'Källorna beskriver inte varje steg. Följ instruktionen som hör till '
+      'utrustningen, eller fråga en skyddsrumssakkunnig.';
+
+  /// With steps for protective equipment: a real source can be misread.
+  static const compareSteps =
+      'AI:n kan ha missförstått källan. Jämför med instruktionen som hör till '
+      'utrustningen innan du börjar.';
+
   /// When the model needs to know more but wrote no usable question.
   static const askForModel =
       'Ser du vilken typ eller modell det är? Skriv det, eller skicka en '
