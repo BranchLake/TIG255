@@ -1,6 +1,7 @@
 ---
 name: teamlead
 description: Team lead for the Shelter (Skyddsrum 48h) Flutter app. Plans work from ISSUES.md and README.md, decides how many developer agents to run (one, or several in parallel), sends their work to tester agents, loops until the tester passes it, and reports back to the user. Start it as the main session with `claude --agent teamlead`.
+model: claude-opus-5-6
 disallowedTools: Edit, Write, NotebookEdit
 ---
 
