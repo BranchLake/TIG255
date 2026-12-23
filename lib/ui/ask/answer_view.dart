@@ -125,10 +125,18 @@ abstract final class AskTexts {
 
 /// One answer from `Fråga källorna`, in a card under the question.
 class AnswerView extends StatelessWidget {
-  const AnswerView({super.key, required this.answer, required this.onOpen});
+  const AnswerView({
+    super.key,
+    required this.answer,
+    required this.onOpen,
+    this.showGasLeak = true,
+  });
 
   final AgentAnswer answer;
   final PassageOpener onOpen;
+
+  /// False when the screen already shows [GasLeakNotice] above the card.
+  final bool showGasLeak;
 
   @override
   Widget build(BuildContext context) {
@@ -168,8 +176,8 @@ class AnswerView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // An emergency comes before everything else in the answer.
-            if (answer.notices.contains(AnswerTexts.gasLeak))
-              const _Notice(text: AnswerTexts.gasLeak, urgent: true),
+            if (showGasLeak && answer.notices.contains(AnswerTexts.gasLeak))
+              const GasLeakNotice(),
             const _AiBadge(),
             const SizedBox(height: 12),
             ...children,
@@ -187,7 +195,7 @@ class AnswerView extends StatelessWidget {
     );
   }
 
-  /// The notices except the gas alarm, which stands at the top.
+  /// The notices except the gas alarm, which stands first.
   List<String> get _notices => [
     for (final n in answer.notices)
       if (n != AnswerTexts.gasLeak) n,
@@ -570,6 +578,22 @@ class _AiSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The fixed emergency text on a gas leak. Fråga shows it as soon as the
+/// question is sent, since the answer can take minutes or fail.
+class GasLeakNotice extends StatelessWidget {
+  const GasLeakNotice({super.key, this.announce = false});
+
+  /// Have a screen reader read it out when it appears.
+  final bool announce;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: announce,
+    child: const _Notice(text: AnswerTexts.gasLeak, urgent: true),
+  );
 }
 
 class _Notice extends StatelessWidget {

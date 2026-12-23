@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:material_ui/material_ui.dart';
 
+import '../../agent/guardrails.dart';
 import '../../ai/analyzer.dart';
 import '../../ai/idea_mode_settings.dart';
 import '../../ai/switching_analyzer.dart';
@@ -122,6 +123,13 @@ class _Turn {
   AgentAnswer? answer;
   AiException? error;
   bool get loading => answer == null && error == null;
+
+  /// Whether the gas warning stands above the response: from the moment the
+  /// question is sent, and also when the AI fails. An answer brings its own
+  /// notices, so a saved one looks as it did.
+  bool get gasLeak =>
+      answer?.notices.contains(AnswerTexts.gasLeak) ?? _asksGasLeak;
+  late final bool _asksGasLeak = Guardrails.asksGasLeak(question);
 
   /// Whether the turn has been on screen. A new turn slides in once; a
   /// saved one, or one the list builds again, does not.
@@ -399,8 +407,9 @@ class _AskPageState extends State<AskPage> {
       if (!mounted) return;
       setState(() => turn.answer = answer);
       // Before the answer is laid out, while "near the bottom" still
-      // describes what the user sees.
-      _scrollDown();
+      // describes what the user sees. A gas warning is not scrolled away
+      // by a long answer.
+      if (!turn.gasLeak) _scrollDown();
       await _persist(session, turn);
     } on AiException catch (e) {
       if (!mounted) return;
@@ -1097,6 +1106,9 @@ class _TurnView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          // Outside the cross-fade below: it must not fade or move when the
+          // answer or an error arrives.
+          if (turn.gasLeak) GasLeakNotice(announce: !turn.saved),
           // Thinking, then the answer or an error: a cross-fade, the new
           // part sliding up a little.
           RevealSwitcher(child: _response(theme)),
@@ -1145,7 +1157,7 @@ class _TurnView extends StatelessWidget {
               ),
             ),
           ),
-        AnswerView(answer: turn.answer!, onOpen: onOpen),
+        AnswerView(answer: turn.answer!, onOpen: onOpen, showGasLeak: false),
       ],
     );
   }

@@ -134,7 +134,8 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 | 2026-12-20 | `Analays` (the scan, the step picker and the PDF reader) is being merged to `main` | — |
 | 2026-12-20 | GUI polish on `gui-polish`: motion and haptics when ticking steps, a phase-complete moment, gliding progress bars, 12 dp between buttons, the AI chip's ripple; passed by the tester and merged to `main` (PR #5) | `6428c6a`, `40a7dcb` |
 | 2026-12-21 | GUI polish round 2 on `page-and-chat-motion`: page and tab transitions, and motion in the Fråga chat (gliding scroll, answers that fade in, typing dots, a busy send button) *(passed by the tester; not yet committed)* | — |
-| 2026-12-23 | Fråga answers on `harness`: fuller answers from Gemma on the phone, a gas warning, and no bare yes or no on whether your shelter is safe *(passed by the tester; not yet committed)* | — |
+| 2026-12-23 | Fråga answers on `harness`: fuller answers from Gemma on the phone, a gas warning, and no bare yes or no on whether your shelter is safe *(passed by the tester)* | `9b6b71f` |
+| 2026-12-24 | The gas warning shows as soon as the question is sent, also when the AI fails, on `harness` *(widget tests; not yet tried on a phone)* | — |
 
 ---
 
@@ -246,7 +247,7 @@ Branch `page-and-chat-motion`, from `main` after the `gui-polish` merge, 2026-12
 
 ### AI answers: fuller Gemma answers, the safety filter and the gas notice
 
-Branch `harness`, 2026-12-23, Kalle. Passed by the tester; not yet committed. User guide: [Ask the sources](features/ask.md).
+Branch `harness`, 2026-12-23, `9b6b71f`, Kalle. Passed by the tester. User guide: [Ask the sources](features/ask.md).
 
 **Fuller answers from Gemma**
 
@@ -272,8 +273,9 @@ Branch `harness`, 2026-12-23, Kalle. Passed by the tester; not yet committed. Us
 
 **The gas notice**
 
-- **A red warning at the top of the card** for questions about a gas leak, a smell of gas or gas from outside, in the app's language.
-- **Fixed text, not written by the AI,** so that emergency advice is the same on the phone and online, whatever the answer is. It is triggered by the wording of the question, so it can miss unusual phrasings, and it only appears together with an answer.
+- **A red warning between the question and the answer** for questions about a gas leak, a smell of gas or gas from outside, in the app's language.
+- **Fixed text, not written by the AI,** so that emergency advice is the same on the phone and online, whatever the answer is. It is triggered by the wording of the question, so it can miss unusual phrasings.
+- **At once, not with the answer** (changed 2026-12-24). At first it came inside the answer card, so it was missing when the AI failed, and with Grundlig on the phone it could take minutes. Now it shows when the question is sent and doesn't move when the answer or an error arrives. A long answer to such a question does not scroll the chat down, since that would hide the warning. Without any AI no question can be sent, so there is still no warning then.
 - **Two cases, two pieces of advice.** For a leaking pipe, bottle or cooker the source of the gas is inside: avoid flames and sparks, get out and call 112. For gas from outside, for example during an alarm, going out is wrong: stay in and follow the authorities' instructions. The notice states both, because the app can't tell from a question which one it is.
 
 ### Storage and the library
@@ -406,7 +408,7 @@ Branch `harness`, 2026-12-23, Kalle. Passed by the tester; not yet committed. Us
   - the haptic strength and the smoothness of the motion, which only a phone can judge;
   - predictive back: add `android:enableOnBackInvokedCallback="true"` to the manifest after a phone check with the camera pages and the PDF reader;
   - the next rounds: skeleton loading, QR handover success feedback, the synchronous sqlite reads.
-- **Fråga answers (branch `harness`): passed by the tester on 2026-12-23; not yet committed.** See "AI answers" in section 4. Open:
+- **Fråga answers (branch `harness`): passed by the tester on 2026-12-23, committed as `9b6b71f`; not merged to `main`.** See "AI answers" in section 4. Open:
   - a test with real Gemma on a phone;
   - the known gaps in the safety filter and in the wording that triggers the gas notice.
 - **Unmerged design work:** `new-gui-design` (design system, dark mode, Utseende), `wild-and-crazy` and the teammate branches built on it (`hemskarm`, `stepbystepguide`), plus `fraga-svar` and `update-agent-machine-notes`. Nobody has decided whether they will be merged.

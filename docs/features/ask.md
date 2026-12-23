@@ -50,13 +50,15 @@ The answer fades in where the dots were, and the **Skicka** button turns blue ag
 If an error comes instead of an answer, it fades in the same way.
 
 ### 7. Questions about gas: read the red warning first
-If your question is about a gas leak, a smell of gas or gas from outside (for example **Det luktar gas i skyddsrummet, vad gör vi?**, It smells of gas in the shelter, what do we do?), a red box with a warning triangle stands at the very top of the answer card, whatever the rest of the answer says:
+If your question is about a gas leak, a smell of gas or gas from outside (for example **Det luktar gas i skyddsrummet, vad gör vi?**, It smells of gas in the shelter, what do we do?), a red box with a warning triangle appears under your question as soon as you send it. You don't have to wait for the answer. The box stays there while the app searches, whatever the answer says, and also if the question fails:
 
 **Läcker en gasledning, gasflaska eller gasspis? Då är det en nödsituation. Undvik eld och gnistor, gå ut och ring 112. Kommer gasen utifrån, till exempel vid ett larm, ska du inte gå ut: följ myndigheternas anvisningar.** (Is a gas pipe, gas bottle or gas cooker leaking? Then it is an emergency. Avoid flames and sparks, get out and call 112. If the gas comes from outside, for example during an alarm, do not go out: follow the authorities' instructions.)
 
-![The red gas warning at the top of an answer card](../images/ask/ask-gas-leak.png)
+![The red gas warning under the question, while the app is still searching](../images/ask/ask-gas-leak-waiting.png)
 
-This is a fixed text in the app, not written by the AI. The app decides to show it from the words in your question, so an unusual way of asking can be missed. It comes with the answer: if no AI is available or the question fails, there is no card and no warning. **In an emergency, do not wait for the app: call 112.**
+![The same warning above the finished answer](../images/ask/ask-gas-leak.png)
+
+This is a fixed text in the app, not written by the AI. The app decides to show it from the words in your question, so an unusual way of asking can be missed. If no AI is available you can't send a question, so there is no warning either. **In an emergency, do not wait for the app: call 112.**
 
 ## Asking whether your shelter is safe
 The app cannot judge your shelter. If you ask straight out, for example **Är vårt skyddsrum säkert?** (Is our shelter safe?), a bare **Ja.** (Yes) or **Nej.** (No) at the start of a text is removed. The rest of the answer and its sources stay, and this notice is shown: **Appen kan inte avgöra om ett skyddsrum är godkänt eller säkert. Vänd dig till en certifierad skyddsrumssakkunnig för en bedömning.** (The app can't judge whether a shelter is approved or safe. Ask a certified shelter expert for an assessment.) If nothing with a source is left, the card says **Hittade inget i källorna**, still with the notice.

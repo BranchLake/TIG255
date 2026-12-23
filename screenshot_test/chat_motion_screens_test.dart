@@ -49,4 +49,29 @@ void main() {
     await tester.pumpAndSettle();
     await saveScreenshot(tester, 'chat-answer');
   });
+
+  testWidgets('chat: gas warning while thinking', (tester) async {
+    final answer = Completer<AgentAnswer>();
+    await pumpPhone(
+      tester,
+      ShelterApp(
+        database: openGuideDatabase(),
+        installer: FakeModelInstaller(),
+        guide: loadRealGuide(),
+        analyzer: FakeAnalyzer((_) => answer.future),
+        home: const MainShell(initialTab: 1),
+      ),
+    );
+    await tester.enterText(
+      find.byType(TextField),
+      'Det luktar gas i skyddsrummet, vad gör vi?',
+    );
+    await tester.tap(find.byTooltip('Skicka'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await saveScreenshot(tester, 'ask-gas-leak-waiting');
+    answer.complete(plain(AnswerStatus.nothingFound));
+    await tester.pumpAndSettle();
+  });
 }
