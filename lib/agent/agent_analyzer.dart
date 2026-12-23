@@ -8,6 +8,7 @@ import '../diagnostics/diag_log.dart';
 import '../retrieval/retriever.dart';
 import 'answer_schema.dart';
 import 'citation_verifier.dart';
+import 'cut_text.dart';
 import 'guardrails.dart';
 import 'prompt_budget.dart';
 import 'prompts.dart';
@@ -40,17 +41,19 @@ class AgentAnalyzer implements Analyzer {
   final String libraryVersion;
   final List<AgentTool> tools;
 
-  /// Upper limit on tool rounds per thinking level. Null: the search cap
-  /// plus [extraRounds] (Gemini). Gemma passes [onDeviceMaxRounds].
+  /// Firm limit on tool rounds per thinking level, `get_section` rounds
+  /// included. Null: the search cap plus [extraRounds] (Gemini). Gemma passes [onDeviceMaxRounds].
   final int Function(ThinkingLevel level)? maxRounds;
 
   /// The engine's context window in tokens, read on every ask. Null (or a
   /// null result): no limit, prompts are not trimmed (Gemini).
   final int? Function()? contextTokens;
 
-  /// Offline caps (README §3): Snabb 2 rounds, Grundlig 10.
+  /// Offline: one round per allowed search (README §3), plus one
+  /// `get_section` round in Snabb and three in Grundlig, so reading a
+  /// section never costs a search.
   static int onDeviceMaxRounds(ThinkingLevel level) =>
-      level == ThinkingLevel.snabb ? 2 : 10;
+      level == ThinkingLevel.snabb ? 3 : 13;
 
   static const _minToolRoom = 500;
   static const _replyReserve = 200;
@@ -156,6 +159,7 @@ class AgentAnalyzer implements Analyzer {
     final system = AgentPrompts.toolPhase(
       searchCap: cap,
       ideaMode: request.ideaMode,
+      onDevice: ctx != null,
     );
     final specs = [for (final t in tools) t.spec];
     // Small context: prompts are fitted to the window at the current
@@ -196,6 +200,8 @@ class AgentAnalyzer implements Analyzer {
     final limit = maxRounds?.call(request.thinkingLevel) ?? cap + extraRounds;
     var round = 0;
     var searchDirectly = false;
+    // After the last search the model gets one more turn, to read a section.
+    var lastTurn = false;
     while (round < limit) {
       if (toolRoom != null &&
           toolRoom - PromptBudget.conversationTokens(conversation) <
@@ -225,7 +231,11 @@ class AgentAnalyzer implements Analyzer {
           thinking: request.thinkingLevel,
         );
       } on AiException catch (e) {
-        if (e.kind != AiErrorKind.contextFull || ctx == null) rethrow;
+        if (e.kind != AiErrorKind.contextFull || ctx == null) {
+          // The extra turn is optional: answer with what was found.
+          if (lastTurn && ledger.passages.isNotEmpty) break;
+          rethrow;
+        }
         compaction.overflows++;
         if (ledger.passages.isNotEmpty) {
           // Sources found already: answer with them.
@@ -248,7 +258,7 @@ class AgentAnalyzer implements Analyzer {
       }
       round++;
       conversation.messages.add(reply);
-      draft = reply.text;
+      if (reply.text.trim().isNotEmpty) draft = reply.text;
       if (reply.toolCalls.isEmpty) break;
 
       final results = <ToolResult>[];
@@ -267,12 +277,26 @@ class AgentAnalyzer implements Analyzer {
           }
         }
         if (toolRoom != null) {
-          // Share what is left (minus room for the next reply) between
-          // this round's results.
-          final left =
-              toolRoom -
+          // Share what is left (minus room for the next reply and for one
+          // more turn) between this round's results. The full texts are in
+          // the ledger for the answer phase.
+          int leftNow() =>
+              toolRoom! -
               PromptBudget.conversationTokens(conversation) -
-              _replyReserve;
+              _replyReserve -
+              _minToolRoom;
+          var left = leftNow();
+          if (left < _searchRoom) {
+            final saved = PromptBudget.compactToolResults(
+              conversation,
+              keepLast: 0,
+            );
+            if (saved > 0) {
+              trace.compactions++;
+              _log('sökfasen: äldre sökresultat komprimerade, ca $saved token');
+              left = leftNow();
+            }
+          }
           response = PromptBudget.fitToolResponse(
             response,
             (left ~/ reply.toolCalls.length).clamp(100, 1 << 30),
@@ -283,16 +307,22 @@ class AgentAnalyzer implements Analyzer {
         );
       }
       conversation.messages.add(ToolResultsMessage(results));
-      // Cap reached: no more tool turns, go straight to the answer.
-      if (searches >= cap) break;
+      // Cap reached: one more turn, for get_section, then the answer.
+      if (lastTurn) break;
+      lastTurn = searches >= cap;
     }
 
-    // The model couldn't search within the context: search the question
-    // itself so the answer phase still has sources.
-    if (searchDirectly) {
+    // The model couldn't search within the context, or didn't: search the
+    // question itself so the answer phase still has sources. Whether the
+    // question is about shelters at all is still the model's to say.
+    if ((searchDirectly || searches == 0) &&
+        request.question.trim().isNotEmpty) {
       final search = byName[SearchLibraryTool.name];
       if (search != null) {
-        _log('sökfasen: inget rum att söka, söker på frågan direkt');
+        DiagLog.instance.info(
+          'AI',
+          'Sökfasen: modellen sökte inte, söker på frågan direkt',
+        );
         await search.run({'query': request.question}, ledger);
         searches++;
       }
@@ -313,12 +343,15 @@ class AgentAnalyzer implements Analyzer {
         draft,
       );
       if (fitter != null) {
-        final fit = fitter.fitAnswer(request, ledger.passages, draft);
+        final fit = fitter.fitAnswer(request, ledger.ranked, draft);
         answerLedger = fit.ledger;
         answerText = fit.message;
       }
       final answerConversation = EngineConversation(
-        system: AgentPrompts.answerSystem(ideaMode: request.ideaMode),
+        system: AgentPrompts.answerSystem(
+          ideaMode: request.ideaMode,
+          onDevice: fitter != null,
+        ),
         messages: [UserMessage(answerText, photos: request.photos)],
       );
       final DraftAnswer parsed;
@@ -343,7 +376,7 @@ class AgentAnalyzer implements Analyzer {
         continue;
       }
       return finalize(
-        parsed,
+        fitter == null ? parsed : parsed.withoutCutTexts(),
         answerLedger,
         question: request.question,
         searchesUsed: searches,
@@ -414,7 +447,11 @@ class AgentAnalyzer implements Analyzer {
         paragraphs: paragraphs,
         quotes: quotes,
         conflict: conflict,
-        notices: notices,
+        notices: [
+          // An emergency: first, whatever the answer is.
+          if (Guardrails.asksGasLeak(question)) AnswerTexts.gasLeak,
+          ...notices,
+        ],
         explanationLabel: explanationLabel,
         ownThoughts: ownThoughts,
         ideas: ideas,
@@ -436,10 +473,15 @@ class AgentAnalyzer implements Analyzer {
     var structuralRemoved = false;
     final cited = <Passage>[];
 
+    // Guardrail 2: to "är vårt skyddsrum säkert?" a "ja" is a verdict.
+    final asksOwnSafety = Guardrails.asksOwnSafety(question);
+
     // Guardrails 2 and 3 on the model's own words, cited or not.
-    String filter(String text) {
+    String filter(String text, {bool trimmed = false}) {
+      // The mark of a trimmed text is not one of its sentences.
+      final marked = trimmed && text.endsWith(CutText.mark);
       final (kept, verdicts) = Guardrails.removeSentences(
-        text,
+        marked ? text.substring(0, text.length - CutText.mark.length) : text,
         Guardrails.verdict.hasMatch,
       );
       if (verdicts > 0) verdictRemoved = true;
@@ -449,7 +491,13 @@ class AgentAnalyzer implements Analyzer {
       );
       if (structural > 0) structuralRemoved = true;
       dropped += verdicts + structural;
-      return rest.trim();
+      var left = rest.trim();
+      if (asksOwnSafety) {
+        final answer = Guardrails.withoutBareVerdict(left);
+        if (answer.length < left.length) verdictRemoved = true;
+        left = answer;
+      }
+      return marked && left.isNotEmpty ? '$left${CutText.mark}' : left;
     }
 
     // Hazards (README §4): only in the model's uncited words.
@@ -483,11 +531,12 @@ class AgentAnalyzer implements Analyzer {
       if (citations.isEmpty) {
         // Invented citations are removed; the text is the AI's own.
         if (p.citations.any((c) => c.trim().isNotEmpty)) dropped++;
+        if (p.unfinished) continue;
         final text = filterUncited(p.text);
         if (text.isNotEmpty) own.add(text);
         continue;
       }
-      final text = filter(p.text);
+      final text = filter(p.text, trimmed: p.unfinished);
       cited.addAll(citations);
       if (text.isEmpty) continue;
       paragraphs.add(AnswerParagraph(text, citations));
@@ -566,7 +615,9 @@ class AgentAnalyzer implements Analyzer {
     }
 
     // Guardrail 2.
-    if (verdictRemoved || Guardrails.asksForVerdict(question)) {
+    if (verdictRemoved ||
+        asksOwnSafety ||
+        Guardrails.asksForVerdict(question)) {
       notices.add(AnswerTexts.noVerdict);
     }
     if (combustionRemoved || Guardrails.combustion.hasMatch(question)) {
@@ -631,7 +682,9 @@ class AgentAnalyzer implements Analyzer {
         notices: own.isEmpty && ideas.isEmpty
             ? [
                 for (final n in notices)
-                  if (n == AnswerTexts.combustionWarning) n,
+                  if (n == AnswerTexts.combustionWarning ||
+                      asksOwnSafety && n == AnswerTexts.noVerdict)
+                    n,
               ]
             : notices,
         dropped: dropped,

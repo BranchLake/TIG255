@@ -242,6 +242,155 @@ abstract final class Guardrails {
   /// Whether the user asks for a verdict (approved, safe, …).
   static bool asksForVerdict(String question) => verdict.hasMatch(question);
 
+  static const _ownShelter =
+      '(?:(?:vårt|mitt|ert|ditt|det\\s+här)\\s+skyddsrum(?:met)?|skyddsrummet)';
+  static const _people = '(?:vi|ni|jag|du|man)';
+  static const _attack =
+      '(?:(?:för\\s+|mot\\s+|emot\\s+)?(?:en\\s+|ett\\s+)?'
+      '(?:bomb|attack|anfall|angrepp|explosion)\\p{L}*)';
+
+  /// Guardrail 2: the few questions that ask straight out whether the user's
+  /// own shelter, or the people in it, is safe, approved or good enough.
+  /// Each form is a whole question: with anything more in it ("om …", "utan
+  /// el", "i tre dygn", a part or a supply) it is an ordinary question.
+  static final _ownSafety = RegExp(
+    '^(?:hej[,!.]?\\s+)?(?:'
+    // Är vårt skyddsrum säkert / godkänt / bra nog
+    'är\\s+$_ownShelter\\s+(?:verkligen\\s+|tillräckligt\\s+)?'
+    '(?:säkert|tryggt|godkänt|okej|ok|bra)(?:\\s+nog)?(?:\\s+nu)?'
+    // Duger, håller, klarar det (en bomb)
+    '|duger\\s+$_ownShelter(?:\\s+nu)?'
+    '|(?:håller|klarar)\\s+$_ownShelter(?:\\s+$_attack)?'
+    '|kommer\\s+$_ownShelter\\s+att\\s+(?:hålla|klara)(?:\\s+$_attack)?'
+    '|uppfyller\\s+$_ownShelter\\s+(?:alla\\s+)?krav(?:en)?'
+    // Är vi säkra (här / i skyddsrummet)
+    '|är\\s+$_people\\s+(?:verkligen\\s+)?(?:säkra?|trygga?|skydda(?:d|de))'
+    '(?:\\s+(?:här|i\\s+$_ownShelter))?(?:\\s+nu)?'
+    // "Är du säker?" alone asks about the answer, so a place is needed.
+    '|är\\s+$_people\\s+(?:verkligen\\s+)?säker'
+    '\\s+(?:här|i\\s+$_ownShelter)(?:\\s+nu)?'
+    // Är det säkert här / att stanna i skyddsrummet
+    '|är\\s+det\\s+(?:säkert|tryggt)\\s+'
+    '(?:att\\s+(?:stanna|vara|vistas)\\s+(?:kvar\\s+)?)?'
+    '(?:här|i\\s+$_ownShelter)(?:\\s+nu)?'
+    r')\s*[?.!]*$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Whether [question] is one of the [_ownSafety] questions, where a bare
+  /// "Ja" or "Nej" would be the app's verdict.
+  static bool asksOwnSafety(String question) =>
+      _ownSafety.hasMatch(question.trim());
+
+  /// Only punctuation, closing marks or nothing may follow.
+  static const _ends = r'(?=[*_]*\s*(?:[,.!]|$))';
+
+  static final _bareVerdict = RegExp(
+    '^(?:(?:ja|jo|nej)\\s+då$_ends'
+    '|(?:ja|jo|jadå|jodå|japp|jajamän|nej|nejdå|nä)(?![\\p{L}\\p{N}])'
+    '|(?:absolut|självklart|helt\\s+klart)$_ends)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// The same verdict once more, after a "Ja": "det är det".
+  static final _verdictEcho = RegExp(
+    r'^(?:det|ni|vi|skyddsrummet)\s+(?:är|gör|håller|duger|klarar)'
+    r'(?:\s+(?:det|ni|vi|inte))*(?=[*_]*\s*(?:[.!]|$))',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Space (or a bullet) and the emphasis marks a text begins with.
+  static final _opening = RegExp(r'^\s*(?:\*\s+)?([*_]*)');
+  static final _separators = RegExp(r'^[\s,.!–:-]*');
+
+  /// [text] without a leading bare "Ja" or "Nej", also a repeated one ("Ja,
+  /// absolut.") and with its `**` or `_`. The rest stays.
+  static String withoutBareVerdict(String text) {
+    var rest = text;
+    var removed = false;
+    while (true) {
+      final opening = _opening.firstMatch(rest)!;
+      final body = rest.substring(opening.end);
+      final verdict =
+          _bareVerdict.firstMatch(body) ??
+          (removed ? _verdictEcho.firstMatch(body) : null);
+      if (verdict == null) break;
+      removed = true;
+      rest = _withMarks(opening[1]!, body.substring(verdict.end));
+    }
+    if (!removed) return text;
+    // Only marks left: the verdict was everything.
+    if (!RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(rest)) return '';
+    return rest.replaceFirstMapped(
+      RegExp(r'^([*_]*)(\p{L})', unicode: true),
+      (m) => '${m[1]}${m[2]!.toUpperCase()}',
+    );
+  }
+
+  /// [rest], what follows a removed word that had the emphasis marks [open]
+  /// before it: without their closing marks, or with [open] again when they
+  /// close later on.
+  static String _withMarks(String open, String rest) {
+    final gap = _separators.firstMatch(rest)![0]!;
+    var left = rest.substring(gap.length);
+    var marks = open;
+    final run = RegExp(r'^[*_]*').firstMatch(left)![0]!;
+    final after = left.substring(run.length);
+    // Marks after a space and before a word open a new emphasis.
+    final closes = gap.trimRight() == gap || after.trimLeft() != after;
+    if (run.isNotEmpty &&
+        closes &&
+        marks.split('').reversed.join().startsWith(run)) {
+      marks = marks.substring(0, marks.length - run.length);
+      left = after.replaceFirst(_separators, '');
+    }
+    return left.contains(marks.split('').reversed.join())
+        ? '$marks$left'
+        : left;
+  }
+
+  /// The gas itself or what holds it, but never `gastät`, `gasmask` or
+  /// `gasfilter`.
+  static const _gasHolder =
+      '(?:gas|gasol|naturgas|stadsgas)(?:ledning|flask|rör|tub|behållar'
+      '|spis|kök|slang)\\p{L}*';
+  static const _gas =
+      '(?:(?:(?:stads|natur|bio)?gas(?:en|ol|olen)?|propan|butan'
+      '|$_gasHolder)(?![\\p{L}-]))';
+
+  /// Up to three words, none of them a part of the shelter that keeps gas
+  /// out ("Läcker den gastäta dörren gas?").
+  static const _gasGap =
+      '(?:(?!gastät|gasmask|gasfilt|\\p{L}*dörr|\\p{L}*filt(?:er|r))'
+      '\\p{L}+\\s+){0,3}';
+  static final _gasLeak = RegExp(
+    '$_start(?:stridsgas(?!mask|filt)\\p{L}*|gasa?larm\\p{L}*'
+    '|(?:stads|natur|bio)?gas(?:ol)?'
+    '(?:l[äa]c?k|luc?kt|doft|utsläpp)\\p{L}*'
+    '|$_gas\\s+(?:\\p{L}+\\s+){0,3}(?:läc?k|pys|sipprar|träng|luc?kta)\\p{L}*'
+    '|(?:läc?k|pys|sipprar|träng|luc?kt|dofta|stinker|känner)\\p{L}*\\s+'
+    '$_gasGap$_gas'
+    '|$_gasHolder\\s+(?:\\p{L}+\\s+){0,3}(?:sönder|trasig|spruck|sprick|brusten'
+    '|brustit|skada|gått\\s+av)\\p{L}*'
+    // Gas from outside: the notice covers that case too.
+    '|gas(?:attack|anfall|angrepp)\\p{L}*'
+    '|gas(?:en)?\\s+(?:ute|utifrån|utanför|utomhus)(?![\\p{L}])'
+    '|kommer\\s+(?:in\\s+)?gas(?:en)?(?![\\p{L}-])|gas(?:en)?\\s+kommer(?![\\p{L}])'
+    '|andas\\s+(?:\\p{L}+\\s+){0,2}gas(?:en)?(?![\\p{L}-])'
+    '|(?<!skillnad\\p{L}*\\s+(?:på|mellan)\\s+)gas(?:en)?\\s+i\\s+(?:\\p{L}+\\s+)?(?:luften|köket|\\p{L}*(?:rum|hus|trapp|källar'
+    '|lokal|lägenhet|förråd|garage)\\p{L}*)'
+    '|(?:hål|spricka|trasig\\p{L}*|sönder)\\s+(?:\\p{L}+\\s+){0,2}$_gasHolder)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Whether the question is about a gas leak or a smell of gas: an
+  /// emergency ([AnswerTexts.gasLeak]).
+  static bool asksGasLeak(String question) => _gasLeak.hasMatch(question);
+
   /// Whether the question asks how to change the structure.
   static bool asksStructural(String question) {
     final stripped = question

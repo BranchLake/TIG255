@@ -2,7 +2,7 @@
 
 ## 1. Purpose and how to read it
 
-`README.md` is the spec: it says **what** the app does. This file records **why**: the choices made from the start of the project (2026-12-14) to 2026-12-21, what was rejected, and who pushed for each choice.
+`README.md` is the spec: it says **what** the app does. This file records **why**: the choices made from the start of the project (2026-12-14) to 2026-12-23, what was rejected, and who pushed for each choice.
 
 - Commit hashes point to the change where a choice first appears. They are all on `main` unless marked *(unmerged)*.
 - **Who drove it:** Kalle is the project owner. Most of his commits were written by "the AI team" (Claude agents: teamlead, developer, tester, documenter) from his instructions. Tage and the other teammates committed their own work.
@@ -134,6 +134,7 @@ Why and Rejected come from the transcript. **[I]** marks the few reasons that ar
 | 2026-12-20 | `Analays` (the scan, the step picker and the PDF reader) is being merged to `main` | — |
 | 2026-12-20 | GUI polish on `gui-polish`: motion and haptics when ticking steps, a phase-complete moment, gliding progress bars, 12 dp between buttons, the AI chip's ripple; passed by the tester and merged to `main` (PR #5) | `6428c6a`, `40a7dcb` |
 | 2026-12-21 | GUI polish round 2 on `page-and-chat-motion`: page and tab transitions, and motion in the Fråga chat (gliding scroll, answers that fade in, typing dots, a busy send button) *(passed by the tester; not yet committed)* | — |
+| 2026-12-23 | Fråga answers on `harness`: fuller answers from Gemma on the phone, a gas warning, and no bare yes or no on whether your shelter is safe *(passed by the tester; not yet committed)* | — |
 
 ---
 
@@ -242,6 +243,38 @@ Branch `page-and-chat-motion`, from `main` after the `gui-polish` merge, 2026-12
 - **Not in Figma:** the transitions and the chat motion are not in the wireframes; they follow Material's motion guidance and the round 1 toolkit.
 - **Only a phone can judge** how the transitions and the glide feel, and whether the vibrations are the right strength.
 - **Still not done** (from the round 1 audit): skeleton loading, success feedback after a QR handover, the synchronous sqlite reads (jank), and predictive back.
+
+### AI answers: fuller Gemma answers, the safety filter and the gas notice
+
+Branch `harness`, 2026-12-23, Kalle. Passed by the tester; not yet committed. User guide: [Ask the sources](features/ask.md).
+
+**Fuller answers from Gemma**
+
+- **The complaint.** Kalle found the answers too vague, most of all offline.
+- **The causes** were not only the 200-character cap per paragraph. Source texts were cut before Gemma saw them, and wordy prompts and settings competed for a small context (4 096 tokens) and output limit (1 024 tokens).
+- **What changed:**
+  - a shorter rule text and answer instruction for the phone, asking for measures, parts and steps instead of "see the rules";
+  - the two best passages stay whole; lower ranked ones are shortened or left out. A shortened source ends with " …" in what the AI gets;
+  - room is kept for a second search, reading a whole section does not use up a search, and if the AI searches nothing the app searches with the question itself;
+  - at most two paragraphs of 410 characters, instead of three of 200. A text that still hits its limit ends at a whole sentence, or at a word, followed by " …", instead of stopping mid-word. *Why at a word sometimes:* the part that would go may be a warning. Cut own thoughts and ideas are dropped, and a cut quote is completed from the source.
+- **Measured with a free offline check, without a model:** 31 test questions, 26 of them with 75 key facts in all. Facts that reach the phone's answer prompt went from 59 to 66, and with two searches from 39 to 66. Online it was 67 before and after.
+- **Not yet tested with real Gemma.** The check shows that more facts reach the model, not that its answers are better.
+
+**The safety filter**
+
+- **Rejected:** a much broader filter for "your shelter is safe" claims. It was built and then removed. It recognised wording, so testing kept finding new ways around it, and widening it removed correct answers and warnings (44 of 72 test statements, chosen close to its patterns).
+- **Chosen:** the existing filter, plus one small rule: to a short, direct question about one's own shelter (**Är vårt skyddsrum säkert?**), a bare "Ja" or "Nej" is removed. The rest of the answer and its sources stay, with the notice that the app can't judge.
+- **A parity test** (`test/agent/main_parity_test.dart`) compares with what `main` showed, so that warnings and ordinary answers are not lost.
+- **Known gaps:**
+  - safety claims in unusual wording can still get through, for example "Alla i huset är då skyddade." or "Svaret är ja.";
+  - 68 tests are marked skipped as "Known gap, same as main";
+  - the existing filter also removes 5 of the 75 facts when they appear in answers, because it reacts to words such as "godkänd", for example "Kärlen ska vara godkända för förvaring av livsmedel". The offline check therefore allows up to 5.
+
+**The gas notice**
+
+- **A red warning at the top of the card** for questions about a gas leak, a smell of gas or gas from outside, in the app's language.
+- **Fixed text, not written by the AI,** so that emergency advice is the same on the phone and online, whatever the answer is. It is triggered by the wording of the question, so it can miss unusual phrasings, and it only appears together with an answer.
+- **Two cases, two pieces of advice.** For a leaking pipe, bottle or cooker the source of the gas is inside: avoid flames and sparks, get out and call 112. For gas from outside, for example during an alarm, going out is wrong: stay in and follow the authorities' instructions. The notice states both, because the app can't tell from a question which one it is.
 
 ### Storage and the library
 
@@ -373,5 +406,8 @@ Branch `page-and-chat-motion`, from `main` after the `gui-polish` merge, 2026-12
   - the haptic strength and the smoothness of the motion, which only a phone can judge;
   - predictive back: add `android:enableOnBackInvokedCallback="true"` to the manifest after a phone check with the camera pages and the PDF reader;
   - the next rounds: skeleton loading, QR handover success feedback, the synchronous sqlite reads.
+- **Fråga answers (branch `harness`): passed by the tester on 2026-12-23; not yet committed.** See "AI answers" in section 4. Open:
+  - a test with real Gemma on a phone;
+  - the known gaps in the safety filter and in the wording that triggers the gas notice.
 - **Unmerged design work:** `new-gui-design` (design system, dark mode, Utseende), `wild-and-crazy` and the teammate branches built on it (`hemskarm`, `stepbystepguide`), plus `fraga-svar` and `update-agent-machine-notes`. Nobody has decided whether they will be merged.
 - **Still open from the start:** the field test (issue 13), the ≥ 85 % / ≥ 75 % accuracy targets, and the pilot BRFs and *skyddsrumssakkunnig*.

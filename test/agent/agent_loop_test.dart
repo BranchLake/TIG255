@@ -188,7 +188,8 @@ void main() {
             AskRequest(question: 'Fråga', thinkingLevel: level, mode: mode),
           );
           expect(retriever.queries, hasLength(cap));
-          expect(engine.toolTurns, hasLength(cap));
+          // One more turn after the last search, for get_section.
+          expect(engine.toolTurns, hasLength(cap + 1));
           expect(engine.jsonTurns, hasLength(1));
           expect(answer.searchesUsed, cap);
           expect(answer.searchCap, cap);
@@ -212,7 +213,7 @@ void main() {
         retriever: retriever,
       ).ask(const AskRequest(question: 'Fråga'));
       expect(retriever.queries, ['a', 'b', 'c']);
-      expect(engine.toolTurns, hasLength(1));
+      expect(engine.toolTurns, hasLength(2));
     });
 
     test(
@@ -228,7 +229,8 @@ void main() {
         final answer = await analyzerWith(engine)
             .ask(const AskRequest(question: 'Fråga'));
         expect(engine.toolTurns, hasLength(3 + AgentAnalyzer.extraRounds));
-        expect(answer.searchesUsed, 0);
+        // No search by the model: the app searches the question once.
+        expect(answer.searchesUsed, 1);
       },
     );
   });

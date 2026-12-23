@@ -6,7 +6,7 @@ One guide per feature. UI texts are quoted exactly as they appear in the app (Sw
 - [Guide](features/guide.md): phases, steps, sources, ticking steps (with a short vibration, and **Fasen är klar** when a phase is finished), the AI detail steps and resetting all ticks.
 - [Camera check](features/camera-check.md): compare a photo with the library's figures from a step.
 - [Scan the shelter](features/scan.md): film the shelter, see which of 22 equipment items look like the library's pictures (**Likhet**, a similarity, not a verdict), and get the best pictures saved in Dokument.
-- [Ask the sources](features/ask.md): ask a question and get a cited answer; tap Snabb or Grundlig to see what each answer mode means; pulsing dots and a busy send button while the app searches, and the chat glides down only when you are not reading further up.
+- [Ask the sources](features/ask.md): ask a question and get a cited answer; a red warning for questions about gas, and no yes or no on whether your shelter is safe; tap Snabb or Grundlig to see what each answer mode means; pulsing dots and a busy send button while the app searches, and the chat glides down only when you are not reading further up.
 - [Documents (Dokument)](features/documents.md): the Dokument tab, with the official sources (Officiella källor) and your own photos and documents (Mina dokument och bilder), kept on the phone; link a photo to a guide step with Koppla till steg.
 - [Reading a PDF](features/pdf-reader.md): read the official PDFs offline, drag the fast-scroll handle on the right edge, or tap Sida N av M to go straight to a page.
 - [QR handover](features/qr-handover.md): move your ticked steps to another phone.
@@ -23,4 +23,4 @@ Limits that apply across the app:
 - The on-device AI (Gemma), Kamerakoll and Skanna skyddsrummet need an ARM64 phone. On other devices (such as the x86 emulator) they show **Stöds inte på den här enheten** (Not supported on this device); the scan says **Skanningen stöds inte på den här enheten.**
 - The online AI needs a Gemini or Groq key built into the app. Without it the app says online AI is unavailable and the guide still works.
 - QR scanning needs a real camera.
-- The AI never says a shelter is safe or approved.
+- The app does not judge whether a shelter is safe or approved. Its check reacts to words and can miss unusual phrasings; ask a certified shelter expert.

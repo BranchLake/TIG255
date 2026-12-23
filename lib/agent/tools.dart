@@ -26,8 +26,39 @@ class RetrievalLedger {
 
   void add(Passage p) => _byChunk.putIfAbsent(p.chunkId, () => p);
 
+  final _finds = <String, int>{};
+  final _bestRank = <String, int>{};
+
+  /// Records one tool result, best passage first.
+  void addResult(List<Passage> found) {
+    for (final (i, p) in found.indexed) {
+      add(p);
+      _finds.update(p.chunkId, (n) => n + 1, ifAbsent: () => 1);
+      _bestRank.update(p.chunkId, (r) => i < r ? i : r, ifAbsent: () => i);
+    }
+  }
+
   /// All retrieved passages, in retrieval order.
   List<Passage> get passages => List.unmodifiable(_byChunk.values);
+
+  /// The passages in the order they matter when not all of them fit: those
+  /// found more than once first, then by their best place in a result, then
+  /// in retrieval order.
+  List<Passage> get ranked {
+    final all = _byChunk.values.indexed.toList();
+    int finds(Passage p) => (_finds[p.chunkId] ?? 1) > 1 ? 0 : 1;
+    all.sort((a, b) {
+      final (i, p) = a;
+      final (k, q) = b;
+      final byFinds = finds(p).compareTo(finds(q));
+      if (byFinds != 0) return byFinds;
+      final byRank = (_bestRank[p.chunkId] ?? i).compareTo(
+        _bestRank[q.chunkId] ?? k,
+      );
+      return byRank != 0 ? byRank : i.compareTo(k);
+    });
+    return [for (final (_, p) in all) p];
+  }
 
   bool get isEmpty => _byChunk.isEmpty;
 
@@ -167,7 +198,7 @@ class SearchLibraryTool extends AgentTool {
           libraryVersion: h.libraryVersion,
         ),
     ];
-    passages.forEach(ledger.add);
+    ledger.addResult(passages);
     return {
       'passages': [for (final p in passages) p.toToolJson()],
       if (passages.isEmpty) 'note': 'Inga träffar.',
@@ -244,7 +275,7 @@ class GetSectionTool extends AgentTool {
           libraryVersion: c.libraryVersion,
         ),
     ];
-    passages.forEach(ledger.add);
+    ledger.addResult(passages);
     return {
       'sectionId': section.id,
       'title': section.title,

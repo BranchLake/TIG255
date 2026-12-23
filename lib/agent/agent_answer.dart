@@ -72,6 +72,15 @@ abstract final class AnswerTexts {
       'inte skyddsrumsdörrens gastäthet. En skadad packning ska bytas enligt '
       'manualen och aldrig tas bort. Fråga en skyddsrumssakkunnig.';
 
+  /// Shown first for a question about a gas leak or a smell of gas,
+  /// whatever the answer is. Two cases: "gå ut" is wrong for gas from
+  /// outside.
+  static const gasLeak =
+      'Läcker en gasledning, gasflaska eller gasspis? Då är det en '
+      'nödsituation. Undvik eld och gnistor, gå ut och ring 112. Kommer gasen '
+      'utifrån, till exempel vid ett larm, ska du inte gå ut: följ '
+      'myndigheternas anvisningar.';
+
   static String versionStamp(String version) => 'Biblioteksversion $version';
 }
 

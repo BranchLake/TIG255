@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelter/agent/agent_analyzer.dart';
 import 'package:shelter/agent/prompt_budget.dart';
+import 'package:shelter/agent/tools.dart';
 import 'package:shelter/ai/analyzer.dart';
 
 import 'package:shelter/retrieval/retriever.dart';
@@ -132,5 +133,83 @@ void main() {
         .whereType<ToolResultsMessage>()
         .first;
     expect(jsonEncode(results.results.first.response), isNot(contains('…')));
+  });
+
+  group('the best source stays whole', () {
+    Passage passage(int i, int chars) => Passage(
+      chunkId: 'SR15:$i:1#1',
+      sectionId: 'SR15:$i:1',
+      sectionTitle: 'x',
+      sourceId: 'SR15',
+      sourceTitle: 'SR 15',
+      page: '1',
+      pageIndex: 1,
+      text: ('ord$i ' * chars).substring(0, chars - 1),
+      libraryVersion: testVersion,
+    );
+
+    test('the lowest are shortened or dropped', () {
+      final all = [for (var i = 1; i <= 5; i++) passage(i, 1000)];
+      final (shown, texts) = PromptBudget.fitPassages(all, 1200);
+      expect(texts.take(2), [all[0].text, all[1].text]);
+      expect(shown, hasLength(3));
+      expect(texts[2], endsWith('…'));
+      expect(PromptBudget.fitPassages(all, 100000).$2, [
+        for (final p in all) p.text,
+      ]);
+    });
+
+    test('a long passage in the middle does not push out the next', () {
+      final all = [
+        passage(1, 400),
+        passage(2, 400),
+        passage(3, 3000),
+        passage(4, 600),
+      ];
+      final (shown, texts) = PromptBudget.fitPassages(all, 1200);
+      expect(shown, hasLength(4));
+      expect(texts[2], endsWith('…'));
+      expect(
+        [texts[0], texts[1], texts[3]],
+        [all[0].text, all[1].text, all[3].text],
+      );
+    });
+
+    test('a first hit too big for the room leaves space for a second', () {
+      final (shown, texts) = PromptBudget.fitPassages([
+        passage(1, 9000),
+        passage(2, 9000),
+      ], 1000);
+      expect(shown, hasLength(2));
+      expect(texts[0].length, greaterThan(texts[1].length));
+      expect(texts[1].length, greaterThan(PromptBudget.minPassageChars - 20));
+    });
+
+    test('tool results too, within the budget', () {
+      final all = [for (var i = 1; i <= 5; i++) passage(i, 1000)];
+      final fit = PromptBudget.fitToolResponse({
+        'passages': [for (final p in all) p.toToolJson()],
+      }, 1300);
+      final texts = [
+        for (final p in fit['passages']! as List) (p as Map)['text'],
+      ];
+      expect(texts.first, all.first.text);
+      expect(texts.length, inInclusiveRange(2, 4));
+      expect(
+        PromptBudget.estimate(jsonEncode(fit)),
+        lessThanOrEqualTo(1300),
+      );
+    });
+
+    test('a passage both searches found comes first', () {
+      final ledger = RetrievalLedger()
+        ..addResult([passage(1, 50), passage(2, 50), passage(3, 50)])
+        ..addResult([passage(4, 50), passage(3, 50)]);
+      expect(
+        ledger.ranked.map((p) => p.chunkId),
+        [3, 1, 4, 2].map((i) => 'SR15:$i:1#1'),
+      );
+      expect(ledger.passages.first.chunkId, 'SR15:1:1#1');
+    });
   });
 }

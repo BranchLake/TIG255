@@ -41,11 +41,27 @@ While the answer is on its way:
 - there is no way to cancel a question that is on its way.
 
 ### 6. Read the answer
-The answer fades in where the dots were, and the **Skicka** button turns blue again with its arrow. The answer is marked **AI-genererat svar** (AI-generated answer). It starts with a short, direct answer to the question, followed by at most a couple of short paragraphs with details. It has **Ordagrant ur källorna** (Verbatim from the sources: quotes), **Förklaring i klarspråk:** (Explanation in plain language), source chips, the list **Källor** and the **Biblioteksversion**. The bar at the top now shows the question as the conversation's name.
+The answer fades in where the dots were, and the **Skicka** button turns blue again with its arrow. The answer is marked **AI-genererat svar** (AI-generated answer). It starts with a short, direct answer to the question, followed by at most a couple of short paragraphs with details. The details give the measures, parts and steps your question is about, when the sources have them. With the AI on the phone the sourced part is at most two paragraphs, what to do first. It has **Ordagrant ur källorna** (Verbatim from the sources: quotes), **Förklaring i klarspråk:** (Explanation in plain language), source chips, the list **Källor** and the **Biblioteksversion**. The bar at the top now shows the question as the conversation's name.
 
 ![An answer with quote, explanation and sources](../images/ask/chat-answer.png)
 
+**A text that ends with " …"** was too long for the AI on the phone, and something is missing. The app ends it at the last whole sentence. It ends at a word instead if there is no whole sentence, or if the missing part reads like a warning or an exception. Open the source chip to read the full text. An own thought or idea that was cut off this way is not shown at all.
+
 If an error comes instead of an answer, it fades in the same way.
+
+### 7. Questions about gas: read the red warning first
+If your question is about a gas leak, a smell of gas or gas from outside (for example **Det luktar gas i skyddsrummet, vad gör vi?**, It smells of gas in the shelter, what do we do?), a red box with a warning triangle stands at the very top of the answer card, whatever the rest of the answer says:
+
+**Läcker en gasledning, gasflaska eller gasspis? Då är det en nödsituation. Undvik eld och gnistor, gå ut och ring 112. Kommer gasen utifrån, till exempel vid ett larm, ska du inte gå ut: följ myndigheternas anvisningar.** (Is a gas pipe, gas bottle or gas cooker leaking? Then it is an emergency. Avoid flames and sparks, get out and call 112. If the gas comes from outside, for example during an alarm, do not go out: follow the authorities' instructions.)
+
+![The red gas warning at the top of an answer card](../images/ask/ask-gas-leak.png)
+
+This is a fixed text in the app, not written by the AI. The app decides to show it from the words in your question, so an unusual way of asking can be missed. It comes with the answer: if no AI is available or the question fails, there is no card and no warning. **In an emergency, do not wait for the app: call 112.**
+
+## Asking whether your shelter is safe
+The app cannot judge your shelter. If you ask straight out, for example **Är vårt skyddsrum säkert?** (Is our shelter safe?), a bare **Ja.** (Yes) or **Nej.** (No) at the start of a text is removed. The rest of the answer and its sources stay, and this notice is shown: **Appen kan inte avgöra om ett skyddsrum är godkänt eller säkert. Vänd dig till en certifierad skyddsrumssakkunnig för en bedömning.** (The app can't judge whether a shelter is approved or safe. Ask a certified shelter expert for an assessment.) If nothing with a source is left, the card says **Hittade inget i källorna**, still with the notice.
+
+This applies to short, direct questions about the shelter or the people in it. A question about a supply, a part or a condition (**Räcker vårt vatten i tre dygn?**, Is our water enough for three days?) is an ordinary question and can be answered with yes or no.
 
 ## If something goes wrong
 - **Hittade inget i källorna** (Found nothing in the sources): the app does not guess. Rephrase, or look in the guide.
@@ -69,4 +85,4 @@ If an error comes instead of an answer, it fades in the same way.
 
   ![The Grundlig banner above the Idéläge banner](../images/ask/ask-level-grundlig-ideas.png)
 - An answer without sources becomes **Hittade inget i källorna**.
-- The AI never says a shelter is safe or approved.
+- **The AI does not get to judge your shelter, but the check is not perfect.** The app removes sentences with words such as *godkänd* (approved) or *säker* (safe) and shows the notice above. It reacts to words, so an unusually worded claim (for example **Alla i huset är då skyddade.**, Everyone in the house is then protected) can get through, and a correct requirement (for example **Kärlen ska vara godkända för förvaring av livsmedel.**, The containers must be approved for storing food) can be removed. Only a certified shelter expert can judge a shelter.

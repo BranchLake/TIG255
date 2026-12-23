@@ -33,6 +33,8 @@ void main() {
     for (final s in [
       AgentPrompts.toolPhase(searchCap: 3),
       AgentPrompts.answerPhase,
+      AgentPrompts.toolPhase(searchCap: 2, onDevice: true),
+      AgentPrompts.answerSystem(onDevice: true),
     ]) {
       expect(s, contains('Svara bara på frågor om skyddsrum'));
       expect(s, contains('godkänt'));

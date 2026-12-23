@@ -128,6 +128,16 @@ void main() {
         question: 'Hur stor är min tomt?');
   });
 
+  testWidgets('ask: gas leak notice', (tester) async {
+    final a = AgentAnswer(
+      status: AnswerStatus.nothingFound,
+      notices: const [AnswerTexts.gasLeak],
+      libraryVersion: version,
+    );
+    await shoot(tester, 'ask-gas-leak', FakeAnalyzer((_) async => a),
+        question: 'Det luktar gas i skyddsrummet, vad gör vi?');
+  });
+
   testWidgets('ask: refused structural', (tester) async {
     final a = AgentAnswer(
       status: AnswerStatus.refusedStructural,

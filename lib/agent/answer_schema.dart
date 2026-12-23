@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'cut_text.dart';
+
 /// The answer JSON every engine must return in the structured phase
 /// (README §8: one schema for both engines). Only JSON Schema keywords
 /// that Gemini's `responseJsonSchema` and LiteRT-LM both support.
@@ -107,12 +109,14 @@ Map<String, Object?> _withIdeas(Map<String, Object?> schema) {
 
 /// Bounds per JSON path in the on-device schema. The worst case (every
 /// array full, every string at its limit, plus JSON syntax) is about
-/// 2 150 characters: at 2,5 characters per token that is under 85 % of the
-/// 1 024-token output limit. Chunk ids are allowed 64 characters: the
+/// 2 150 characters in Idéläge: at 2,5 characters per token that is under
+/// 85 % of the 1 024-token output limit. Few but long paragraphs, so a step
+/// and its measures fit; [DraftAnswer.withoutCutTexts] ends the texts that
+/// still reach their limit. Chunk ids are allowed 64 characters: the
 /// longest in the library has 59.
 const onDeviceSchemaBounds = <String, int>{
-  '/paragraphs': 3,
-  '/paragraphs/text': 200,
+  '/paragraphs': 2,
+  '/paragraphs/text': 410,
   '/paragraphs/citations': 2,
   '/paragraphs/citations/*': 64,
   '/quotes': 1,
@@ -121,10 +125,10 @@ const onDeviceSchemaBounds = <String, int>{
   '/conflict/firstChunkId': 64,
   '/conflict/secondChunkId': 64,
   '/conflict/description': 100,
-  '/own_thoughts': 2,
+  '/own_thoughts': 1,
   '/own_thoughts/*': 100,
   '/ideas': 2,
-  '/ideas/*': 100,
+  '/ideas/*': 140,
 };
 
 Map<String, Object?> _bounded(Map<String, Object?> node, String path) {
@@ -175,6 +179,56 @@ class DraftAnswer {
   /// Idéläge only (`ideas`): improvised solutions and ideas.
   final List<String> ideas;
 
+  /// This draft with every text that reached its limit in [bounds] trimmed
+  /// to whole sentences and marked with " …" ([CutText.finish]). An own
+  /// thought or idea that was cut is dropped. Quotes are only
+  /// marked: `finalize` completes them from the passage.
+  DraftAnswer withoutCutTexts([Map<String, int> bounds = onDeviceSchemaBounds]) {
+    List<String> whole(List<String> texts, String path) => [
+      for (final t in texts)
+        if (CutText.finish(t, bounds[path]!, keepStart: false)
+            case final text? when text.isNotEmpty)
+          text,
+    ];
+    DraftParagraph paragraph(DraftParagraph p) {
+      final cap = bounds['/paragraphs/text']!;
+      final text = CutText.finish(p.text, cap, keepStart: true)!;
+      return DraftParagraph(
+        text,
+        p.citations,
+        unfinished: CutText.isCut(p.text, cap),
+      );
+    }
+
+    final c = conflict;
+    final description = c?.description;
+    return DraftAnswer(
+      status: status,
+      paragraphs: [for (final p in paragraphs) paragraph(p)],
+      quotes: [
+        for (final q in quotes)
+          DraftQuote(
+            q.chunkId,
+            q.text,
+            cut: CutText.isCut(q.text, bounds['/quotes/text']!),
+          ),
+      ],
+      conflict: c == null || description == null
+          ? c
+          : DraftConflict(
+              c.firstChunkId,
+              c.secondChunkId,
+              CutText.finish(
+                description,
+                bounds['/conflict/description']!,
+                keepStart: true,
+              ),
+            ),
+      ownThoughts: whole(ownThoughts, '/own_thoughts/*'),
+      ideas: whole(ideas, '/ideas/*'),
+    );
+  }
+
   /// Parses [json]. Throws [FormatException] if it isn't an object with a
   /// known status. Unknown or ill-typed optional parts are skipped.
   factory DraftAnswer.parse(String json) {
@@ -221,12 +275,13 @@ class DraftAnswer {
           if (decoded['own_thoughts'] is List) ...decoded['own_thoughts'],
           if (decoded['ownThoughts'] is List) ...decoded['ownThoughts'],
         ])
-          if (t is String && t.trim().isNotEmpty) t.trim(),
+          // Not trimmed: the length tells whether it was cut off.
+          if (t is String && t.trim().isNotEmpty) t,
       ],
       ideas: [
         if (decoded['ideas'] is List)
           for (final t in decoded['ideas'] as List)
-            if (t is String && t.trim().isNotEmpty) t.trim(),
+            if (t is String && t.trim().isNotEmpty) t,
       ],
     );
   }
@@ -249,15 +304,21 @@ class DraftAnswer {
 }
 
 class DraftParagraph {
-  const DraftParagraph(this.text, this.citations);
+  const DraftParagraph(this.text, this.citations, {this.unfinished = false});
   final String text;
   final List<String> citations;
+
+  /// Cut off by the size limit, with no whole sentence to end at.
+  final bool unfinished;
 }
 
 class DraftQuote {
-  const DraftQuote(this.chunkId, this.text);
+  const DraftQuote(this.chunkId, this.text, {this.cut = false});
   final String chunkId;
   final String text;
+
+  /// Cut off by the size limit.
+  final bool cut;
 }
 
 class DraftConflict {

@@ -1,0 +1,25 @@
+{
+  "origin": "Avskrivet från skärmen på ägarens telefon, 2026-12-22: Gemma, Snabb, Idéläge på. Det är svaret efter kontrollerna. Vad sökningen hittade sparades inte, och källorna är kända per avsnitt, inte per chunk.",
+  "caseId": "gaslacka",
+  "engine": "gemma-4-e2b-it",
+  "paragraphs": [
+    {
+      "text": "För att hantera en gasläcka relaterat till tätning i ett skyddsrum ska du konsultera specifikationen för den del av skyddsrummet du arbetar med och följa de aktuella typlösningarna. Dessa gäller för d",
+      "sections": ["MCFU:tatningslister", "SK16:4:14:08"]
+    },
+    {
+      "text": "Tätningar används för dörrar, luckor och skyddsplåtar och dessa ska hanteras enligt specifika regler beroende på komponent. Förreservutgångar kräver en tätningslist som limmas till mellanram enligt ty",
+      "sections": ["MCFU:tatningslister", "SK16:4:14:08"]
+    }
+  ],
+  "quotes": [
+    {
+      "text": "Tätningslister används till dörrar, eventuella luckor och skyddsplåtar.",
+      "chunkId": "MCFU:tatningslister#1"
+    }
+  ],
+  "ideas": [
+    "Använd en fuktad trasa mot en otät dörrpackning som provisorisk tätning, men notera att detta inte å"
+  ],
+  "notices": ["hazardRemoved", "doorSealStopgap"]
+}

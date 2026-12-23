@@ -20,9 +20,8 @@ String passageChipLabel(Passage p) {
 }
 
 /// The citation line under an answer. Web sources have no page number.
-String passageCitation(Passage p) => p.pageIndex > 0
-    ? p.citation
-    : '${p.sourceTitle}, ${p.sectionTitle}';
+String passageCitation(Passage p) =>
+    p.pageIndex > 0 ? p.citation : '${p.sourceTitle}, ${p.sectionTitle}';
 
 abstract final class AskTexts {
   static String get aiLabel => tr('AI-genererat svar', 'AI-generated answer');
@@ -59,7 +58,8 @@ abstract final class AskTexts {
 
   // Headings and caveats the app shows around the answer. The Swedish
   // [AnswerTexts] (in the answer's own text) stay as they are.
-  static String get fromSources => tr(AnswerTexts.fromSources, 'From the sources');
+  static String get fromSources =>
+      tr(AnswerTexts.fromSources, 'From the sources');
   static String get ownThoughtsHeading =>
       tr(AnswerTexts.ownThoughtsHeading, "The AI's own thoughts");
   static String get ownThoughtsCaveat => tr(
@@ -71,13 +71,15 @@ abstract final class AskTexts {
   static String get ideasCaveat => tr(
     AnswerTexts.ideasCaveat,
     'Stopgaps and ideas from the AI – not from the official sources, and '
-        'they do not replace approved equipment.',
+    'they do not replace approved equipment.',
   );
+
   /// The app's fixed Swedish [AnswerTexts] in the answer (guardrails and
   /// safety notices), shown in the app's language. Only the display
   /// changes: the answer, its history and what the AI gets stay Swedish.
   /// Any other text (from the AI or unknown) is returned as it is.
-  static String fixed(String text) => isEnglish ? (_fixedEn[text] ?? text) : text;
+  static String fixed(String text) =>
+      isEnglish ? (_fixedEn[text] ?? text) : text;
 
   static const _fixedEn = {
     AnswerTexts.nothingFound: 'Found nothing in the sources',
@@ -110,12 +112,15 @@ abstract final class AskTexts {
         'restore the gas-tightness of the shelter door. A damaged gasket '
         'must be replaced according to the manual and never removed. Ask a '
         'shelter expert.',
+    AnswerTexts.gasLeak:
+        'Is a gas pipe, gas bottle or gas cooker leaking? Then it is an '
+        'emergency. Avoid flames and sparks, get out and call 112. If the gas '
+        'comes from outside, for example during an alarm, do not go out: '
+        'follow the authorities\' instructions.',
   };
 
-  static String versionStamp(String version) => tr(
-    AnswerTexts.versionStamp(version),
-    'Library version $version',
-  );
+  static String versionStamp(String version) =>
+      tr(AnswerTexts.versionStamp(version), 'Library version $version');
 }
 
 /// One answer from `Fråga källorna`, in a card under the question.
@@ -143,7 +148,7 @@ class AnswerView extends StatelessWidget {
         if (answer.ownThoughts.isNotEmpty)
           _AiSection.ownThoughts(answer.ownThoughts),
         if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
-        for (final n in answer.notices) _Notice(text: n),
+        for (final n in _notices) _Notice(text: n),
       ],
       AnswerStatus.offTopic => [
         _StatusHeader(
@@ -162,6 +167,9 @@ class AnswerView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // An emergency comes before everything else in the answer.
+            if (answer.notices.contains(AnswerTexts.gasLeak))
+              const _Notice(text: AnswerTexts.gasLeak, urgent: true),
             const _AiBadge(),
             const SizedBox(height: 12),
             ...children,
@@ -178,6 +186,12 @@ class AnswerView extends StatelessWidget {
       ),
     );
   }
+
+  /// The notices except the gas alarm, which stands at the top.
+  List<String> get _notices => [
+    for (final n in answer.notices)
+      if (n != AnswerTexts.gasLeak) n,
+  ];
 
   List<Widget> _answered(BuildContext context) {
     final theme = Theme.of(context);
@@ -197,7 +211,10 @@ class AnswerView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         for (final p in answer.paragraphs) ...[
-          Text(p.text, style: theme.textTheme.bodyMedium?.copyWith(height: 1.4)),
+          Text(
+            p.text,
+            style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+          ),
           const SizedBox(height: 6),
           _Chips(passages: p.citations, onOpen: onOpen),
           const SizedBox(height: 12),
@@ -209,7 +226,7 @@ class AnswerView extends StatelessWidget {
         _AiSection.ownThoughts(answer.ownThoughts),
       if (answer.ideas.isNotEmpty) _AiSection.ideas(answer.ideas),
       // The conflict box already says it; don't repeat it as a notice.
-      for (final n in answer.notices)
+      for (final n in _notices)
         if (answer.conflict == null ||
             (n != AnswerTexts.conflict && n != AnswerTexts.conflictLegacy))
           _Notice(text: n),
@@ -218,9 +235,9 @@ class AnswerView extends StatelessWidget {
   }
 
   List<Widget> _refused(BuildContext context) {
-    final notices = answer.notices.isEmpty
+    final notices = _notices.isEmpty
         ? const [AnswerTexts.structuralReferral]
-        : answer.notices;
+        : _notices;
     return [
       _StatusHeader(
         icon: Icons.engineering_outlined,
@@ -348,7 +365,11 @@ class _SourcesList extends StatelessWidget {
 }
 
 class _Quote extends StatelessWidget {
-  const _Quote({required this.text, required this.passage, required this.onOpen});
+  const _Quote({
+    required this.text,
+    required this.passage,
+    required this.onOpen,
+  });
 
   final String text;
   final Passage passage;
@@ -528,9 +549,7 @@ class _AiSection extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              ideaStyle
-                  ? AskTexts.ideasCaveat
-                  : AskTexts.ownThoughtsCaveat,
+              ideaStyle ? AskTexts.ideasCaveat : AskTexts.ownThoughtsCaveat,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: on,
                 fontStyle: FontStyle.italic,
@@ -554,35 +573,43 @@ class _AiSection extends StatelessWidget {
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice({required this.text});
+  const _Notice({required this.text, this.urgent = false});
 
   final String text;
+
+  /// An emergency: a warning icon and the theme's error colours.
+  final bool urgent;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final onColor = urgent
+        ? colors.onErrorContainer
+        : colors.onSecondaryContainer;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.secondaryContainer,
+          color: urgent ? colors.errorContainer : colors.secondaryContainer,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              Icons.info_outline,
+              urgent ? Icons.warning_amber_rounded : Icons.info_outline,
               size: 20,
-              color: theme.colorScheme.onSecondaryContainer,
+              color: onColor,
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 AskTexts.fixed(text),
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSecondaryContainer,
+                  color: onColor,
+                  fontWeight: urgent ? FontWeight.w600 : null,
                 ),
               ),
             ),

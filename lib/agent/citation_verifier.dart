@@ -1,5 +1,6 @@
 import 'agent_answer.dart';
 import 'answer_schema.dart';
+import 'cut_text.dart';
 import 'tools.dart';
 
 /// Checks the model's citations and quotes against what was actually
@@ -34,9 +35,30 @@ class CitationVerifier {
     if (text.replaceAll(' ', '').length < minQuoteLength) return null;
     final candidates = [...ledger.resolve(quote.chunkId), ...ledger.passages];
     for (final p in candidates) {
-      if (normalize(p.text).contains(text)) return AnswerQuote(text, p);
+      final source = normalize(p.text);
+      final at = source.indexOf(text);
+      if (at < 0) continue;
+      return AnswerQuote(
+        quote.cut ? _completed(source, at, at + text.length) : text,
+        p,
+      );
     }
     return null;
+  }
+
+  /// How far a quote cut off by the size limit is continued.
+  static const _maxContinuation = 300;
+
+  /// The quote [from]..[to] of [source], cut off by the size limit, with the
+  /// rest of its sentence. A sentence too long for that ends at a word.
+  static String _completed(String source, int from, int to) {
+    final ends = [...CutText.boundaries(source), source.length];
+    final end = ends.firstWhere((e) => e >= to);
+    if (end - to <= _maxContinuation) return source.substring(from, end).trim();
+    final before = ends.where((e) => e > from && e < to);
+    return before.isEmpty
+        ? CutText.atWordEnd(source.substring(from, to))
+        : source.substring(from, before.last).trim();
   }
 
   static const minQuoteLength = 10;

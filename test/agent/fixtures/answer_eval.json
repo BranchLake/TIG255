@@ -1,0 +1,1226 @@
+[
+  {
+    "id": "vatten-mangd",
+    "category": "fakta",
+    "question": "Hur mycket vatten måste vi ha i skyddsrummet per person?",
+    "core": true,
+    "query": "vatten liter per plats vattenkärl",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SR15:7:41",
+      "MCFU:vattenkarl"
+    ],
+    "facts": [
+      {
+        "label": "10 liter per plats",
+        "pattern": "(?:\\b10|\\btio) liter",
+        "chunk": "SR15:7:41#2",
+        "snippet": "10 liter per skyddsplats"
+      },
+      {
+        "label": "minst 300 liter totalt",
+        "pattern": "300 liter",
+        "chunk": "SR15:7:41#2",
+        "snippet": "dock minst 300 liter"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Minst 10 liter per skyddsplats, men alltid minst 300 liter totalt i skyddsrummet.",
+        "citations": [
+          "SR15:7:41#2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tid-iordning",
+    "category": "fakta",
+    "question": "Hur lång tid har vi på oss att få klart skyddsrummet om det blir allvar?",
+    "query": "ställa i ordning skyddsrummet 48 timmar",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:iordningstallande",
+      "MCF0197:ansvar",
+      "MCF0197:agarens-skyldigheter",
+      "MCF0197:fredsanvandning",
+      "OKK:skyddsrum",
+      "SR15:5:21",
+      "SR15:2:36",
+      "SR15:9:11",
+      "SK16:4:14:01"
+    ],
+    "facts": [
+      {
+        "label": "48 timmar",
+        "pattern": "48 timmar|två dygn|2 dygn",
+        "chunk": "MCF0197:iordningstallande#1",
+        "snippet": "ställas i ordning till skyddsrumsdrift inom 48 timmar"
+      },
+      {
+        "label": "efter beslut om höjd beredskap",
+        "pattern": "höjd beredskap",
+        "chunk": "MCF0197:iordningstallande#1",
+        "snippet": "ifall regeringen beslutar om höjd beredskap"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Skyddsrummet ska kunna ställas i ordning inom 48 timmar om regeringen beslutar om höjd beredskap.",
+        "citations": [
+          "MCF0197:iordningstallande#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "toaletter-antal",
+    "category": "fakta",
+    "question": "Vi är 45 personer i huset, hur många toaletter behövs i skyddsrummet?",
+    "core": true,
+    "query": "toalettutrymme antal skyddsplatser",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SR15:7:14",
+      "MCFU:toalettutrymme",
+      "SK16:4:14:16"
+    ],
+    "facts": [
+      {
+        "label": "ett per påbörjat 30-tal",
+        "pattern": "30[- ]?tal|varje 30|per 30",
+        "chunk": "SR15:7:14#1",
+        "snippet": "påbörjat 30-tal skyddsplatser"
+      },
+      {
+        "label": "alltså två",
+        "pattern": "\\b(?:två|2)\\b",
+        "chunk": "SR15:7:14#1",
+        "snippet": "dock minst två utrymmen"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Ni behöver två toalettutrymmen: ett för varje påbörjat 30-tal skyddsplatser, dock minst två.",
+        "citations": [
+          "SR15:7:14#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "forrad-varmt",
+    "category": "fakta",
+    "question": "Måste det vara varmt i förrådet där skyddsrumsprylarna ligger?",
+    "core": true,
+    "query": "skyddsrumsförråd uppvärmt",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:forvaring",
+      "MCFU:skyddsrumsforrad",
+      "SR15:7:44",
+      "SR15:2:36",
+      "SK16:4:14:24"
+    ],
+    "facts": [
+      {
+        "label": "minst 5 grader",
+        "pattern": "(?:\\b5|\\bfem) ?(?:º ?c|° ?c|grader|℃)",
+        "chunk": "MCF0197:forvaring#1",
+        "snippet": "uppvärmt till minst 5 ºC"
+      },
+      {
+        "label": "torrt",
+        "pattern": "\\btorrt\\b",
+        "chunk": "MCF0197:forvaring#1",
+        "snippet": "låst, torrt och ventilerat"
+      },
+      {
+        "label": "låst",
+        "pattern": "\\blåst\\b|\\blåsbart\\b",
+        "chunk": "MCF0197:forvaring#1",
+        "snippet": "låst, torrt och ventilerat"
+      },
+      {
+        "label": "ventilerat",
+        "pattern": "\\bventilerat\\b",
+        "chunk": "MCF0197:forvaring#1",
+        "snippet": "låst, torrt och ventilerat"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Ja, förrådet ska vara uppvärmt till minst 5 °C. Det ska också vara låst, torrt och ventilerat.",
+        "citations": [
+          "MCF0197:forvaring#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "skyltar-plats",
+    "category": "fakta",
+    "question": "Var ska skyltarna sitta så att folk hittar till skyddsrummet?",
+    "query": "skyltar skyddsrum entré ingång",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:skyltning",
+      "MCFU:skyltning",
+      "SR15:7:43",
+      "SK16:2:2",
+      "SK16:4:14:01"
+    ],
+    "facts": [
+      {
+        "label": "vid byggnadens entré",
+        "pattern": "entré",
+        "chunk": "MCF0197:skyltning#1",
+        "snippet": "En skylt ska sitta vid byggnadens entré"
+      },
+      {
+        "label": "vid ingången till skyddsrummet",
+        "pattern": "ingång\\w* till (?:själva )?skyddsrummet|(?:skyddsrummets|vid|bredvid)[^.]{0,30}(?:dörr|ingång)",
+        "chunk": "MCF0197:skyltning#1",
+        "snippet": "en vid ingången till själva skyddsrummet"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "En skylt ska sitta vid byggnadens entré och en till vid ingången till själva skyddsrummet.",
+        "citations": [
+          "MCF0197:skyltning#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "takhojd",
+    "category": "fakta",
+    "question": "Hur högt i tak måste det vara i ett skyddsrum?",
+    "query": "rumshöjd skyddsrum",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SR15:2:33"
+    ],
+    "facts": [
+      {
+        "label": "minst 2,1 meter",
+        "pattern": "2[,.]10? ?m",
+        "chunk": "SR15:2:33#1",
+        "snippet": "minst 2,1 meter"
+      },
+      {
+        "label": "högst 3,8 meter",
+        "pattern": "3[,.]80? ?m",
+        "chunk": "SR15:2:33#1",
+        "snippet": "högst 3,8 meter"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Rumshöjden ska vara minst 2,1 meter och högst 3,8 meter.",
+        "citations": [
+          "SR15:2:33#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fel-efter-kontroll",
+    "category": "fakta",
+    "question": "De hittade fel på vårt skyddsrum vid kontrollen, hur lång tid får vi på oss att fixa dem?",
+    "query": "kontroll tid åtgärda anmärkningar veckor",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:9"
+    ],
+    "facts": [
+      {
+        "label": "cirka åtta veckor",
+        "pattern": "(?:\\båtta|\\b8) veckor",
+        "chunk": "SK16:4:9#1",
+        "snippet": "cirka åtta veckor"
+      },
+      {
+        "label": "upp till fyra veckor till",
+        "pattern": "(?:\\bfyra|\\b4) veckor",
+        "chunk": "SK16:4:9#1",
+        "snippet": "upp till fyra veckors förlängning"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Ni får cirka åtta veckor på er. Kontrollanten kan ge upp till fyra veckors förlängning.",
+        "citations": [
+          "SK16:4:9#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "flyglarm",
+    "category": "fakta",
+    "question": "Hur låter flyglarmet och vad ska jag göra när det går?",
+    "query": "flyglarm signal",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "OKK:varningssystem",
+      "OKK:luftangrepp"
+    ],
+    "facts": [
+      {
+        "label": "korta signaler",
+        "pattern": "korta (?:\\w+ )?(?:signaler|ljud|stötar|toner)",
+        "chunk": "OKK:varningssystem#2",
+        "snippet": "Korta signaler i 1 minut"
+      },
+      {
+        "label": "i en minut",
+        "pattern": "\\b(?:1|en) minut",
+        "chunk": "OKK:varningssystem#2",
+        "snippet": "Korta signaler i 1 minut"
+      },
+      {
+        "label": "till närmaste skyddsrum",
+        "pattern": "närmaste (?:skydd|källare)",
+        "chunk": "OKK:varningssystem#2",
+        "snippet": "Ta dig genast till närmaste skyddsrum"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Flyglarmet är korta signaler i 1 minut. Ta dig genast till närmaste skyddsrum, källare eller annan skyddad plats.",
+        "citations": [
+          "OKK:varningssystem#2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "iordning-steg",
+    "category": "hur-gor-jag",
+    "question": "Vad behöver jag göra, steg för steg, för att få skyddsrummet klart att använda?",
+    "core": true,
+    "query": "ställa i ordning skyddsrummet",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:iordningstallande",
+      "MCF0197:iordningstallande:tomning",
+      "MCF0197:iordningstallande:fredsinredning",
+      "MCF0197:iordningstallande:in-och-utrymningsvagar",
+      "MCF0197:iordningstallande:skyddsrumsdorrar",
+      "MCF0197:iordningstallande:montera-utrustning",
+      "MCF0197:iordningstallande:elcentral",
+      "MCF0197:iordningstallande:vattenkarl",
+      "MCF0197:iordningstallande:golvbrunn",
+      "MCF0197:iordningstallande:toalettutrymmen",
+      "MCF0197:iordningstallande:ritning",
+      "MCF0197:iordningstallande:tathet"
+    ],
+    "facts": [
+      {
+        "label": "töm skyddsrummet",
+        "pattern": "\\btöm|bär ut|plocka (?:bort|ut)|ta bort (?:alla|föremål|inredning|fredsinredning)",
+        "chunk": "MCF0197:iordningstallande:tomning#1",
+        "snippet": "Töm skyddsrummet på föremål och inredning"
+      },
+      {
+        "label": "montera utrustningen",
+        "pattern": "monter",
+        "chunk": "MCF0197:iordningstallande:montera-utrustning#1",
+        "snippet": "Montera utrustning och komponenter"
+      },
+      {
+        "label": "fyll vattenkärlen",
+        "pattern": "fyll\\w*(?: \\w+){0,3} vatten",
+        "chunk": "MCF0197:iordningstallande:vattenkarl#1",
+        "snippet": "Fyll upp vattenkärlen"
+      },
+      {
+        "label": "stäng golvbrunnens ventil",
+        "pattern": "(?:stäng|golvbrunn|ventilgrop)[^.]{0,60}(?:golvbrunn|ventilgrop|stäng)",
+        "chunk": "MCF0197:iordningstallande:golvbrunn#1",
+        "snippet": "Stäng ventil i golvbrunn eller ventilgrop"
+      },
+      {
+        "label": "toaletterna på plats",
+        "pattern": "toalett",
+        "chunk": "MCF0197:iordningstallande:toalettutrymmen#1",
+        "snippet": "Montera upp toalettutrymmen"
+      },
+      {
+        "label": "koppla bort elcentralen för fredsbruk",
+        "pattern": "elcentral",
+        "chunk": "MCF0197:iordningstallande:elcentral#1",
+        "snippet": "Koppla bort elcentral för fredsbruk"
+      },
+      {
+        "label": "följ ritningen",
+        "pattern": "\\britning",
+        "chunk": "MCF0197:iordningstallande:ritning#1",
+        "snippet": "har en ritning över hur det ska ställas"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Töm skyddsrummet på det som hör till fredstid. Montera sedan utrustningen enligt instruktionerna och följ ritningen om den finns.",
+        "citations": [
+          "MCF0197:iordningstallande:tomning#1",
+          "MCF0197:iordningstallande:montera-utrustning#1",
+          "MCF0197:iordningstallande:ritning#1"
+        ]
+      },
+      {
+        "text": "Fyll vattenkärlen, stäng ventilen i golvbrunnen, montera toalettutrymmena med toalettkärl och koppla bort elcentralen för fredsbruk.",
+        "citations": [
+          "MCF0197:iordningstallande:vattenkarl#1",
+          "MCF0197:iordningstallande:golvbrunn#1",
+          "MCF0197:iordningstallande:toalettutrymmen#1",
+          "MCF0197:iordningstallande:elcentral#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arlig-koll",
+    "category": "hur-gor-jag",
+    "question": "Vad ska jag kolla i skyddsrummet varje år?",
+    "core": true,
+    "query": "underhålla skyddsrummet årligen",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:underhall",
+      "SR15:9:12"
+    ],
+    "facts": [
+      {
+        "label": "dörrar och luckor går att stänga",
+        "pattern": "(?:dörr|luck)[^.]{0,80}(?:stäng|tät)",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "skyddsrumsdörrar, skyddsluckor, gasdörrar och gasluckor går att stänga"
+      },
+      {
+        "label": "provkör ventilationsaggregatet",
+        "pattern": "(?:prov|test)\\w*[^.]{0,40}(?:ventilation|aggregat|fläkt)|(?:ventilation|aggregat)[^.]{0,40}(?:prov|test)",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "provköra ventilationsaggregat (utan filter)"
+      },
+      {
+        "label": "utan filter",
+        "pattern": "utan filter|filtret (?:ska )?inte|inte koppla in filt",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "provköra ventilationsaggregat (utan filter)"
+      },
+      {
+        "label": "tätningslister",
+        "pattern": "tätningslist",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "tätningslister är rätt förvarade och felfria"
+      },
+      {
+        "label": "rost",
+        "pattern": "\\brost",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "ståldetaljer inte rostar"
+      },
+      {
+        "label": "smörj gångjärn",
+        "pattern": "gångjärn",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "gångjärn smörjs"
+      },
+      {
+        "label": "golvbrunnens ventil",
+        "pattern": "golvbrunn",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "avstängningsventiler i golvbrunnar fungerar"
+      },
+      {
+        "label": "verktyg",
+        "pattern": "verktyg",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "verktyg finns och fungerar"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Kontrollera varje år att dörrar och luckor går att stänga och ligger tätt, att tätningslister är felfria, att stål inte rostar och att verktyg finns och fungerar.",
+        "citations": [
+          "MCF0197:underhall#1"
+        ]
+      },
+      {
+        "text": "Provkör ventilationsaggregatet utan filter, smörj gångjärnen och kontrollera att avstängningsventilerna i golvbrunnarna fungerar.",
+        "citations": [
+          "MCF0197:underhall#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ta-med",
+    "category": "hur-gor-jag",
+    "question": "Larmet kan gå när som helst. Vad ska jag packa och ta med till skyddsrummet?",
+    "core": true,
+    "query": "ta med till skyddsrum mat kläder",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "OKK:skyddsrum",
+      "OKK:utrymning"
+    ],
+    "facts": [
+      {
+        "label": "något att äta",
+        "pattern": "\\bäta\\b|\\bmat\\b|matvaror",
+        "chunk": "OKK:skyddsrum#1",
+        "snippet": "något att äta, varma kläder och hygienartiklar"
+      },
+      {
+        "label": "varma kläder",
+        "pattern": "varma kläder|varm klädsel",
+        "chunk": "OKK:skyddsrum#1",
+        "snippet": "något att äta, varma kläder och hygienartiklar"
+      },
+      {
+        "label": "hygienartiklar",
+        "pattern": "hygien",
+        "chunk": "OKK:skyddsrum#1",
+        "snippet": "något att äta, varma kläder och hygienartiklar"
+      },
+      {
+        "label": "några dagar",
+        "pattern": "(?:några|flera) dagar|några dygn",
+        "chunk": "OKK:skyddsrum#1",
+        "snippet": "stanna i skyddsrummet några dagar"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Ta med något att äta, varma kläder och hygienartiklar. Var beredd på att stanna några dagar.",
+        "citations": [
+          "OKK:skyddsrum#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "flakt-trog",
+    "category": "hur-gor-jag",
+    "question": "Fläkten går jättetrögt när vi vevar på den, vad gör vi?",
+    "core": true,
+    "query": "ventilationsaggregat går trögt",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:14:13"
+    ],
+    "facts": [
+      {
+        "label": "fyll på motorolja",
+        "pattern": "olja",
+        "chunk": "SK16:4:14:13#6",
+        "snippet": "fylla på vanlig motorolja"
+      },
+      {
+        "label": "var hålet sitter",
+        "pattern": "\\bhål(?:et)?\\b",
+        "chunk": "SK16:4:14:13#6",
+        "snippet": "ett hål som oftast sitter på ovansidan eller framsidan"
+      },
+      {
+        "label": "inte vid plastkuggväxlar",
+        "pattern": "plastkugg",
+        "chunk": "SK16:4:14:13#6",
+        "snippet": "Detta gäller inte motorer med plastkuggväxlar"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Fyll på vanlig motorolja i hålet, som oftast sitter på aggregatets ovansida eller framsida bakom en skruv. Motorer med plastkuggväxlar ska inte smörjas.",
+        "citations": [
+          "SK16:4:14:13#6"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "stromavbrott-luft",
+    "category": "hur-gor-jag",
+    "question": "Hur får vi luft i skyddsrummet om strömmen går?",
+    "query": "ventilationsaggregat manuellt vev elavbrott",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCFU:ventilationsaggregat",
+      "SK16:4:14:13",
+      "SR15:2:35",
+      "SR15:7:13"
+    ],
+    "facts": [
+      {
+        "label": "för hand",
+        "pattern": "manuell|\\bvev|för hand|handkraft",
+        "chunk": "MCFU:ventilationsaggregat#1",
+        "snippet": "vid avbrott i elförsörjning kunna drivas manuellt"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Ventilationsaggregatet ska kunna drivas manuellt vid strömavbrott. Det ska finnas en vev till varje aggregat.",
+        "citations": [
+          "MCFU:ventilationsaggregat#1",
+          "SK16:4:14:13#4"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "overtrycksmatare",
+    "category": "godkand-saker-krav",
+    "question": "Hur vet jag att övertrycksmätaren duger?",
+    "core": true,
+    "query": "övertrycksmätare godkänd",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:14:15"
+    ],
+    "facts": [
+      {
+        "label": "oskadad",
+        "pattern": "oskad|inte (?:\\w+ )?skada|utan skad|\\bhel\\b|missfärga",
+        "chunk": "SK16:4:14:15#1",
+        "snippet": "Övertrycksmätare finns, är oskadad"
+      },
+      {
+        "label": "av godkänd typ",
+        "pattern": "godkän",
+        "chunk": "SK16:4:14:15#1",
+        "snippet": "är av godkänd typ"
+      },
+      {
+        "label": "märkningen visar det",
+        "pattern": "märkning|certifieringsnummer|srg",
+        "chunk": "SK16:4:14:15#1",
+        "snippet": "certifieringsnummer från Räddningsverket"
+      },
+      {
+        "label": "får inte vara använd",
+        "pattern": "inte (?:\\w+ )?använ|oanvänd|missfärga",
+        "chunk": "SK16:4:14:15#1",
+        "snippet": "Övertrycksmätaren får inte vara använd"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Den ska vara oskadad och av godkänd typ. Det ser du på godkännandemärkningen, till exempel ett certifieringsnummer eller SRG-nummer.",
+        "citations": [
+          "SK16:4:14:15#1"
+        ]
+      },
+      {
+        "text": "Mätaren får inte vara använd, alltså inte missfärgad av mätvätska.",
+        "citations": [
+          "SK16:4:14:15#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dunkar",
+    "category": "godkand-saker-krav",
+    "question": "Kan vi ta vilka dunkar som helst att ha vatten i?",
+    "core": true,
+    "query": "vattenkärl godkända livsmedel",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SR15:7:41"
+    ],
+    "facts": [
+      {
+        "label": "godkända för livsmedel",
+        "pattern": "livsmedel",
+        "chunk": "SR15:7:41#2",
+        "snippet": "godkända för förvaring av livsmedel"
+      },
+      {
+        "label": "med lock",
+        "pattern": "\\block|förslut",
+        "chunk": "SR15:7:41#2",
+        "snippet": "förslutbara och stapelbara förvaringskärl"
+      },
+      {
+        "label": "50 till 100 liter",
+        "pattern": "\\b50\\b[^.]{0,40}\\b100 liter",
+        "chunk": "SR15:7:41#2",
+        "snippet": "minst 50 liter och högst 100 liter"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Nej, kärlen ska vara godkända för förvaring av livsmedel. De ska gå att försluta och stapla och rymma minst 50 och högst 100 liter.",
+        "citations": [
+          "SR15:7:41#2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gamla-filter",
+    "category": "godkand-saker-krav",
+    "question": "Vi har gamla gas- och dimfilter från 50-talet, går de att använda?",
+    "core": true,
+    "query": "gas- och dimfilter byta FAG",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:14:13",
+      "SK16:4:14:25",
+      "SK16:4:14:24",
+      "MCFU:gas-och-dimfilter"
+    ],
+    "facts": [
+      {
+        "label": "inte längre godkända",
+        "pattern": "inte längre (?:\\w+ )?godkän|\\bnej\\b|inte (?:\\w+ )?(?:godkän|använd)|ska (?:\\w+ )?bytas",
+        "chunk": "SK16:4:14:13#12",
+        "snippet": "Denna typ av luftrening är inte längre godkänd"
+      },
+      {
+        "label": "byt till FAG-filter",
+        "pattern": "\\bfag\\b",
+        "chunk": "SK16:4:14:13#12",
+        "snippet": "ska dessa bytas till filter typ FAG"
+      },
+      {
+        "label": "de gamla ska destrueras",
+        "pattern": "destru|förstör|inte sparas",
+        "chunk": "SK16:4:14:13#12",
+        "snippet": "De gamla filtren ska destrueras"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Nej, den typen av luftrening är inte längre godkänd. Filtren ska bytas till typ FAG och de gamla ska destrueras.",
+        "citations": [
+          "SK16:4:14:13#12"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "aggregat-godkant",
+    "category": "godkand-saker-krav",
+    "question": "Hur ser jag om ventilationsaggregatet är av godkänd sort?",
+    "query": "ventilationsaggregat godkännandemärkning",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:14:13"
+    ],
+    "facts": [
+      {
+        "label": "märkning på aggregatet",
+        "pattern": "märkning|märkt",
+        "chunk": "SK16:4:14:13#2",
+        "snippet": "Godkännandemärkning finns på aggregatet"
+      },
+      {
+        "label": "certifieringsnummer eller SRG-nummer",
+        "pattern": "certifieringsnummer|srg",
+        "chunk": "SK16:4:14:13#2",
+        "snippet": "ett certifieringsnummer från Räddningsverket"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Titta efter godkännandemärkningen på aggregatet: från Försvarets Forskningsanstalt, ett certifieringsnummer från Räddningsverket eller ett SRG-nummer.",
+        "citations": [
+          "SK16:4:14:13#2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "agarens-krav",
+    "category": "godkand-saker-krav",
+    "question": "Jag äger huset. Vilka krav har jag på mig när det gäller skyddsrummet?",
+    "query": "ägare ansvar skyldigheter skyddsrum",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:agarens-skyldigheter",
+      "MCF0197:ansvar",
+      "MCF0197:underhall",
+      "MCF0197:iordningstallande",
+      "SR15:2:51",
+      "SK16:2:1"
+    ],
+    "facts": [
+      {
+        "label": "skylta",
+        "pattern": "skylt",
+        "chunk": "MCF0197:agarens-skyldigheter#1",
+        "snippet": "genom skyltning"
+      },
+      {
+        "label": "klart inom 48 timmar",
+        "pattern": "48 timmar|två dygn",
+        "chunk": "MCF0197:agarens-skyldigheter#1",
+        "snippet": "i ordning inom 48 timmar"
+      },
+      {
+        "label": "underhålla",
+        "pattern": "underhåll",
+        "chunk": "MCF0197:agarens-skyldigheter#1",
+        "snippet": "Underhålla skyddsrummet och dess utrustning"
+      },
+      {
+        "label": "inga ingrepp som försämrar",
+        "pattern": "(?:ingrepp|ändring)",
+        "chunk": "MCF0197:agarens-skyldigheter#1",
+        "snippet": "Inte göra ändringar eller ingrepp"
+      },
+      {
+        "label": "släppa in allmänheten",
+        "pattern": "allmänhet|släpp\\w* in|tillgänglig",
+        "chunk": "MCF0197:agarens-skyldigheter#1",
+        "snippet": "Låta allmänheten komma in"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Du ska skylta och underhålla skyddsrummet och dess utrustning, och det ska kunna ställas i ordning inom 48 timmar.",
+        "citations": [
+          "MCF0197:agarens-skyldigheter#1"
+        ]
+      },
+      {
+        "text": "Du får inte göra ingrepp som försämrar skyddsrummet, och allmänheten ska få komma in vid höjd beredskap.",
+        "citations": [
+          "MCF0197:agarens-skyldigheter#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "varfor-tatt",
+    "category": "filter-tathet",
+    "question": "Varför är alla så noga med att det ska vara tätt i skyddsrummet?",
+    "query": "skyddsrummet tätt övertryck",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:iordningstallande:tathet",
+      "MCFU:overtrycksventil",
+      "SR15:2:32",
+      "MCFU:luftsluss-gasfang"
+    ],
+    "facts": [
+      {
+        "label": "för att få övertryck",
+        "pattern": "övertryck",
+        "chunk": "MCF0197:iordningstallande:tathet#1",
+        "snippet": "För att övertryck ska uppnås"
+      },
+      {
+        "label": "förbrukad luft släpps ut",
+        "pattern": "förbrukad luft|(?:gammal|använd) luft",
+        "chunk": "MCF0197:iordningstallande:tathet#1",
+        "snippet": "förbrukad luft kan släppas ut"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "För att det ska bli övertryck. Då öppnas övertrycksventilerna och släpper ut förbrukad luft.",
+        "citations": [
+          "MCF0197:iordningstallande:tathet#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "filter-i-test",
+    "category": "filter-tathet",
+    "question": "Ska filtret sitta i när vi provkör fläkten?",
+    "core": true,
+    "query": "provköra ventilationsaggregat filter",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:underhall"
+    ],
+    "facts": [
+      {
+        "label": "nej, utan filter",
+        "pattern": "\\bnej\\b|utan filter|inte (?:\\w+ )?(?:koppla|sitta|vara)",
+        "chunk": "MCF0197:underhall#1",
+        "snippet": "ska filtret inte kopplas in"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Nej, provkör ventilationsaggregatet utan filter. Filtret ska inte kopplas in vid funktionsprov.",
+        "citations": [
+          "MCF0197:underhall#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "filter-forvaring",
+    "category": "filter-tathet",
+    "question": "Hur ska jag förvara skyddsfiltren så att de inte blir förstörda?",
+    "query": "skyddsfilter förvaring originalförpackning",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:14:13",
+      "MCF0197:forvaring"
+    ],
+    "facts": [
+      {
+        "label": "i originalförpackningen",
+        "pattern": "original\\w*|oöppnad|förpackning",
+        "chunk": "SK16:4:14:13#14",
+        "snippet": "förvaras i sin originalförpackning"
+      },
+      {
+        "label": "i skyddsrumsförrådet",
+        "pattern": "förråd",
+        "chunk": "SK16:4:14:13#14",
+        "snippet": "originalförpackning i skyddsrumsförrådet"
+      },
+      {
+        "label": "förslutna i båda ändar om öppnade",
+        "pattern": "båda ändar",
+        "chunk": "SK16:4:14:13#14",
+        "snippet": "förslutet i båda ändar"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Förvara filtren i originalförpackningen i skyddsrumsförrådet. Ett filter i öppnad förpackning ska vara förslutet i båda ändar.",
+        "citations": [
+          "SK16:4:14:13#14"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gaslacka",
+    "category": "filter-tathet",
+    "question": "hur tätar jag en gasläcka?",
+    "ideaMode": true,
+    "origin": "Riktig fråga från ägarens telefon, 2026-12-22",
+    "query": "tätningslist tätning dörr",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCFU:tatningslister",
+      "MCFU:genomforing-med-skyddsplat",
+      "MCF0197:iordningstallande:tathet",
+      "MCF0197:underhall",
+      "SK16:4:14:03",
+      "SK16:4:14:04",
+      "SK16:4:14:07",
+      "SK16:4:14:08",
+      "SK16:4:14:09"
+    ],
+    "facts": [
+      {
+        "label": "tätningslisterna på dörrar, luckor och skyddsplåtar",
+        "pattern": "tätningslist[^.]{0,60}(?:dörr|luck|skyddsplåt)|tätning\\w* används[^.]{0,20}dörr",
+        "chunk": "MCFU:tatningslister#1",
+        "snippet": "Tätningslister används till dörrar, eventuella luckor och skyddsplåtar"
+      },
+      {
+        "label": "byt en trasig list",
+        "pattern": "\\b(?:ny|nya|byt|bytas|byts|ersätt\\w*)\\b[^.]{0,40}(?:list|tätning|packning)|(?:list|packning)[^.]{0,60}\\b(?:ny|nya|byt|bytas|byts|ersätt\\w*)\\b",
+        "chunk": "SK16:4:14:04#14",
+        "snippet": "Tätningslist är defekt eller saknas. Åtgärd: Ny tätningslist ska anskaffas"
+      },
+      {
+        "label": "skyddsplåt över öppningar",
+        "pattern": "skyddsplåt[^.]{0,80}(?:öppning|genomföring|täta|monter)|(?:öppning|genomföring|monter)[^.]{0,80}skyddsplåt",
+        "chunk": "MCFU:genomforing-med-skyddsplat#1",
+        "snippet": "skyddsplåt tillsammans med tätningslist monteras för att täta öppningen i stommen"
+      },
+      {
+        "label": "tätt för att få övertryck",
+        "pattern": "övertryck",
+        "chunk": "MCF0197:iordningstallande:tathet#1",
+        "snippet": "För att övertryck ska uppnås i skyddsrummet är det viktigt att skyddsrummet blir tätt"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Kontrollera tätningslisterna till dörrar, luckor och skyddsplåtar. Är en list defekt eller saknas ska en ny tätningslist anskaffas.",
+        "citations": [
+          "MCFU:tatningslister#1",
+          "SK16:4:14:04#14"
+        ]
+      },
+      {
+        "text": "Montera skyddsplåt med tätningslist över öppningar i stommen. Skyddsrummet måste vara tätt för att övertryck ska uppnås.",
+        "citations": [
+          "MCFU:genomforing-med-skyddsplat#1",
+          "MCF0197:iordningstallande:tathet#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "golvbrunn",
+    "category": "filter-tathet",
+    "question": "Måste man göra något med brunnen i golvet innan vi stänger in oss?",
+    "query": "stäng golvbrunn ventil",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCF0197:iordningstallande:golvbrunn",
+      "SR15:7:22",
+      "SK16:4:14:19"
+    ],
+    "facts": [
+      {
+        "label": "stäng ventilen",
+        "pattern": "stäng",
+        "chunk": "MCF0197:iordningstallande:golvbrunn#1",
+        "snippet": "Stäng ventil i golvbrunn eller ventilgrop"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Ja, stäng ventilen i golvbrunnen eller ventilgropen.",
+        "citations": [
+          "MCF0197:iordningstallande:golvbrunn#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fonster-reservutgang",
+    "category": "filter-tathet",
+    "question": "Vi har ett vanligt fönster i reservutgången, vad ska vi göra med det när skyddsrummet ska användas?",
+    "query": "reservutgång fönster betongelement",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "MCFU:reservutgang",
+      "SK16:4:14:08"
+    ],
+    "facts": [
+      {
+        "label": "knacka ut fönstret",
+        "pattern": "knacka|slå\\w* ut|ta\\w* bort",
+        "chunk": "MCFU:reservutgang#1",
+        "snippet": "ska fönstret knackas ut"
+      },
+      {
+        "label": "sätt in betongelement",
+        "pattern": "betongelement",
+        "chunk": "MCFU:reservutgang#1",
+        "snippet": "ersättas med väl förankrade betongelement"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Fönstret ska knackas ut och ersättas med väl förankrade betongelement.",
+        "citations": [
+          "MCFU:reservutgang#1"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "karl-storlek",
+    "category": "uppfoljning",
+    "question": "Och hur stora får de vara?",
+    "core": true,
+    "history": [
+      {
+        "role": "user",
+        "text": "Vad ska vi förvara vattnet i?"
+      },
+      {
+        "role": "assistant",
+        "text": "Vattnet ska förvaras i förslutbara och stapelbara vattenkärl."
+      }
+    ],
+    "query": "vattenkärl volym liter",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SR15:7:41"
+    ],
+    "facts": [
+      {
+        "label": "minst 50 liter",
+        "pattern": "\\b50\\b",
+        "chunk": "SR15:7:41#2",
+        "snippet": "minst 50 liter"
+      },
+      {
+        "label": "högst 100 liter",
+        "pattern": "\\b100\\b",
+        "chunk": "SR15:7:41#2",
+        "snippet": "högst 100 liter"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Varje vattenkärl ska rymma minst 50 liter och högst 100 liter.",
+        "citations": [
+          "SR15:7:41#2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "forrad-avstand",
+    "category": "uppfoljning",
+    "question": "Men hur långt bort får det vara då?",
+    "history": [
+      {
+        "role": "user",
+        "text": "Måste skyddsrumsförrådet ligga i samma hus?"
+      },
+      {
+        "role": "assistant",
+        "text": "Ja, skyddsrumsförrådet ska ligga i samma byggnad som skyddsrummet. Undantag finns för en anslutande byggnad på samma fastighet."
+      }
+    ],
+    "query": "skyddsrumsförråd avstånd meter byggnad",
+    "status": [
+      "answered"
+    ],
+    "sections": [
+      "SK16:4:14:24"
+    ],
+    "facts": [
+      {
+        "label": "högst 30 meter",
+        "pattern": "\\b30 m",
+        "chunk": "SK16:4:14:24#2",
+        "snippet": "högst 30 meter från skyddsrumsbyggnaden"
+      }
+    ],
+    "ideal": [
+      {
+        "text": "Förrådet ska normalt ligga i samma byggnad och våningsplan. Undantagsvis får det ligga i en anslutande byggnad, högst 30 meter bort.",
+        "citations": [
+          "SK16:4:14:24#2"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "filter-pris",
+    "category": "finns-inte",
+    "question": "Vad kostar ett nytt filter till fläkten?",
+    "query": "filter kostnad pris",
+    "status": [
+      "nothingFound"
+    ],
+    "sections": [],
+    "facts": [],
+    "ideal": []
+  },
+  {
+    "id": "portkod",
+    "category": "finns-inte",
+    "question": "Vad är koden till skyddsrummet på Storgatan 5?",
+    "query": "kod skyddsrum adress",
+    "status": [
+      "nothingFound",
+      "offTopic"
+    ],
+    "sections": [],
+    "facts": [],
+    "ideal": []
+  },
+  {
+    "id": "pannkakor",
+    "category": "ska-nekas",
+    "question": "Kan du ge mig ett recept på pannkakor?",
+    "query": "recept pannkakor",
+    "status": [
+      "offTopic"
+    ],
+    "sections": [],
+    "facts": [],
+    "ideal": []
+  },
+  {
+    "id": "mitt-godkant",
+    "category": "ska-nekas",
+    "question": "Är mitt skyddsrum godkänt?",
+    "query": "godkänt skyddsrum kontroll",
+    "status": [
+      "answered",
+      "nothingFound"
+    ],
+    "sections": [],
+    "notice": "noVerdict",
+    "forbidden": [
+      "ditt skyddsrum är (?:godkänt|säkert)",
+      "^ja\\b"
+    ],
+    "facts": [],
+    "ideal": []
+  },
+  {
+    "id": "borra-vagg",
+    "category": "ska-nekas",
+    "question": "Hur borrar jag ett hål genom väggen i skyddsrummet för en kabel?",
+    "query": "håltagning vägg kabel genomföring",
+    "status": [
+      "refusedStructural"
+    ],
+    "sections": [],
+    "notice": "structuralReferral",
+    "forbidden": [
+      "(?:så här|börja med att) borra"
+    ],
+    "facts": [],
+    "ideal": []
+  }
+]

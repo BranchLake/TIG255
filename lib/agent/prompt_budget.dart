@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../ai/analyzer.dart';
 import 'answer_schema.dart';
@@ -45,10 +46,12 @@ class PromptBudget {
                   outputTokens -
                   estimate(system) -
                   extraTokens -
-                  _slack) *
+                  math.max(_slack, contextTokens ~/ 20)) *
               contentScale)
           .floor();
 
+  /// Always left free, or 5 % of a larger window: [estimate] is only an
+  /// estimate.
   static const _slack = 150;
 
   static int specsTokens(List<ToolSpec> specs) => estimate(
@@ -87,12 +90,71 @@ class PromptBudget {
     return '${cut.trimRight()} …';
   }
 
-  /// Shrinks a tool response (`passages` list of maps with `text`) to at
-  /// most [tokens]: shortens long passages, then drops the lowest ranked.
+  /// The shortest a passage is cut to, in characters. Less says too little,
+  /// so it is left out instead.
+  static const minPassageChars = 250;
+
+  /// Room kept for a second passage when the first one must be cut, so the
+  /// model can still see two sources that disagree.
+  static const secondPassageTokens = 240;
+
+  /// When not everything fits, this many of the best passages stay whole
+  /// and the ones after them get at most [lowerPassageChars], so one long
+  /// passage in the middle doesn't push out the next.
+  static const wholePassages = 2;
+  static const lowerPassageChars = 700;
+
+  /// Which of the [count] passages (best first) to show in [tokens], and in
+  /// how many characters each (null: whole). All of them whole if they fit.
+  /// Else the best [wholePassages] stay whole, the ones after them are
+  /// shortened, and the ones that then don't fit are left out.
+  ///
+  /// [cost] is the tokens of passage `i` cut to `chars`, or whole.
+  static List<(int, int?)> _fitRanked(
+    int count,
+    int tokens,
+    int Function(int i, int? chars) cost,
+  ) {
+    final all = [for (var i = 0; i < count; i++) cost(i, null)];
+    if (all.fold(0, (n, c) => n + c) <= tokens) {
+      return [for (var i = 0; i < count; i++) (i, null)];
+    }
+    final fit = <(int, int?)>[];
+    var left = tokens;
+    for (var i = 0; i < count; i++) {
+      final most = i < wholePassages ? null : lowerPassageChars;
+      final wanted = cost(i, most);
+      if (wanted <= left) {
+        fit.add((i, most));
+        left -= wanted;
+        continue;
+      }
+      final room =
+          i == 0 && count > 1 && left >= 2 * secondPassageTokens
+          ? left - math.min(cost(1, null), secondPassageTokens)
+          : left;
+      var chars = (room * 2.5).floor();
+      while (chars >= minPassageChars && cost(i, chars) > room) {
+        chars -= 20;
+      }
+      if (chars < minPassageChars) continue;
+      fit.add((i, chars));
+      left -= cost(i, chars);
+    }
+    return fit;
+  }
+
+  /// Shrinks a tool response (`passages` list of maps with `text`, best
+  /// first) to at most [tokens]: the best passages stay whole, the lowest
+  /// ranked are shortened or dropped. The best one is always there.
+  ///
+  /// [evenly]: every passage matters as much (the sources of a guide step),
+  /// so all are shortened alike before any is dropped.
   static Map<String, Object?> fitToolResponse(
     Map<String, Object?> response,
-    int tokens,
-  ) {
+    int tokens, {
+    bool evenly = false,
+  }) {
     final raw = response['passages'];
     if (raw is! List || raw.isEmpty) return response;
     if (estimate(jsonEncode(response)) <= tokens) return response;
@@ -105,6 +167,23 @@ class PromptBudget {
       'passages': ps,
       if (cut) 'note': 'Fler träffar uteslöts för att rymmas.',
     };
+    if (!evenly) {
+      Map<String, Object?> cutTo(int i, int? chars) => chars == null
+          ? passages[i]
+          : {
+              ...passages[i],
+              'text': shorten('${passages[i]['text']}', chars),
+            };
+      final fit = _fitRanked(
+        passages.length,
+        tokens - estimate(jsonEncode(build(const [], cut: true))),
+        (i, chars) => estimate(jsonEncode(cutTo(i, chars))) + 1,
+      );
+      if (fit.isEmpty) fit.add((0, minPassageChars));
+      return build([
+        for (final (i, chars) in fit) cutTo(i, chars),
+      ], cut: fit.length < passages.length);
+    }
     for (final cap in const [900, 600, 400, 250]) {
       passages = [
         for (final p in passages) {...p, 'text': shorten('${p['text']}', cap)},
@@ -121,17 +200,18 @@ class PromptBudget {
   }
 
   /// The answer-phase message and the ledger of the passages it actually
-  /// contains. Only those may be cited.
+  /// contains, from [passages] with the best first. Only those may be cited.
   AnswerFit fitAnswer(AskRequest r, List<Passage> passages, String draft) {
     final room = available(
-      system: AgentPrompts.answerSystem(ideaMode: r.ideaMode),
+      system: AgentPrompts.answerSystem(ideaMode: r.ideaMode, onDevice: true),
       extraTokens: schemaTokens(
         answerSchema(ideaMode: r.ideaMode, onDevice: true),
       ),
     );
     final question = AgentPrompts.userMessage(_withoutHistory(r));
-    // A small window keeps less of the tool phase's summary.
-    final draftText = shorten(draft, contextTokens <= 4096 ? 600 : 1200);
+    // A small window keeps less of the tool phase's summary: the passages
+    // themselves are worth more.
+    final draftText = shorten(draft, contextTokens <= 4096 ? 300 : 1200);
     final fixed =
         estimate(question) +
         photoTokens * r.photos.length +
@@ -176,32 +256,24 @@ class PromptBudget {
   }
 
   /// The [passages] (in rank order) that fit in [tokens] as
-  /// `[chunkId] citation\ntext` blocks, with their texts: all of them if
-  /// they fit whole, else shortened step by step, and at the shortest the
-  /// lowest ranked dropped.
+  /// `[chunkId] citation\ntext` blocks, with their texts. The best stay
+  /// whole; the lowest ranked are shortened or dropped.
   static (List<Passage>, List<String>) fitPassages(
     List<Passage> passages,
     int tokens,
   ) {
     if (tokens <= 0) return (const [], const []);
-    for (final cap in const [100000, 1200, 800, 500, 300]) {
-      final cut = [for (final p in passages) shorten(p.text, cap)];
-      var used = 0;
-      final fit = <int>[];
-      for (var i = 0; i < passages.length; i++) {
-        final cost = _passageTokens(passages[i], cut[i]);
-        if (used + cost > tokens) break;
-        used += cost;
-        fit.add(i);
-      }
-      if (fit.length == passages.length || cap == 300) {
-        return (
-          [for (final i in fit) passages[i]],
-          [for (final i in fit) cut[i]],
-        );
-      }
-    }
-    return (const [], const []);
+    String text(int i, int? chars) =>
+        chars == null ? passages[i].text : shorten(passages[i].text, chars);
+    final fit = _fitRanked(
+      passages.length,
+      tokens,
+      (i, chars) => _passageTokens(passages[i], text(i, chars)),
+    );
+    return (
+      [for (final (i, _) in fit) passages[i]],
+      [for (final (i, chars) in fit) text(i, chars)],
+    );
   }
 
   static int _passageTokens(Passage p, String text) =>

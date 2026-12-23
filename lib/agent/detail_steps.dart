@@ -286,7 +286,7 @@ Regler:
           PromptBudget.messageOverhead;
       response = left < 100 || passages.isEmpty
           ? {'passages': const <Object?>[]}
-          : PromptBudget.fitToolResponse(response, left);
+          : PromptBudget.fitToolResponse(response, left, evenly: true);
     }
     // fitToolResponse keeps the order and drops from the end.
     final count = (response['passages'] as List).length;
